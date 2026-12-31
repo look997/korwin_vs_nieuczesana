@@ -273,10 +273,12 @@
         // Stan Hosta (lista gości: peerId -> { id, nick, role, ctrl, fast })
         guests: new Map(),
         p2GuestId: null,
+        botInP2: false,               // Czy Host posadził Bota na wolnym slocie P2 (widzowie też widzą walkę!)
         swappedSlots: false,          // Czy Host i P2 zamienili się postaciami (P1 ↔ P2)
         pendingProposal: null,        // { kind: 'swap' | 'two_korwins', from: 'host' | 'p2', timer: number }
         pauseReq: null,               // { from: 'host' | 'p2', timer: number } (3s odliczanie zgody na pauzę!)
         resumeReady: { host: false, p2: false },
+        matchReadyGate: { active: false, host: false, p2: false }, // Obustronne potwierdzenie startu meczu z 2. żywym graczem Online!
 
         // Stan Klienta/Widza
         roster: [],
@@ -583,6 +585,7 @@
         _becomeHost() {
             this.role = 'host';
             this.p2GuestId = null;
+            this.botInP2 = false;
             this.swappedSlots = false;
             this.pendingProposal = null;
             this.pauseReq = null;
@@ -591,8 +594,8 @@
             this._setStatus('ok', `Host (P1) • Pokój ${this.roomId}`);
             this._appendSystemMsg(`Utworzono pokój ${this.roomId}! Jesteś P1 (Korwin). Wyślij link znajomemu — pierwsza osoba wejdzie jako P2, kolejne jako Widzowie/Wyborcy.`);
 
-            // Uruchom arenę 2P (P1 = human1, P2 = zdalny input)
-            startModeByIndex(0, { keepOnline: true });
+            // Uruchom arenę 2P (P1 = human1, P2 = zdalny input) — bez przedwczesnego powitania, dopóki nie zacznie się pojedynek!
+            startModeByIndex(0, { keepOnline: true, silentIntro: true });
             this._broadcastRoster();
             this._updateRoleUI();
             this._renderProposalBar();
@@ -609,13 +612,17 @@
             if (msg.t === 'hello') {
                 entry.nick = String(msg.nick || 'Gość').slice(0, 22);
                 if (!this.p2GuestId) {
+                    const hadBot = this.botInP2;
+                    this.botInP2 = false;
                     this.p2GuestId = pid;
                     entry.role = 'p2';
                     this._remoteLastSeq = -1;
                     this._remoteLastT1 = 0;
                     this._remoteLastT2 = 0;
                     this._resetRemoteP2Input();
-                    this._broadcastChat({ sys: true, text: `⚡ ${entry.nick} dołączył(a) jako Gracz 2!` });
+                    this._broadcastChat({ sys: true, text: hadBot
+                        ? `⚡ ${entry.nick} wszedł/weszła jako Gracz 2 (Bot zszedł z areny)!`
+                        : `⚡ ${entry.nick} dołączył(a) jako Gracz 2!` });
                 } else {
                     entry.role = 'spec';
                     this._broadcastChat({ sys: true, text: `🗳️ ${entry.nick} dołączył(a) jako Widz / Wyborca.` });
@@ -623,11 +630,17 @@
                 this._sendToGuest(entry, 'ctrl', { t: 'welcome', role: entry.role, roomId: this.roomId, modeId: currentMode.id, swappedSlots: this.swappedSlots });
                 this._broadcastRoster();
                 this._updateRoleUI();
+                if (entry.role === 'p2') {
+                    this._startOnlineReadyGate();
+                } else if (this.matchReadyGate.active) {
+                    this._sendToGuest(entry, 'ctrl', { t: 'ready_gate', active: true, host: this.matchReadyGate.host, p2: this.matchReadyGate.p2, modeId: currentMode.id });
+                }
             } else if (msg.t === 'leave_seat') {
                 if (this.p2GuestId === pid) {
                     this.p2GuestId = null;
                     entry.role = 'spec';
                     this._resetRemoteP2Input();
+                    this._clearOnlineReadyGate(false);
                     this._sendToGuest(entry, 'ctrl', { t: 'role', role: 'spec' });
                     this._broadcastChat({ sys: true, text: `🚪 ${entry.nick} zszedł/zeszła na widownię. Miejsce P2 jest wolne!` });
                     this._broadcastRoster();
@@ -635,6 +648,8 @@
                 }
             } else if (msg.t === 'claim_p2') {
                 if (!this.p2GuestId) {
+                    const hadBot = this.botInP2;
+                    this.botInP2 = false;
                     this.p2GuestId = pid;
                     entry.role = 'p2';
                     this._remoteLastSeq = -1;
@@ -642,9 +657,12 @@
                     this._remoteLastT2 = 0;
                     this._resetRemoteP2Input();
                     this._sendToGuest(entry, 'ctrl', { t: 'role', role: 'p2' });
-                    this._broadcastChat({ sys: true, text: `⚔️ ${entry.nick} przejął/przejęła slot Gracza 2!` });
+                    this._broadcastChat({ sys: true, text: hadBot
+                        ? `⚔️ ${entry.nick} przejął/przejęła slot Gracza 2 (Bot zszedł z areny)!`
+                        : `⚔️ ${entry.nick} przejął/przejęła slot Gracza 2!` });
                     this._broadcastRoster();
                     this._updateRoleUI();
+                    this._startOnlineReadyGate();
                 }
             } else if (msg.t === 'leave_room') {
                 this._onHostGuestLeft(pid);
@@ -666,6 +684,8 @@
                 this._onIncomingPauseReq('p2');
             } else if (msg.t === 'resume_ready' && this.p2GuestId === pid) {
                 this._onResumeReady('p2');
+            } else if (msg.t === 'match_ready' && this.p2GuestId === pid) {
+                this._onMatchReady('p2');
             }
         },
 
@@ -702,6 +722,7 @@
             if (this.p2GuestId === pid) {
                 this.p2GuestId = null;
                 this._resetRemoteP2Input();
+                this._clearOnlineReadyGate(false);
                 this._broadcastChat({ sys: true, text: `🔌 ${entry.nick} (P2) opuścił(a) grę. Slot P2 jest wolny!` });
             } else {
                 this._broadcastChat({ sys: true, text: `👋 ${entry.nick} opuścił(a) widownię.` });
@@ -716,13 +737,16 @@
 
         _broadcastRoster() {
             const list = [{ id: this.myPeerId, nick: this.nick, role: 'p1' }];
+            if (!this.p2GuestId && this.botInP2) {
+                list.push({ id: '__online_bot__', nick: '🤖 Bot', role: 'p2' });
+            }
             for (const g of this.guests.values()) {
                 list.push({ id: g.id, nick: g.nick, role: g.role });
             }
             this.roster = list;
             const p2Free = !this.p2GuestId;
             for (const g of this.guests.values()) {
-                this._sendToGuest(g, 'ctrl', { t: 'roster', list, p2Free });
+                this._sendToGuest(g, 'ctrl', { t: 'roster', list, p2Free, botInP2: this.botInP2 });
             }
             this._renderRoster(p2Free);
         },
@@ -743,7 +767,7 @@
                 this.role = msg.role;
                 this.swappedSlots = Boolean(msg.swappedSlots);
                 const modeIdx = msg.modeId === '2p_korwins' ? 4 : 0;
-                startModeByIndex(modeIdx, { keepOnline: true });
+                startModeByIndex(modeIdx, { keepOnline: true, silentIntro: true });
                 this._setStatus('ok', this.role === 'p2' ? `Gracz 2 • Pokój ${this.roomId}` : `Widz / Wyborca • Pokój ${this.roomId}`);
                 this._appendSystemMsg(this.role === 'p2'
                     ? 'Połączono jako GRACZ 2! Sterujesz: Strzałki + Z, X, C.'
@@ -757,6 +781,7 @@
                 this._updateRoleUI();
             } else if (msg.t === 'roster') {
                 this.roster = msg.list || [];
+                this.botInP2 = Boolean(msg.botInP2);
                 this._renderRoster(Boolean(msg.p2Free));
                 this._updateRoleUI(Boolean(msg.p2Free));
             } else if (msg.t === 'chat') {
@@ -790,6 +815,12 @@
                 this.resumeReady = { host: Boolean(msg.readyHost), p2: Boolean(msg.readyP2) };
                 this._applyOnlinePauseOverlay(Boolean(msg.paused));
                 this._renderProposalBar();
+            } else if (msg.t === 'ready_gate') {
+                this.matchReadyGate = { active: Boolean(msg.active), host: Boolean(msg.host), p2: Boolean(msg.p2) };
+                this._applyReadyGateOverlay();
+                if (!msg.active && msg.startGreetings && typeof playMatchIntroGreetings === 'function') {
+                    playMatchIntroGreetings();
+                }
             }
         },
 
@@ -990,10 +1021,13 @@
             this.hostFastConn = null;
             this.guests.clear();
             this.p2GuestId = null;
+            this.botInP2 = false;
             this.swappedSlots = false;
             this.pendingProposal = null;
             this.pauseReq = null;
             this.resumeReady = { host: false, p2: false };
+            this.matchReadyGate = { active: false, host: false, p2: false };
+            this._applyReadyGateOverlay();
             this.active = false;
             this.role = 'none';
             this.lastSnap = null;
@@ -1017,6 +1051,20 @@
             // 1. Modal w arenie (Tworzenie / Dołączanie po ID)
             const arena = document.getElementById('arenaWrap');
             if (arena) {
+                const readyOv = document.createElement('div');
+                readyOv.id = 'onlReadyOverlay';
+                readyOv.className = 'overlay-screen hidden';
+                readyOv.innerHTML = `
+                    <h2 class="title-gradient">⚔️ OBIE STRONY GOTOWE?</h2>
+                    <p class="subtitle-text" id="onlReadySub">Obaj gracze muszą potwierdzić rozpoczęcie pojedynku Online.</p>
+                    <div class="onl-row" id="onlReadyStatusRow" style="justify-content:center;gap:12px;margin-bottom:16px;">
+                        <span class="onl-pill host" id="onlReadyHostPill">🎩 Host: ⏳ Czeka</span>
+                        <span class="onl-pill p2" id="onlReadyP2Pill">⚡ Gracz 2: ⏳ Czeka</span>
+                    </div>
+                    <button class="action-btn" id="onlConfirmReadyBtn">▶ Gotowy! Rozpocznij walkę</button>
+                `;
+                arena.appendChild(readyOv);
+                readyOv.querySelector('#onlConfirmReadyBtn').addEventListener('click', () => this.confirmMatchReady());
                 const modal = document.createElement('div');
                 modal.id = 'onlineModal';
                 modal.innerHTML = `
@@ -1072,7 +1120,6 @@
                         <button class="onl-btn hidden" id="onlTwoKorwinsBtn" title="Zaproponuj tryb Korwinów Dwóch / Korwin vs Nieuczesana (wymaga zgody obu stron, gdy jest 2. gracz)">🎩⚔️🎩 Korwinów dwóch</button>
                         <button class="onl-btn hidden" id="onlHostRestartBtn">🔄 Rewanż</button>
                         <button class="onl-btn" id="onlToggleChatBtn">💬 Czat ▾</button>
-                        <button class="onl-btn danger" id="onlDisconnectBtn">✕ Wyjdź</button>
                     </div>
                 </div>
                 <div class="onl-proposal-bar hidden" id="onlProposalBar"></div>
@@ -1115,6 +1162,41 @@
                 this.shareOrCopyRoomLink(true);
             });
 
+            bar.querySelector('#onlStatusPill').addEventListener('click', async () => {
+                const pill = bar.querySelector('#onlStatusPill');
+                const copyText = pill && pill.dataset.copyErr;
+                if (!copyText) return;
+                let copied = false;
+                try {
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        await navigator.clipboard.writeText(copyText);
+                        copied = true;
+                    }
+                } catch {}
+                if (!copied) {
+                    try {
+                        const ta = document.createElement('textarea');
+                        ta.value = copyText;
+                        ta.style.position = 'fixed';
+                        ta.style.opacity = '0';
+                        document.body.appendChild(ta);
+                        ta.select();
+                        document.execCommand('copy');
+                        ta.remove();
+                        copied = true;
+                    } catch {}
+                }
+                if (copied) {
+                    const txtEl = document.getElementById('onlStatusText');
+                    const prev = txtEl ? txtEl.textContent : '';
+                    if (txtEl) txtEl.textContent = '📋 Skopiowano błąd + powód!';
+                    this._appendSystemMsg(`📋 Skopiowano do schowka: ${copyText}`);
+                    setTimeout(() => {
+                        if (txtEl && txtEl.textContent.includes('Skopiowano błąd + powód!')) txtEl.textContent = prev;
+                    }, 1600);
+                }
+            });
+
             bar.querySelector('#onlClaimP2Btn').addEventListener('click', () => this.claimP2Seat());
             bar.querySelector('#onlLeaveSeatBtn').addEventListener('click', () => this.leaveSeat());
             bar.querySelector('#onlClaimHostBtn').addEventListener('click', () => {
@@ -1133,10 +1215,6 @@
                 this.chatCollapsed = !this.chatCollapsed;
                 bar.querySelector('#onlChatWrap').classList.toggle('collapsed', this.chatCollapsed);
                 bar.querySelector('#onlToggleChatBtn').textContent = this.chatCollapsed ? '💬 Czat ▸' : '💬 Czat ▾';
-            });
-            bar.querySelector('#onlDisconnectBtn').addEventListener('click', () => {
-                this.disconnect(true);
-                openMenu();
             });
 
             bar.querySelectorAll('[data-react]').forEach((b) => {
@@ -1167,6 +1245,29 @@
             if (roomPill && this.roomId) roomPill.textContent = `ID: ${this.roomId}`;
         },
 
+        _explainP2PError(text) {
+            const low = String(text || '').toLowerCase();
+            if (low.includes('peer-unavailable')) {
+                return 'Host tego pokoju jest offline, zamknął kartę albo pokój o tym ID jeszcze nie istnieje / wygasł. Upewnij się, że link jest aktualny lub utwórz nowy pokój.';
+            }
+            if (low.includes('unavailable-id')) {
+                return 'ID tego pokoju jest już zajęte przez aktywnego Hosta (lub poprzednia sesja jeszcze nie wygasła na serwerze sygnalizacyjnym).';
+            }
+            if (low.includes('network') || low.includes('socket-error') || low.includes('socket-closed')) {
+                return 'Brak połączenia z serwerem sygnalizacyjnym PeerJS (problem sieci, firewall lub chwilowa awaria serwera).';
+            }
+            if (low.includes('server-error')) {
+                return 'Serwer sygnalizacyjny PeerJS zwrócił błąd — spróbuj ponownie za chwilę.';
+            }
+            if (low.includes('browser-incompatible')) {
+                return 'Przeglądarka nie obsługuje WebRTC DataChannel lub WebRTC jest zablokowane w ustawieniach.';
+            }
+            if (low.includes('rozłączył')) {
+                return 'Host zamknął grę lub stracił połączenie — możesz kliknąć „Przejmij jako Host”, aby grać dalej pod tym samym linkiem.';
+            }
+            return 'Nie udało się nawiązać bezpośredniego połączenia P2P (możliwa blokada NAT/firewall lub chwilowy błąd WebRTC).';
+        },
+
         _setStatus(kind, text) {
             const dot = document.getElementById('onlDot');
             const txt = document.getElementById('onlStatusText');
@@ -1178,6 +1279,16 @@
                 if (this.role === 'host') pill.classList.add('host');
                 else if (this.role === 'p2') pill.classList.add('p2');
                 else if (this.role === 'spec') pill.classList.add('spec');
+                if (kind === 'err') {
+                    const reason = this._explainP2PError(text);
+                    pill.dataset.copyErr = `${text}\nPowód: ${reason}`;
+                    pill.style.cursor = 'pointer';
+                    pill.setAttribute('data-dev-tip', `${text}\n\n• Powód: ${reason}\n• Kliknij, aby skopiować błąd i powód do schowka.`);
+                } else {
+                    delete pill.dataset.copyErr;
+                    pill.style.cursor = '';
+                    pill.removeAttribute('data-dev-tip');
+                }
             }
         },
 
@@ -1293,6 +1404,91 @@
             if (typeof renderControlsLegend === 'function') renderControlsLegend(currentMode);
         },
 
+        // -----------------------------------------------------------------
+        // POTWIERDZENIE STARTU MECZU PRZEZ OBU GRACZY ONLINE (READY GATE)
+        // -----------------------------------------------------------------
+        _startOnlineReadyGate() {
+            const modeIdx = currentMode.id === '2p_korwins' ? 4 : 0;
+            startModeByIndex(modeIdx, { keepOnline: true, silentIntro: true });
+            this.matchReadyGate = { active: true, host: false, p2: false };
+            this._applyReadyGateOverlay();
+            this._broadcastCtrl({ t: 'ready_gate', active: true, host: false, p2: false, modeId: currentMode.id });
+            this._broadcastChat({ sys: true, text: '⚔️ Obaj gracze na arenie! Kliknijcie „Gotowy! Rozpocznij walkę”, aby zacząć pojedynek.' });
+        },
+
+        confirmMatchReady() {
+            if (!this.matchReadyGate.active) return;
+            const side = this._mySide();
+            if (!side) return;
+            if (this.role === 'host') {
+                this._onMatchReady('host');
+            } else {
+                this.matchReadyGate.p2 = true;
+                this._sendToHost('ctrl', { t: 'match_ready' });
+                this._applyReadyGateOverlay();
+            }
+        },
+
+        _onMatchReady(side) {
+            if (!this.matchReadyGate.active) return;
+            this.matchReadyGate[side] = true;
+            if (this.matchReadyGate.host && this.matchReadyGate.p2) {
+                this._clearOnlineReadyGate(true);
+            } else {
+                this._applyReadyGateOverlay();
+                this._broadcastCtrl({ t: 'ready_gate', active: true, host: this.matchReadyGate.host, p2: this.matchReadyGate.p2, modeId: currentMode.id });
+            }
+        },
+
+        _clearOnlineReadyGate(playGreetings) {
+            const wasActive = this.matchReadyGate.active;
+            this.matchReadyGate = { active: false, host: false, p2: false };
+            this._applyReadyGateOverlay();
+            if (wasActive) {
+                this._broadcastCtrl({ t: 'ready_gate', active: false, host: true, p2: true, startGreetings: Boolean(playGreetings) });
+                if (playGreetings && typeof playMatchIntroGreetings === 'function') {
+                    playMatchIntroGreetings();
+                }
+            }
+        },
+
+        _applyReadyGateOverlay() {
+            const ov = document.getElementById('onlReadyOverlay');
+            if (!ov) return;
+            if (!this.matchReadyGate.active) {
+                ov.classList.add('hidden');
+                if (gameState === 'paused' && document.getElementById('pauseOverlay')?.classList.contains('hidden') && !menuOpenDuringMatch) {
+                    gameState = 'playing';
+                }
+                return;
+            }
+            gameState = 'paused';
+            ov.classList.remove('hidden');
+            const hPill = document.getElementById('onlReadyHostPill');
+            const pPill = document.getElementById('onlReadyP2Pill');
+            const btn = document.getElementById('onlConfirmReadyBtn');
+            const sub = document.getElementById('onlReadySub');
+            if (hPill) hPill.textContent = `🎩 Host: ${this.matchReadyGate.host ? '✅ Gotowy' : '⏳ Czeka'}`;
+            if (pPill) pPill.textContent = `⚡ Gracz 2: ${this.matchReadyGate.p2 ? '✅ Gotowy' : '⏳ Czeka'}`;
+            const side = this._mySide();
+            if (btn) {
+                if (!side) {
+                    btn.classList.add('hidden');
+                    if (sub) sub.textContent = '👀 Oczekiwanie aż obaj gracze potwierdzą rozpoczęcie walki...';
+                } else {
+                    btn.classList.remove('hidden');
+                    const meReady = Boolean(this.matchReadyGate[side]);
+                    btn.disabled = meReady;
+                    btn.textContent = meReady ? '⏳ Czekam na drugiego gracza...' : '▶ Gotowy! Rozpocznij walkę';
+                    if (sub) {
+                        sub.textContent = meReady
+                            ? 'Potwierdziłeś gotowość — walka zacznie się, gdy drugi gracz kliknie Gotowy!'
+                            : 'Obaj gracze muszą kliknąć Gotowy, aby wspólnie rozpocząć pojedynek!';
+                    }
+                }
+            }
+        },
+
         handlePauseToggle() {
             const side = this._mySide();
             if (!side) return;
@@ -1377,6 +1573,7 @@
                 gameState = 'paused';
                 document.body.classList.add('game-paused');
                 if (ov) ov.classList.remove('hidden');
+                if (typeof initPauseNav === 'function') initPauseNav();
                 if (sub) {
                     const side = this._mySide();
                     const meReady = side ? this.resumeReady[side] : false;
@@ -1466,6 +1663,22 @@
             }
         },
 
+        toggleBotInP2() {
+            if (!this.isHost() || this.p2GuestId) return;
+            this.botInP2 = !this.botInP2;
+            if (typeof aiState !== 'undefined') {
+                aiState[1] = createAIBrain();
+                aiState[2] = createAIBrain();
+                aiState[1].decisionCd = 0.55;
+                aiState[2].decisionCd = 0.55;
+            }
+            this._broadcastChat({ sys: true, text: this.botInP2
+                ? '🤖 Host posadził Bota na slocie P2! (Widz nadal może kliknąć „Wejdź jako P2”, żeby zastąpić Bota.)'
+                : '🚫 Host wyrzucił Bota ze slotu P2.' });
+            this._broadcastRoster();
+            this._updateRoleUI();
+        },
+
         _updateRoleUI(p2FreeOverride) {
             const p2Free = typeof p2FreeOverride === 'boolean' ? p2FreeOverride : !this.p2GuestId;
             const claimBtn = document.getElementById('onlClaimP2Btn');
@@ -1491,17 +1704,29 @@
             const box = document.getElementById('onlRoster');
             if (!box) return;
             const badge = { p1: '🎩 P1', p2: '⚡ P2', spec: '🗳️ Wyborca' };
-            const specs = this.roster.filter((r) => r.role === 'spec').length;
-            box.innerHTML = `
-                <div class="onl-roster-title">Obecni (${this.roster.length}) • Widzowie: ${specs}</div>
-                ${this.roster.map((r) => `
-                    <div class="onl-roster-item">
-                        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.nick)}${r.id === this.myPeerId ? ' (Ty)' : ''}</span>
-                        <span style="font-weight:800;font-size:10px;color:${r.role === 'p1' ? '#38bdf8' : (r.role === 'p2' ? '#f472b6' : '#fde047')};">${badge[r.role] || 'Widz'}</span>
-                    </div>
-                `).join('')}
-                ${p2Free ? '<div style="color:#4ade80;font-size:10.5px;font-weight:700;margin-top:2px;">Slot P2 wolny — widz może wejść!</div>' : ''}
+            const renderRow = (r) => `
+                <div class="onl-roster-item">
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.nick)}${r.id === this.myPeerId ? ' (Ty)' : ''}</span>
+                    <span style="font-weight:800;font-size:10px;color:${r.role === 'p1' ? '#38bdf8' : (r.role === 'p2' ? '#f472b6' : '#fde047')};">${badge[r.role] || 'Widz'}</span>
+                </div>
             `;
+            const players = this.roster.filter((r) => r.role === 'p1' || r.role === 'p2');
+            const specs = this.roster.filter((r) => r.role === 'spec');
+            const p2SlotHtml = p2Free ? `
+                <div style="display:flex;flex-direction:column;gap:4px;margin:2px 0;">
+                    <div style="color:#4ade80;font-size:10.5px;font-weight:700;">${this.botInP2 ? '🤖 Na slocie P2 gra Bot — widz może go zastąpić!' : 'Slot P2 wolny — widz może wejść!'}</div>
+                    ${this.role === 'host' ? `<button class="onl-btn ${this.botInP2 ? 'danger' : 'gold'}" id="onlRosterBotBtn" style="width:100%;justify-content:center;padding:3px 6px;font-size:10.5px;">${this.botInP2 ? '🚫 Wyrzuć Bota' : '🤖 Posadź Bota'}</button>` : ''}
+                </div>
+            ` : '';
+
+            box.innerHTML = `
+                <div class="onl-roster-title">Obecni (${this.roster.length}) • Widzowie: ${specs.length}</div>
+                ${players.map(renderRow).join('')}
+                ${p2SlotHtml}
+                ${specs.map(renderRow).join('')}
+            `;
+            const rBotBtn = box.querySelector('#onlRosterBotBtn');
+            if (rBotBtn) rBotBtn.addEventListener('click', () => this.toggleBotInP2());
         },
 
         _appendSystemMsg(text) {

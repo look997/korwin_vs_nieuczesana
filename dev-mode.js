@@ -790,7 +790,7 @@
             id: 'k_shield_on',
             group: 'korwin_magic',
             char: 'korwin',
-            label: '🛡️ Tarcza Logiki (użycie 100%)',
+            label: '🛡️ Tarcza Logiki i Argumentów (użycie 100%)',
             desc: 'Aktywuje i podtrzymuje tarczę na 100% przez 2.2s (argument pojawia się dopiero przy odbiciu ciosu)',
             apply(w) {
                 if (!w.isKorwin) return;
@@ -1994,14 +1994,14 @@
                 add('AJSEM → TIBITI → OOOOO!!', `${w.getKeyLabel('atk2')} (klikaj)`, 'ok', w.charging ? `Ładuje: ${Math.round((w.chargeTime / w.maxCharge) * 100)}%` : 'PEŁNA MOC GOTOWA (3/3)!');
             }
 
-            // Tarcza Logiki
+            // Tarcza Logiki i Argumentów
             if (w.charging || w.fajajajAnim > 0 || w.airCaneWindup > 0) {
-                add('Tarcza Logiki', w.getKeyLabel('def'), 'blk', 'Trwa ładowanie lub animacja FAJAJAJJ');
+                add('Tarcza Logiki i Argumentów', w.getKeyLabel('def'), 'blk', 'Trwa ładowanie lub animacja FAJAJAJJ');
             } else if (w.shieldDepleted || w.shieldEnergy <= 0.04) {
-                add('Tarcza Logiki', w.getKeyLabel('def'), 'blk', `Wyczerpana — ładowanie etapu (${w.shieldRechargeTimer.toFixed(1)}/${w.shieldStageDuration}s)`);
+                add('Tarcza Logiki i Argumentów', w.getKeyLabel('def'), 'blk', `Wyczerpana — ładowanie etapu (${w.shieldRechargeTimer.toFixed(1)}/${w.shieldStageDuration}s)`);
             } else {
                 const pct = Math.round((w.shieldEnergy / w.shieldMaxEnergy) * 100);
-                add('Tarcza Logiki', w.getKeyLabel('def'), 'ok', `${w.shieldActive ? 'AKTYWNA' : 'Gotowa'} (${pct}%)`);
+                add('Tarcza Logiki i Argumentów', w.getKeyLabel('def'), 'ok', `${w.shieldActive ? 'AKTYWNA' : 'Gotowa'} (${pct}%)`);
             }
         } else {
             // NIEUCZESANA
@@ -2190,7 +2190,7 @@
             id: 'ka_k_quote_hold',
             char: 'korwin',
             keys: "' (przytrzymaj — tarcza)",
-            label: 'Tarcza Logiki (z bliska: odepchnięcie)',
+            label: 'Tarcza Logiki i Argumentów (z bliska: odepchnięcie)',
             ctx: "' apostrof num3 przytrzymaj hold tarcza logika argumenty rurkowce odepchniecie korwin",
             tip: "Klawisz: ' (lub Num3) — przytrzymaj.\n• Co robi: Aktywuje tarczę Logiki (argumenty wyskakują przy zwarciu z atakiem); użyta z bliska (≤96px) odpycha rywala kosztem 50% tarczy.",
             chainStateId: 'k_shield_block',
@@ -2781,7 +2781,8 @@
                 this.timeScale = Number(snap.timeScale) || 1.0;
                 this.targetMode = snap.targetMode || 'p1';
                 this.actionsViewTarget = snap.actionsViewTarget || 'p1';
-                if (snap.wasPlaying) {
+                const hasRoom = Boolean(new URLSearchParams(window.location.search).get('room'));
+                if (snap.wasPlaying && !hasRoom) {
                     setTimeout(() => {
                         startModeByIndex(typeof snap.modeIndex === 'number' ? snap.modeIndex : 0);
                         addFloatingText(WORLD_W * 0.5, 52, '🔥 Hot Reload — stan dev przywrócony!', '#4ade80', 14);

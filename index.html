@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="color-scheme" content="dark">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha 22:05 31-12-2026)</title>
+    <title>Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha 22:47 31-12-2026)</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="manifest" href="manifest.webmanifest">
@@ -15,8 +15,8 @@
     <style>html,body{background:#050816!important;color:#f8fafc;}</style>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="dev-mode.css?v=20261231-2205">
-    <link rel="stylesheet" href="online-p2p.css?v=20261231-2205">
+    <link rel="stylesheet" href="dev-mode.css?v=20261231-2247">
+    <link rel="stylesheet" href="online-p2p.css?v=20261231-2247">
     <style>
         * {
             box-sizing: border-box;
@@ -242,7 +242,7 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 10px;
+            gap: 18px;
             min-width: 96px;
             flex-shrink: 0;
         }
@@ -344,6 +344,13 @@
             width: 78px;
             text-align: center;
             white-space: nowrap;
+        }
+
+        .kb-nav-selected {
+            outline: 2.5px solid #fde047 !important;
+            outline-offset: 2px;
+            box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.24), 0 0 14px rgba(250, 204, 21, 0.45) !important;
+            transform: translateY(-1px);
         }
 
         .hud-mini-btns {
@@ -1038,7 +1045,7 @@
                 column-gap: 4px;
             }
             .hud-center {
-                gap: 5px;
+                gap: 10px;
                 min-width: 78px;
             }
             .round-pill {
@@ -1106,7 +1113,7 @@
                 <span class="game-logo-genre">✦ Pojedynki Czarodziejów ✦</span>
                 <div class="game-logo-main">KORWIN i NIEUCZESANA</div>
                 <div class="game-logo-sub">Zaklęcia i Spele</div>
-                <span class="game-version-pill">Early Access v0.1 Alpha • 22:05 31-12-2026</span>
+                <span class="game-version-pill">Early Access v0.1 Alpha • 22:47 31-12-2026</span>
             </div>
         </div>
         <div class="boot-loader-bar"><div class="boot-loader-fill"></div></div>
@@ -1121,6 +1128,13 @@
             };
             window.addEventListener('load', () => setTimeout(hideSplash, 260));
             setTimeout(hideSplash, 1400);
+            // Jeśli wejście z linku Online (?room=...), ukryj menu od razu przed pierwszym renderem!
+            if (new URLSearchParams(window.location.search).get('room')) {
+                document.addEventListener('DOMContentLoaded', () => {
+                    const m = document.getElementById('menuOverlay');
+                    if (m) m.classList.add('hidden');
+                });
+            }
         })();
     </script>
     <div class="game-shell">
@@ -1197,7 +1211,7 @@
                 </div>
             </div>
 
-            <div class="arena-version-badge">Early Access v0.1 Alpha • 22:05 31-12-2026</div>
+            <div class="arena-version-badge">Early Access v0.1 Alpha • 22:47 31-12-2026</div>
 
             <!-- Mobilne toasty istotnych zmian statusu (widoczne tylko na mobilkach, gdy status się zmieni) -->
             <div class="mobile-status-toasts" aria-hidden="true">
@@ -1247,7 +1261,7 @@
                             <span class="game-logo-genre">✦ Pojedynki Czarodziejów ✦</span>
                             <h1 class="game-logo-main">KORWIN i NIEUCZESANA</h1>
                             <div class="game-logo-sub">Zaklęcia i Spele</div>
-                            <span class="game-version-pill">Early Access v0.1 Alpha • 22:05 31-12-2026</span>
+                            <span class="game-version-pill">Early Access v0.1 Alpha • 22:47 31-12-2026</span>
                         </div>
                     </div>
                     <p class="subtitle-text">Aluminiowa drabina, gips i laska, logiczne argumenty, porcje zaklęć _-^ oraz pamiątkowe foto!</p>
@@ -1269,7 +1283,7 @@
                 </div>
 
                 <div class="flex flex-wrap gap-3 justify-center">
-                    <button class="action-btn" onclick="startSelectedMenuMode()">▶ START (Spacja)</button>
+                    <button id="menuStartBtn" class="action-btn" onclick="startSelectedMenuMode()">▶ START (Spacja)</button>
                     <button id="pwaInstallBtn" class="action-btn secondary hidden" title="Zainstaluj grę jako aplikację PWA na pulpicie lub telefonie">📲 Zainstaluj PWA</button>
                 </div>
                 <p class="hint-line" style="margin-top:24px;color:#94a3b8;font-size:10.5px;max-width:660px;line-height:1.35;">ℹ️ Disclaimer: W grze są prawdziwe fakty i memy wymieszane częściowo ze slopowymi placeholderami — wartość edukacyjna o Korwinie (i Nieuczesanej) jest więc mieszana.</p>
@@ -1280,9 +1294,9 @@
                 <h2 class="title-gradient">⏸ PAUZA</h2>
                 <p class="subtitle-text">Debata chwilowo wstrzymana. Wróć na arenę lub powtórz pojedynek!</p>
                 <div class="flex flex-wrap gap-3 justify-center">
-                    <button class="action-btn" onclick="togglePause()">▶ Wznów (Esc / Spacja)</button>
-                    <button class="action-btn secondary" onclick="restartCurrentMatch()">🔄 Restart (Enter)</button>
-                    <button class="action-btn secondary" onclick="openMenu()">📋 Menu główne</button>
+                    <button id="pauseResumeBtn" class="action-btn" onclick="togglePause()">▶ Wznów (Esc / Spacja)</button>
+                    <button id="pauseRestartBtn" class="action-btn secondary" onclick="restartCurrentMatch()">🔄 Restart (Enter)</button>
+                    <button id="pauseMenuBtn" class="action-btn secondary" onclick="openMenu()">📋 Menu główne</button>
                 </div>
             </div>
 
@@ -1592,7 +1606,9 @@
         let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'gameover'
         let menuOpenDuringMatch = false; // Czy menu zostało otwarte w trakcie aktywnej gry (przycisk „↩ Wróć” zamiast przerywania meczu)
         let selectedMenuIndex = 1; // Domyślnie Korwin (vs Bot) na 1. miejscu w menu!
-        let menuNavCol = 0;        // Zapamiętana kolumna (0=lewa, 1=prawa) dla intuicyjnej nawigacji 2D góra/dół!
+        let activeMenuNavEl = null; // Aktualnie podświetlony przycisk w menu (1 → 2 → 3 → START → [PWA] → 🔊 → ⛶ → [↩ Wróć])
+        let activePauseNavEl = null; // Aktualnie podświetlony przycisk w pauzie (▶ Wznów → Restart → Menu → górny Wznów → 🔊 → ⛶)
+        let menuNavCol = 0;        // Zapamiętana kolumna (zachowane dla zgodności)
         const MENU_ONLINE_INDEX = 5;
         let currentMode = MENU_MODES[1];
 
@@ -1735,30 +1751,22 @@
 
             if (e.repeat) return;
 
-            // Globalne skróty menu / pauza / restart (nawigacja 2D po siatce + Online P2P!)
+            // Globalne skróty menu / pauza / restart (liniowa nawigacja 1 → 2 → 3 → START → 🔊 → ⛶ → ↩ Wróć!)
             if (gameState === 'menu' || menuOpenDuringMatch) {
                 if (code === 'Escape' && menuOpenDuringMatch) {
                     resumeFromMenu();
                     return;
                 }
-                if (code === 'ArrowUp' || code === 'KeyW') {
-                    navigateMenu2D('up');
+                if (code === 'ArrowUp' || code === 'KeyW' || code === 'ArrowLeft' || code === 'KeyA') {
+                    navigateMenuLinear(-1);
                     return;
                 }
-                if (code === 'ArrowDown' || code === 'KeyS') {
-                    navigateMenu2D('down');
-                    return;
-                }
-                if (code === 'ArrowLeft' || code === 'KeyA') {
-                    navigateMenu2D('left');
-                    return;
-                }
-                if (code === 'ArrowRight' || code === 'KeyD') {
-                    navigateMenu2D('right');
+                if (code === 'ArrowDown' || code === 'KeyS' || code === 'ArrowRight' || code === 'KeyD') {
+                    navigateMenuLinear(1);
                     return;
                 }
                 if (code === 'Space' || code === 'Enter') {
-                    startSelectedMenuMode();
+                    activateCurrentMenuNav();
                     return;
                 }
                 if (code === 'Digit1' || code === 'Numpad1') { startModeByIndex(1); return; }
@@ -1777,12 +1785,20 @@
                     return;
                 }
             } else if (gameState === 'paused') {
-                if (code === 'Escape' || code === 'Space') {
+                if (code === 'Escape') {
                     togglePause();
                     return;
                 }
-                if (code === 'Enter') {
-                    restartCurrentMatch();
+                if (code === 'ArrowUp' || code === 'KeyW' || code === 'ArrowLeft' || code === 'KeyA') {
+                    navigatePauseLinear(-1);
+                    return;
+                }
+                if (code === 'ArrowDown' || code === 'KeyS' || code === 'ArrowRight' || code === 'KeyD') {
+                    navigatePauseLinear(1);
+                    return;
+                }
+                if (code === 'Space' || code === 'Enter') {
+                    activateCurrentPauseNav();
                     return;
                 }
                 return;
@@ -2903,11 +2919,14 @@
                     if (this.atk1HeldTime >= 0.30 && !this.proszePanaTriggeredOnHold) {
                         this.proszePanaTriggeredOnHold = true;
                         this.pendingCloseSpank = false;
-                        this.charging = false;
-                        this.chargeTime = 0;
-                        this.mashWindow = 0;
-                        this.fajajajQueued = 0;
-                        this.castProszePana(foe);
+                        const ppSucceeded = this.castProszePana(foe);
+                        if (ppSucceeded) {
+                            this.proszePanaCancelledFajajaj = true;
+                            this.charging = false;
+                            this.chargeTime = 0;
+                            this.mashWindow = 0;
+                            this.fajajajQueued = 0;
+                        }
                     }
                 } else {
                     if (this.pendingCloseSpank && !this.proszePanaTriggeredOnHold) {
@@ -2920,6 +2939,7 @@
                     this.atk1HeldTime = 0;
                     this.atk1WasHeld = false;
                     this.proszePanaTriggeredOnHold = false;
+                    this.proszePanaCancelledFajajaj = false;
                 }
 
                 // 2) Klikanie L / Num1 -> z bliska: ZAWSZE UDERZENIE LASKĄ W PUPĘ (nigdy nie wysmykuje się FAJAJAJAJ!!) | z dystansu: FAJAJAJAJ!! (3 stopnie)
@@ -2979,10 +2999,10 @@
                     }
                 }
 
-                // Odpalanie zebranego stopnia siły FAJAJAJJ!! (1, 2 lub 3)
-                // Gdy klawisz L jest przytrzymany (inp.atk1Held), czekamy na puszczenie — żeby nie strzelać FAJ! przy trzymaniu PROSZĘ PANA!
+                // Odpalanie zebranego stopnia siły FAJAJAJAJ!! (1, 2 lub 3)
+                // Gdy klawisz Z / L jest przytrzymany (inp.atk1Held), trzyma ładunek do puszczenia (nieudane PROSZĘ PANA nie przerywa FAJAJAJAJ!!).
                 if (this.fajajajQueued > 0) {
-                    if (this.shieldActive || this.confusedTimer > 0 || walkingInCast || airborneInCast || this.proszePanaTriggeredOnHold) {
+                    if (this.shieldActive || this.confusedTimer > 0 || walkingInCast || airborneInCast || this.proszePanaCancelledFajajaj) {
                         this.fajajajQueued = 0;
                     } else if (this.fajajajQueued >= 3) {
                         this.fajajajQueued = 0;
@@ -3469,7 +3489,7 @@
                     this.castAnim = 0.22;
                     this.say("Bez kapelusza nie mam mocy...", 1.2);
                     addFloatingText(this.x, this.y - 105, '🎩 BRAK KAPELUSZA! ZBIERZ CYLINDER!', '#fde047', 13);
-                    return;
+                    return false;
                 }
                 const phrase = this.getGenderFlipPhrase(foe);
                 const distFoe = foe ? Math.hypot(foe.x - this.x, (foe.y - 45) - (this.y - 50)) : 9999;
@@ -3514,7 +3534,7 @@
                     } else {
                         addFloatingText(this.x, this.y - 105, `🗣️ NIEWYRAŹNIE (za daleko, ${this.proszepanaCd.toFixed(1)}s)`, '#94a3b8', 12);
                     }
-                    return;
+                    return false;
                 }
 
                 this.proszepanaCd = 14.0;
@@ -3552,6 +3572,7 @@
                 if (popped > 0) {
                     addFloatingText(this.x + this.facing * 70, this.y - 78, `🫧 ${popped} zaklęć prysło!`, '#a5f3fc', 12);
                 }
+                return (!isTooFar && Boolean(foe)) || popped > 0;
             }
 
             // -----------------------------------------------------------------
@@ -5096,13 +5117,17 @@
             let inp1, inp2;
             if (window.OnlineP2P && window.OnlineP2P.isHost()) {
                 const hostLocalInp = getHumanInput('human1');
-                const remoteP2Inp = window.OnlineP2P.getRemoteP2Input();
+                const useOnlineBot = Boolean(window.OnlineP2P.botInP2 && !window.OnlineP2P.p2GuestId);
                 if (window.OnlineP2P.swappedSlots) {
-                    inp1 = remoteP2Inp;
+                    inp1 = useOnlineBot
+                        ? ((window.DevMode && window.DevMode.shouldFreezeAI(p1)) ? emptyInp : getAIInput(p1, p2, dt))
+                        : window.OnlineP2P.getRemoteP2Input();
                     inp2 = hostLocalInp;
                 } else {
                     inp1 = hostLocalInp;
-                    inp2 = remoteP2Inp;
+                    inp2 = useOnlineBot
+                        ? ((window.DevMode && window.DevMode.shouldFreezeAI(p2)) ? emptyInp : getAIInput(p2, p1, dt))
+                        : window.OnlineP2P.getRemoteP2Input();
                 }
             } else {
                 inp1 = p1.controlType === 'ai'
@@ -7379,14 +7404,23 @@
                 ladEl.style.color = '#cbd5e1';
             }
 
+            const setHudVal = (el, val, asHtml = false) => {
+                if (!el) return;
+                const key = (asHtml ? 'H:' : 'T:') + val;
+                if (el.dataset.hudCache === key) return;
+                el.dataset.hudCache = key;
+                if (asHtml) el.innerHTML = val;
+                else el.textContent = val;
+            };
+
             const p1Phrase = p1.getGenderFlipPhrase(p2).replace('!!', '');
             const p1C = document.getElementById('p1StatusC');
             if (p1.hatDropped) {
-                p1C.textContent = '🎩 BRAK KAPELUSZA (BEZ MOCY)';
+                setHudVal(p1C, '🎩 BRAK KAPELUSZA (BEZ MOCY)', false);
             } else if (p1.proszepanaCd > 0) {
-                p1C.innerHTML = `🎩 ${p1Phrase}` + cdRingHtml(p1.proszepanaCd, 14.0, '#7dd3fc');
+                setHudVal(p1C, `🎩 ${p1Phrase}` + cdRingHtml(p1.proszepanaCd, 14.0, '#7dd3fc'), true);
             } else {
-                p1C.textContent = `🎩 ${p1Phrase} GOTOWE`;
+                setHudVal(p1C, `🎩 ${p1Phrase} GOTOWE`, false);
             }
 
             // P2 (Nieuczesana lub Korwin II)
@@ -7427,9 +7461,9 @@
                     ? `🎩 ${p2Phrase}${cdRingHtml(p2.proszepanaCd, 14.0, '#fb7185')}`
                     : `🎩 ${p2Phrase} GOTOWE`;
 
-                document.getElementById('p2StatusA').textContent = `🛡️ ${p2Pct}% (${p2St}/4) • ⚡${p2.ajsemHits}/3`;
-                document.getElementById('p2StatusB').innerHTML = p2LadHtml;
-                document.getElementById('p2StatusC').innerHTML = p2DisHtml;
+                setHudVal(document.getElementById('p2StatusA'), `🛡️ ${p2Pct}% (${p2St}/4) • ⚡${p2.ajsemHits}/3`, false);
+                setHudVal(document.getElementById('p2StatusB'), p2LadHtml, true);
+                setHudVal(document.getElementById('p2StatusC'), p2DisHtml, true);
             } else {
                 p2Sub.style.width = `${(p2.emotionHits / 3) * 100}%`;
                 p2Sub.style.background = p2.emotionHits >= 3 ? '#c084fc' : '#f472b6';
@@ -7443,17 +7477,17 @@
                     }
                 }
                 const kAtk1 = p2.getKeyLabel('atk1');
-                document.getElementById('p2StatusA').textContent = p2.headphonesMissing
+                setHudVal(document.getElementById('p2StatusA'), p2.headphonesMissing
                     ? '🔇 BRAK DISCORDA (ODZYSKAJ 🎧)'
                     : (p2.emotionHits >= 3
                         ? '⚡ WYRZUT GOTOWY (3/3)!'
-                        : `⚡ WYRZUT: ${p2.emotionHits}/3`);
-                document.getElementById('p2StatusB').innerHTML = p2.fotoCd > 0
+                        : `⚡ WYRZUT: ${p2.emotionHits}/3`), false);
+                setHudVal(document.getElementById('p2StatusB'), p2.fotoCd > 0
                     ? `📸 FOTO${cdRingHtml(p2.fotoCd, 14.0, '#f472b6')}`
-                    : `📸 TRZYMAJ ${kAtk1} (FOTO)`;
-                document.getElementById('p2StatusC').innerHTML = p2.dashCd > 0
+                    : `📸 TRZYMAJ ${kAtk1} (FOTO)`, true);
+                setHudVal(document.getElementById('p2StatusC'), p2.dashCd > 0
                     ? `💨 UNIK${cdRingHtml(p2.dashCd, 0.72, '#c084fc')}`
-                    : '💨 UNIK GOTOWY';
+                    : '💨 UNIK GOTOWY', true);
             }
 
             // Mobilne powiadomienia zmian istotnych statusów (pokazują się TYLKO w momencie zmiany!)
@@ -7486,23 +7520,23 @@
                 return `
                     <div class="ctrl-title text-sky-300">🎩 ARCYMAG KORWIN ${titleSuffix}</div>
                     <ul class="ctrl-list">
-                        <li>${mv} ruch • ${jp} skok (w gipsie: wybicie o laskę) • ${jp}+${dn} drabina w locie</li>
-                        <li>${a1} klikaj 1–3×: <b>FAJAJAJAJ!!</b> (3 stopnie siły; z bliska: pac laską w pupę; w gipsie w locie: łap laskę ${dn}!)</li>
-                        <li>${a1} trzymaj: <b>PROSZĘ PANA/PANI!</b> (zawsze; na CD mówi niewyraźnie — efekt jest, ale nie działa)</li>
-                        <li>${a2} klikaj: <b>AJSEM!</b> (zawsze) • <b>TIBITI → OOOOO!!</b> (3 trafienia) • z bliska: <b>zabierz słuchawki</b> (${dn} podnieś!)</li>
-                        <li>${df} <b>Tarcza Logiki</b> (w kawałkach, odbudowa 4 etapy + „RURKOWCE!”) • ${dn} przy upadku: <b>wybicie laską</b></li>
+                        <li>${mv} ${jp} — ruch i skok</li>
+                        <li>${a1} <b>kliknij lub mashuj</b> (1–3×, puszczasz — leci): <b>FAJAJAJAJ!!</b> • ${a1} <b>przytrzymaj</b>: <b>PROSZĘ PANA/PANI!</b></li>
+                        <li>${a2} <b>kliknij lub mashuj</b> (1–3×, puszczasz — leci): <b>AJSEM → TIBITI → OOOOO!!</b></li>
+                        <li>${df} <b>przytrzymaj</b>: <b>Tarcza Logiki i Argumentów</b></li>
+                        <li><b>Kombinacja:</b> ${jp}+${dn} (w locie) — <b>Aluminiowa Drabina</b></li>
                     </ul>
                 `;
             };
 
             const korwinRightHtml = () => `
-                <div class="ctrl-title text-rose-300">🎩 ARCYMAG KORWIN II (Prawy — Strzałki)</div>
+                <div class="ctrl-title text-rose-300">🎩 ARCYMAG KORWIN II (Prawy — Strzałki + Num1–3)</div>
                 <ul class="ctrl-list">
-                    <li><span class="kbd">←</span><span class="kbd">→</span> ruch • <span class="kbd">↑</span> skok • <span class="kbd">↑</span>+<span class="kbd">↓</span> drabina w locie</li>
-                    <li><span class="kbd">Num1</span> / <span class="kbd">,</span> klikaj 1–3×: <b>FAJAJAJAJ!!</b> (3 stopnie; w gipsie w locie: łap laskę <span class="kbd">↓</span>!)</li>
-                    <li><span class="kbd">Num1</span> trzymaj: <b>PROSZĘ PANI!!</b> (zawsze; na CD mówi niewyraźnie — efekt jest, ale nie działa)</li>
-                    <li><span class="kbd">Num2</span> / <span class="kbd">.</span> klikaj: <b>AJSEM!</b> (zawsze) • <b>TIBITI → OOOOO!!</b> (po 3 trafieniach!)</li>
-                    <li><span class="kbd">Num3</span> / <span class="kbd">/</span> <b>Tarcza Logiki</b> (w kawałkach, odbudowa 4 etapy)</li>
+                    <li><span class="kbd">←</span><span class="kbd">→</span> <span class="kbd">↑</span> — ruch i skok</li>
+                    <li><span class="kbd">Num1</span> <b>kliknij lub mashuj</b> (1–3×, puszczasz — leci): <b>FAJAJAJAJ!!</b> • <span class="kbd">Num1</span> <b>przytrzymaj</b>: <b>PROSZĘ PANI!!</b></li>
+                    <li><span class="kbd">Num2</span> <b>kliknij lub mashuj</b> (1–3×, puszczasz — leci): <b>AJSEM → TIBITI → OOOOO!!</b></li>
+                    <li><span class="kbd">Num3</span> <b>przytrzymaj</b>: <b>Tarcza Logiki i Argumentów</b></li>
+                    <li><b>Kombinacja:</b> <span class="kbd">↑</span>+<span class="kbd">↓</span> (w locie) — <b>Aluminiowa Drabina</b></li>
                 </ul>
             `;
 
@@ -7517,11 +7551,11 @@
                 return `
                     <div class="ctrl-title text-pink-300">⚡ NIEUCZESANA ${sideLabel}</div>
                     <ul class="ctrl-list">
-                        <li>${mv} ruch / popchnięcie drabiny • ${jp} skok • ${dn} pochylenie (unik wysokiego AJSEM)</li>
-                        <li>${a1} klikaj: porcje <b>_-^</b> (pojedynczy = połowa odstępu; 1/2/3 łamią drabinę!)</li>
-                        <li>${a1} trzymaj: <b>📸 Foto</b> (blisko lub kontra „PROSZĘ PANA!”); klik ${a1} w pozie = <b>Brednia!</b></li>
-                        <li>${a2} <b>Wyrzut Emocji</b> (odblokowany po 3 trafieniach w Korwina)</li>
-                        <li>${df} unik w tył • ${jp}+${df} <b>szybszy skok w górę</b></li>
+                        <li>${mv} ${jp} ${dn} — ruch, skok i pochylenie</li>
+                        <li>${a1} <b>kliknij i puść</b> (1–3×): porcje <b>_-^</b> • ${a1} <b>przytrzymaj</b>: <b>📸 Wspólne Foto</b></li>
+                        <li>${a2} <b>kliknij</b>: <b>Wyrzut Emocji</b> (po 3 trafieniach)</li>
+                        <li>${df} <b>kliknij</b>: <b>Unik w tył</b></li>
+                        <li><b>Kombinacja:</b> ${jp}+${df} — <b>Szybki skok w górę</b></li>
                     </ul>
                 `;
             };
@@ -7574,30 +7608,107 @@
         // =========================================================================
         // ZARZĄDZANIE MENU, PAUZĄ I ROZGRYWKĄ
         // =========================================================================
-        function navigateMenu2D(dir) {
-            const cur = selectedMenuIndex;
-            let next = cur;
-            if (dir === 'down' || dir === 'up') {
-                if (cur === 1) { menuNavCol = 0; next = MENU_ONLINE_INDEX; }
-                else if (cur === 2) { menuNavCol = 1; next = MENU_ONLINE_INDEX; }
-                else if (cur === MENU_ONLINE_INDEX) { next = menuNavCol === 1 ? 2 : 1; }
-                else { next = 1; }
-            } else if (dir === 'left' || dir === 'right') {
-                if (cur === 1) { menuNavCol = 1; next = 2; }
-                else if (cur === 2) { menuNavCol = 0; next = 1; }
+        function clearKbNavHighlight() {
+            document.querySelectorAll('.kb-nav-selected').forEach((el) => el.classList.remove('kb-nav-selected'));
+        }
+
+        function getMenuNavElements() {
+            const list = [];
+            const b1 = document.querySelector('#menuGrid .menu-btn[data-index="1"]');
+            const b2 = document.querySelector('#menuGrid .menu-btn[data-index="2"]');
+            const b3 = document.querySelector('#menuGrid .menu-btn[data-index="5"]');
+            const startBtn = document.getElementById('menuStartBtn');
+            const pwaBtn = document.getElementById('pwaInstallBtn');
+            const soundBtn = document.getElementById('soundToggleBtn');
+            const fsBtn = document.getElementById('fullscreenBtn');
+            const backBtn = document.getElementById('menuBtn');
+            if (b1) list.push(b1);
+            if (b2) list.push(b2);
+            if (b3) list.push(b3);
+            if (startBtn) list.push(startBtn);
+            if (pwaBtn && !pwaBtn.classList.contains('hidden')) list.push(pwaBtn);
+            if (soundBtn) list.push(soundBtn);
+            if (fsBtn) list.push(fsBtn);
+            if (menuOpenDuringMatch && backBtn) list.push(backBtn);
+            return list;
+        }
+
+        function setMenuNavElement(el) {
+            clearKbNavHighlight();
+            activeMenuNavEl = el || null;
+            const menuBtns = document.querySelectorAll('#menuGrid .menu-btn');
+            if (el && el.classList.contains('menu-btn')) {
+                const idx = Number(el.dataset.index);
+                selectedMenuIndex = idx;
+                menuBtns.forEach((b) => b.classList.toggle('selected', b === el));
+                renderControlsLegend(MENU_MODES[selectedMenuIndex] || MENU_MODES[1]);
+            } else {
+                menuBtns.forEach((b) => b.classList.remove('selected'));
+                if (el) el.classList.add('kb-nav-selected');
             }
-            selectMenuIndex(next);
+        }
+
+        function navigateMenuLinear(step) {
+            const list = getMenuNavElements();
+            if (!list.length) return;
+            const curIdx = activeMenuNavEl ? list.indexOf(activeMenuNavEl) : 0;
+            const nextIdx = (curIdx < 0 ? 0 : (curIdx + step + list.length) % list.length);
+            setMenuNavElement(list[nextIdx]);
+        }
+
+        function activateCurrentMenuNav() {
+            const list = getMenuNavElements();
+            const el = (activeMenuNavEl && list.includes(activeMenuNavEl)) ? activeMenuNavEl : list[0];
+            if (!el) return;
+            if (el.classList.contains('menu-btn')) {
+                startSelectedMenuMode();
+            } else {
+                el.click();
+            }
+        }
+
+        function getPauseNavElements() {
+            const ids = ['pauseResumeBtn', 'pauseRestartBtn', 'pauseMenuBtn', 'pauseBtn', 'soundToggleBtn', 'fullscreenBtn'];
+            return ids.map((id) => document.getElementById(id)).filter((el) => el && !el.classList.contains('hidden'));
+        }
+
+        function setPauseNavElement(el) {
+            clearKbNavHighlight();
+            activePauseNavEl = el || null;
+            if (el) el.classList.add('kb-nav-selected');
+        }
+
+        function initPauseNav() {
+            const resumeBtn = document.getElementById('pauseResumeBtn');
+            setPauseNavElement(resumeBtn || getPauseNavElements()[0] || null);
+        }
+
+        function navigatePauseLinear(step) {
+            const list = getPauseNavElements();
+            if (!list.length) return;
+            const curIdx = activePauseNavEl ? list.indexOf(activePauseNavEl) : 0;
+            const nextIdx = (curIdx < 0 ? 0 : (curIdx + step + list.length) % list.length);
+            setPauseNavElement(list[nextIdx]);
+        }
+
+        function activateCurrentPauseNav() {
+            const list = getPauseNavElements();
+            const el = (activePauseNavEl && list.includes(activePauseNavEl)) ? activePauseNavEl : list[0];
+            if (el) el.click();
         }
 
         function selectMenuIndex(idx) {
             selectedMenuIndex = idx;
-            if (idx === 1) menuNavCol = 0;
-            else if (idx === 2) menuNavCol = 1;
-            const btns = document.querySelectorAll('#menuGrid .menu-btn');
-            btns.forEach((b) => {
-                b.classList.toggle('selected', Number(b.dataset.index) === selectedMenuIndex);
-            });
-            renderControlsLegend(MENU_MODES[selectedMenuIndex] || MENU_MODES[1]);
+            const targetBtn = document.querySelector(`#menuGrid .menu-btn[data-index="${idx}"]`);
+            if (targetBtn) {
+                setMenuNavElement(targetBtn);
+            } else {
+                clearKbNavHighlight();
+                document.querySelectorAll('#menuGrid .menu-btn').forEach((b) => {
+                    b.classList.toggle('selected', Number(b.dataset.index) === selectedMenuIndex);
+                });
+                renderControlsLegend(MENU_MODES[selectedMenuIndex] || MENU_MODES[1]);
+            }
         }
 
         function startSelectedMenuMode() {
@@ -7614,10 +7725,16 @@
             }
             selectMenuIndex(idx);
             currentMode = MENU_MODES[idx];
-            startMatch(currentMode);
+            startMatch(currentMode, opts);
         }
 
-        function startMatch(mode) {
+        function playMatchIntroGreetings() {
+            if (!p1 || !p2) return;
+            p1.say("Zaczynajmy debatę!", 1.3);
+            p2.say(p2.isKorwin ? "To jest absolutna bzdura!" : "Okej, lecimy z tym! ⚡", 1.3);
+        }
+
+        function startMatch(mode, opts = {}) {
             sound.init();
             currentMode = mode;
             p1 = new Wizard(1, mode.p1Char, mode.p1Control);
@@ -7676,6 +7793,9 @@
             updateHUD();
 
             menuOpenDuringMatch = false;
+            clearKbNavHighlight();
+            activeMenuNavEl = null;
+            activePauseNavEl = null;
             document.body.classList.remove('in-menu', 'menu-from-match', 'game-paused');
             const mBtn = document.getElementById('menuBtn');
             if (mBtn) {
@@ -7688,8 +7808,9 @@
             gameState = 'playing';
             syncPauseBtnLabel();
 
-            p1.say("Zaczynajmy debatę!", 1.3);
-            p2.say(p2.isKorwin ? "To jest absolutna bzdura!" : "Okej, lecimy z tym! ⚡", 1.3);
+            if (!opts.silentIntro) {
+                playMatchIntroGreetings();
+            }
         }
 
         function restartCurrentMatch() {
@@ -7715,10 +7836,13 @@
                 gameState = 'paused';
                 document.body.classList.add('game-paused');
                 document.getElementById('pauseOverlay').classList.remove('hidden');
+                initPauseNav();
             } else if (gameState === 'paused') {
                 gameState = 'playing';
                 document.body.classList.remove('game-paused');
                 document.getElementById('pauseOverlay').classList.add('hidden');
+                clearKbNavHighlight();
+                activePauseNavEl = null;
             }
             syncPauseBtnLabel();
         }
@@ -7745,7 +7869,10 @@
                 if (selectedMenuIndex !== 1 && selectedMenuIndex !== 2 && selectedMenuIndex !== MENU_ONLINE_INDEX) {
                     selectedMenuIndex = 1;
                 }
-                selectMenuIndex(selectedMenuIndex);
+                renderControlsLegend(MENU_MODES[selectedMenuIndex] || MENU_MODES[1]);
+                // Przy wejściu z gry do menu domyślnie zaznaczony przycisk „↩ Wróć”!
+                setMenuNavElement(mBtn);
+                syncPauseBtnLabel();
             } else {
                 openMenu();
             }
@@ -7754,6 +7881,8 @@
         function resumeFromMenu() {
             if (!menuOpenDuringMatch) return;
             menuOpenDuringMatch = false;
+            clearKbNavHighlight();
+            activeMenuNavEl = null;
             document.body.classList.remove('in-menu', 'menu-from-match', 'game-paused');
             document.getElementById('menuOverlay').classList.add('hidden');
             const mBtn = document.getElementById('menuBtn');
@@ -7984,8 +8113,8 @@
                 });
             }
             // Sprawdzanie dostępności nowszej wersji (version.json) — bez przerywania gry, bez zasłaniania i 0px layout shift!
-            const APP_VERSION = 'Early Access v0.1 Alpha • 22:05 31-12-2026';
-            const APP_BUILD = '20261231-2205';
+            const APP_VERSION = 'Early Access v0.1 Alpha • 22:47 31-12-2026';
+            const APP_BUILD = '20261231-2247';
             const updBtn = document.getElementById('updateAvailableBtn');
             let lastVersionCheckAt = 0;
 
@@ -8056,7 +8185,14 @@
         })();
 
         window.onload = function () {
-            document.body.classList.add('in-menu');
+            const hasRoomParam = Boolean(new URLSearchParams(window.location.search).get('room'));
+            if (hasRoomParam) {
+                const m = document.getElementById('menuOverlay');
+                if (m) m.classList.add('hidden');
+                document.body.classList.remove('in-menu');
+            } else {
+                document.body.classList.add('in-menu');
+            }
             // Inicjalizuj podgląd postaci w tle menu
             p1 = new Wizard(1, 'korwin', 'human1');
             p2 = new Wizard(2, 'nieu', 'ai');
@@ -8065,7 +8201,8 @@
             requestAnimationFrame(gameLoop);
         };
     </script>
-    <script src="dev-mode.js?v=20261231-2205"></script>
-    <script src="online-p2p.js?v=20261231-2205"></script>
+    <script src="icons.js?v=20261231-2247"></script>
+    <script src="dev-mode.js?v=20261231-2247"></script>
+    <script src="online-p2p.js?v=20261231-2247"></script>
 </body>
 </html>
