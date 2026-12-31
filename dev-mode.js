@@ -76,6 +76,24 @@
         w.castBrokenDownTimer = 0;
         w.castPatchAnim = 0;
         w.castWarnCd = 0;
+        w.meleeAnim = 0;
+        w.meleeCd = 0;
+        w.hatDropped = null;
+        w.shieldPushCd = 0;
+        w.knockbackTimer = 0;
+        w.heldHeadphones = false;
+        w.raisingHeadphones = false;
+        w.headphonesMissing = false;
+        w.wobbleAirTimer = 0;
+        w.scoopAnim = 0;
+        w.laughAnim = 0;
+        w.laughCd = 0;
+        w.earsCoverTimer = 0;
+        w.pointEarTimer = 0;
+        w.backfallTimer = 0;
+        w.rollSpringTimer = 0;
+        w.dashTripCd = 0;
+        droppedHeadphones = null;
         w.crouching = false;
         w.dashCd = 0;
         w.dashTimer = 0;
@@ -120,6 +138,23 @@
     // ---------------------------------------------------------------------
     const STATE_CATALOG = [
         // --- KORWIN: DRABINA I GIPS ---
+        {
+            id: 'k_backfall_roll',
+            group: 'korwin_ladder',
+            char: 'korwin',
+            label: '🌀 Upadek do tyłu (S = fikołek laską)',
+            desc: 'Stan utraty równowagi po poziomym przeskoku Nieuczesanej — wciśnij S by odbić laską i wstać z wyskokiem',
+            apply(w) {
+                if (!w.isKorwin) return;
+                w.onLadder = null;
+                w.y = GROUND_Y;
+                w.onGround = true;
+                w.backfallTimer = 0.72;
+                w.backfallDir = -w.facing;
+                w.vx = w.backfallDir * 220;
+                w.say('Ojej! Zakręciło mi się!', 1.1);
+            }
+        },
         {
             id: 'k_on_ladder',
             group: 'korwin_ladder',
@@ -493,6 +528,117 @@
             }
         },
         {
+            id: 'k_steal_headphones',
+            group: 'korwin_magic',
+            char: 'korwin',
+            label: '🎧 Zabierz słuchawki na laskę',
+            desc: 'Zbliża i zabiera słuchawki Nieuczesanej na czubek laski (trzymaj S by podnieść wysoko!)',
+            apply() {
+                const { korwin, nieu } = ensureKorwinAndNieu();
+                const mid = WORLD_W * 0.5;
+                korwin.x = mid - 40; nieu.x = mid + 40;
+                korwin.y = GROUND_Y; nieu.y = GROUND_Y;
+                korwin.meleeCd = 0;
+                droppedHeadphones = null;
+                nieu.headphonesMissing = false;
+                korwin.stealHeadphones(nieu);
+            }
+        },
+        {
+            id: 'k_raise_headphones',
+            group: 'korwin_magic',
+            char: 'korwin',
+            label: '🎧 Laska ze słuchawkami w górę',
+            desc: 'Stawia Korwina ze słuchawkami na lasce podniesionej wysoko nad głowę',
+            apply() {
+                const { korwin, nieu } = ensureKorwinAndNieu();
+                droppedHeadphones = null;
+                korwin.heldHeadphones = true;
+                korwin.raisingHeadphones = true;
+                nieu.headphonesMissing = true;
+            }
+        },
+        {
+            id: 's_headphones_ground',
+            group: 'shared',
+            char: 'any',
+            label: '🎧 Słuchawki na ziemi',
+            desc: 'Kładzie słuchawki na ziemi — Nieuczesana może odebrać, Korwin podnieść laską',
+            apply() {
+                const { korwin, nieu } = ensureKorwinAndNieu();
+                korwin.heldHeadphones = false;
+                korwin.raisingHeadphones = false;
+                nieu.headphonesMissing = true;
+                droppedHeadphones = {
+                    owner: nieu,
+                    x: WORLD_W * 0.5,
+                    y: GROUND_Y - 10,
+                    vx: 0, vy: 0, rot: 0, vrot: 0,
+                    onGround: true,
+                    pickupGrace: 0
+                };
+            }
+        },
+        {
+            id: 'k_shield_push',
+            group: 'korwin_magic',
+            char: 'korwin',
+            label: '🛡️ Odepchnięcie tarczą (z bliska)',
+            desc: 'Zbliża rywala w zasięg tarczy (70px) i aktywuje dynamiczne odepchnięcie',
+            apply(w) {
+                if (!w.isKorwin) return;
+                const foe = getFoeOf(w);
+                if (foe) {
+                    const mid = WORLD_W * 0.5;
+                    w.x = mid - 35; foe.x = mid + 35;
+                    w.y = GROUND_Y; foe.y = GROUND_Y;
+                    w.shieldEnergy = w.shieldMaxEnergy;
+                    w.shieldDepleted = false;
+                    w.shieldPushCd = 0;
+                    w.update(0.02, { left:false, right:false, jump:false, down:false, atk1Held:false, atk1Taps:0, atk2:false, atk2Taps:0, def:true }, foe);
+                }
+            }
+        },
+        {
+            id: 'k_melee_spank',
+            group: 'korwin_magic',
+            char: 'korwin',
+            label: '🦯 Pac laską w pupę (z bliska)',
+            desc: 'Zbliża na 80px i uderza laską (-28 HP, -1 punkt Wyrzutu Emocji)',
+            apply(w) {
+                if (!w.isKorwin) return;
+                const foe = getFoeOf(w);
+                if (foe) {
+                    const mid = WORLD_W * 0.5;
+                    w.x = mid - 40;
+                    foe.x = mid + 40;
+                    w.y = GROUND_Y;
+                    foe.y = GROUND_Y;
+                    w.meleeCd = 0;
+                    w.performKorwinCloseSpank(foe);
+                }
+            }
+        },
+        {
+            id: 'k_no_hat',
+            group: 'korwin_ladder',
+            char: 'korwin',
+            label: '🎩 Bez kapelusza (cylinder na ziemi)',
+            desc: 'Kładzie cylinder obok Korwina — traci Proszę Pana i drabinę aż przejdzie po niego',
+            apply(w) {
+                if (!w.isKorwin) return;
+                w.hatDropped = {
+                    x: Math.max(60, Math.min(WORLD_W - 60, w.x - w.facing * 95)),
+                    y: GROUND_Y - 12,
+                    vx: 0,
+                    vy: 0,
+                    rot: 0,
+                    vrot: 0,
+                    onGround: true
+                };
+            }
+        },
+        {
             id: 'k_prosze_pana',
             group: 'korwin_magic',
             char: 'korwin',
@@ -574,6 +720,58 @@
         },
 
         // --- NIEUCZESANA ---
+        {
+            id: 'n_crazy_laugh_left',
+            group: 'nieu',
+            char: 'nieu',
+            label: '🤪 Śmiech (lewe ucho → odskok!)',
+            desc: 'Ustawia Korwina twarzą w lewo (odsłonięte lewe ucho) — łapie się za uszy i odskakuje',
+            apply() {
+                const { korwin, nieu } = ensureKorwinAndNieu();
+                const mid = WORLD_W * 0.5;
+                nieu.x = mid - 40; korwin.x = mid + 40;
+                korwin.facing = -1; nieu.facing = 1;
+                korwin.y = GROUND_Y; nieu.y = GROUND_Y;
+                nieu.laughCd = 0;
+                nieu.performCrazyLaugh(korwin);
+            }
+        },
+        {
+            id: 'n_crazy_laugh_right',
+            group: 'nieu',
+            char: 'nieu',
+            label: '👂 Śmiech (prawe ucho → nie słyszy!)',
+            desc: 'Ustawia Korwina twarzą w prawo (odsłonięte prawe głuche ucho) — wskazuje palcem na ucho i nie słyszy',
+            apply() {
+                const { korwin, nieu } = ensureKorwinAndNieu();
+                const mid = WORLD_W * 0.5;
+                korwin.x = mid - 40; nieu.x = mid + 40;
+                korwin.facing = 1; nieu.facing = -1;
+                korwin.y = GROUND_Y; nieu.y = GROUND_Y;
+                nieu.laughCd = 0;
+                nieu.performCrazyLaugh(korwin);
+            }
+        },
+        {
+            id: 'n_steal_hat',
+            group: 'nieu',
+            char: 'nieu',
+            label: '🎩 Zabierz kapelusz (z bliska)',
+            desc: 'Zbliża na 80px i strąca cylinder Korwinowi (-24 HP, -1 AJSEM, blokuje Proszę Pana i drabinę)',
+            apply(w) {
+                if (w.isKorwin) return;
+                const foe = getFoeOf(w);
+                if (foe) {
+                    const mid = WORLD_W * 0.5;
+                    foe.x = mid - 40;
+                    w.x = mid + 40;
+                    w.y = GROUND_Y;
+                    foe.y = GROUND_Y;
+                    w.meleeCd = 0;
+                    w.performNieuHatSteal(foe);
+                }
+            }
+        },
         {
             id: 'n_crouch',
             group: 'nieu',
@@ -790,6 +988,28 @@
             }
         },
         {
+            id: 's_photo_korwin_counter',
+            group: 'shared',
+            char: 'korwin',
+            label: '🎩 Foto → Kontra Korwina (udaremnia brednię)',
+            desc: 'W fazie POSE Korwin klika L/Num1 — odbiera Nieuczesanej 45 HP, udaremnia brednię i wraca na drabinę',
+            apply() {
+                const { korwin, nieu } = ensureKorwinAndNieu();
+                const mid = WORLD_W * 0.5;
+                korwin.x = mid - 28;
+                nieu.x = mid + 28;
+                korwin.y = GROUND_Y;
+                nieu.y = GROUND_Y;
+                photoEvent = null;
+                korwin.say('Proszę bardzo — wolny rynek i lekki przymus nie istnieją!', 1.8);
+                nieu.say('CO?! PRZERWAŁ MI BREDNIĘ!! 😤', 1.5);
+                nieu.takeDamage(45, (nieu.x < korwin.x ? -1 : 1) * 230, true);
+                nieu.stunTimer = 1.1;
+                sound.playCounterYell();
+                addFloatingText(nieu.x, nieu.y - 108, '🎩 KONTRA KORWINA! BREDNIA UDAREMNIONA!', '#fde047', 14);
+            }
+        },
+        {
             id: 's_photo_brednia',
             group: 'shared',
             char: 'any',
@@ -830,6 +1050,27 @@
                 sound.playHeal();
                 spawnParticles(korwin.x, korwin.y - 50, '#4ade80', 22, 180, 160);
                 addFloatingText(korwin.x, korwin.y - 108, '❤️ +85 HP • 🪜 DRABINA • 🛡️ 100%!', '#4ade80', 14);
+            }
+        },
+        {
+            id: 's_photo_refuse',
+            group: 'shared',
+            char: 'any',
+            label: '💸 Odmowa Foto („Time is money!”)',
+            desc: 'Nieuczesana prosi o drugie foto na cooldownie — Korwin odpowiada „Time is money!” i odmawia',
+            apply() {
+                const { korwin, nieu } = ensureKorwinAndNieu();
+                const mid = WORLD_W * 0.5;
+                korwin.x = mid - 50;
+                nieu.x = mid + 50;
+                korwin.y = GROUND_Y;
+                nieu.y = GROUND_Y;
+                nieu.fotoCd = Math.max(nieu.fotoCd, 6.0);
+                nieu.say('Jeszcze jedno foto? 🥺📸', 1.1);
+                korwin.castAnim = 0.24;
+                korwin.say('Time is money!', 1.5);
+                sound.tone(320, 210, 0.12, 'triangle', 0.09);
+                addFloatingText(korwin.x, korwin.y - 104, `💸 TIME IS MONEY! (${nieu.fotoCd.toFixed(1)}s)`, '#fde047', 13);
             }
         },
         {
@@ -897,6 +1138,137 @@
     ];
 
     const STATE_MAP = Object.fromEntries(STATE_CATALOG.map((s) => [s.id, s]));
+
+    // Mapa: jak WPROST w grze wywołać dany stan (klawisze / warunek)
+    const STATE_TRIGGERS = {
+        k_backfall_roll: 'Poziomy dash (Num3) Nieuczesanej po ziemi przez Korwina → wciśnij S (↓) w trakcie upadku',
+        k_on_ladder: 'W + S (↑ + ↓) w locie (bez gipsu i z kapeluszem)',
+        k_ladder_abandoned: 'Zejdź (A/D) lub zeskocz (W) z drabiny',
+        k_ladder_wobble: '1 spell Nieuczesanej w stojącą drabinę',
+        k_ladder_broken: 'Porcja 2 speli Nieuczesanej w drabinę',
+        k_ladder_fall_cast: 'Porcja 3 speli lub wbiegnięcie Nieuczesanej w drabinę',
+        k_cast_fresh: 'Wywrotka z drabiny (8.5s gipsu)',
+        k_cast_walk: 'Ruch A/D mając gips na nodze',
+        k_cast_vault: 'Skok W (↑) na ziemi mając gips',
+        k_cast_air: 'Skok w gipsie (wybicie o laskę)',
+        k_air_fajajaj_windup: 'Klik L (Num1) w locie w gipsie',
+        k_air_fajajaj_fire: 'Koniec zamachu po kliku L w locie w gipsie',
+        k_dropped_staff_air: 'Automatycznie po powietrznym FAJAJAJJ?! w gipsie (łap przez S)',
+        k_dropped_staff_ground: 'Laska spadła na ziemię bez chwycenia',
+        k_cast_broken: 'Lądowanie w gipsie bez chwycenia upuszczonej laski',
+        k_cast_patched: 'Wstanie po rozbiciu gipsu (przyspieszaj klikaniem L / ;)',
+        k_no_hat: 'Krótki klik+puszczenie Num1 (L) Nieuczesanej z bliska (≤105px)',
+        k_ajsem_ready: '3 celne trafienia Korwina w rywala (FAJAJAJJ lub małe AJSEM)',
+        k_charge_ajsem: 'Krótki klik ; (Num2) — dostępne zawsze',
+        k_charge_tibiti: 'Mash ; (Num2) ≥48% po 3 trafieniach',
+        k_charge_ooooo: 'Mash ; (Num2) ≥85% po 3 trafieniach',
+        k_fire_charged: 'Puszczenie ; (Num2) po ładowaniu',
+        k_fajajaj_1: '1× klik L (Num1) z dystansu',
+        k_fajajaj_2: '2× szybki klik L (Num1) z dystansu',
+        k_fajajaj: '3× szybki klik L (Num1) z dystansu',
+        k_steal_headphones: 'Klik ; (Num2) z bliska (≤105px) w Nieuczesaną ze słuchawkami',
+        k_raise_headphones: 'Trzymaj S (↓) mając słuchawki na czubku laski',
+        k_shield_push: 'Tarcza \' (Num3) gdy rywal jest ≤96px (zużywa 50% tarczy)',
+        k_melee_spank: 'Krótki klik+puszczenie L (Num1) z bliska (≤105px)',
+        k_prosze_pana: 'Przytrzymaj L (Num1) ≥0.30s (gotowe, z kapeluszem)',
+        k_prosze_pana_depleted: 'Przytrzymaj L (Num1) ≥0.30s na cooldownie (pełna animacja, niewyraźnie)',
+        k_prosze_pana_window: 'Przez 1.9s po użyciu Proszę Pana (okno kontry Foto)',
+        k_shield_on: 'Trzymaj \' (Num3)',
+        k_shield_low: 'Po 1 odepchnięciu lub kilku blokach tarczą',
+        k_shield_depleted: 'Zużycie energii tarczy do 0% (odbudowa 4×1.3s)',
+        n_crazy_laugh_left: 'Num2 (;) z bliska (≤125px) gdy Korwin patrzy w lewo (lewe ucho)',
+        n_crazy_laugh_right: 'Num2 (;) z bliska (≤125px) gdy Korwin patrzy w prawo (prawe głuche ucho)',
+        n_steal_hat: 'Krótki klik+puszczenie Num1 (L) z bliska (≤105px)',
+        n_crouch: 'Trzymaj ↓ (S) na ziemi',
+        n_dash: 'Num3 (\') bez skoku (przez Korwina → fikołek!)',
+        n_fast_jump: '↑ + Num3 (W + \') — sięga słuchawek nad Korwinem!',
+        n_burst_1: '1× klik Num1 (L) z dystansu',
+        n_burst_2: '2× szybki klik Num1 (L)',
+        n_burst_3: '3× szybki klik Num1 (L)',
+        n_emotion_ready: '3 celne trafienia Nieuczesanej w Korwina',
+        n_emotion_fire: 'Num2 (;) z dystansu przy 3/3 (ze słuchawkami)',
+        s_headphones_ground: 'Trafienie Korwina w locie gdy podnosi laskę ze słuchawkami',
+        s_confused: 'Trafienie falą Proszę Pana/Pani (≤265px)',
+        s_stun: 'Lewacka brednia podczas fazy POSE wspólnego foto',
+        s_tumble: 'Wywrotka z drabiny lub brak S przy upadku po dashu',
+        s_photo_request: 'Przytrzymaj Num1 (L) ≥0.30s z bliska (≤130px; z drabiny Korwin schodzi)',
+        s_photo_counter: 'Przytrzymaj Num1 (L) ≥0.30s podczas okna Proszę Pana (≤280px)',
+        s_photo_pose: 'Po 0.78s fazy request (bez kontry skokiem Korwina)',
+        s_photo_korwin_counter: 'Klik L (Num1) Korwina w fazie POSE — odbiera 45 HP i udaremnia brednię Nieuczesanej',
+        s_photo_brednia: 'Klik Num1 (L) Nieuczesanej w fazie POSE (zanim Korwin skontruje)',
+        s_photo_nice: 'Brak kliku ataku obu stron przez 1.05s fazy POSE (+85 HP, powrót na drabinę)',
+        s_photo_refuse: 'Próba drugiego foto gdy fotoCd > 0 („Time is money!”)',
+        s_photo_ladder_counter: 'Skok W (↑) Korwina w fazie REQUEST foto (bez gipsu i z kapeluszem)',
+        s_close_range: 'Ustawienie pomocnicze Dev (110px — zasięg Foto i ciosów z bliska)',
+        s_mid_range: 'Ustawienie pomocnicze Dev (220px — zasięg Proszę Pana)',
+        s_clean: 'Reset pomocniczy Dev (czyści wszystkie statusy)'
+    };
+
+    // Pełne growe sekwencje prowadzące krok po kroku do danego stanu (z samym stanem na końcu)
+    const STATE_CHAIN_PREFIX = {
+        k_ladder_abandoned: ['s_clean', 'k_on_ladder'],
+        k_ladder_wobble: ['s_clean', 'k_on_ladder'],
+        k_ladder_broken: ['s_clean', 'k_on_ladder', 'k_ladder_wobble'],
+        k_ladder_fall_cast: ['s_clean', 'k_on_ladder', 'k_ladder_wobble'],
+        k_cast_fresh: ['s_clean', 'k_on_ladder', 'k_ladder_fall_cast'],
+        k_cast_walk: ['s_clean', 'k_cast_fresh'],
+        k_cast_vault: ['s_clean', 'k_cast_fresh'],
+        k_cast_air: ['s_clean', 'k_cast_fresh', 'k_cast_vault'],
+        k_air_fajajaj_windup: ['s_clean', 'k_cast_fresh', 'k_cast_vault'],
+        k_air_fajajaj_fire: ['s_clean', 'k_cast_fresh', 'k_cast_vault', 'k_air_fajajaj_windup'],
+        k_dropped_staff_air: ['s_clean', 'k_cast_fresh', 'k_cast_vault', 'k_air_fajajaj_fire'],
+        k_dropped_staff_ground: ['s_clean', 'k_cast_fresh', 'k_cast_vault', 'k_air_fajajaj_fire'],
+        k_cast_broken: ['s_clean', 'k_cast_fresh', 'k_cast_vault', 'k_air_fajajaj_fire'],
+        k_cast_patched: ['s_clean', 'k_cast_fresh', 'k_cast_broken'],
+        k_no_hat: ['s_clean', 's_close_range', 'n_steal_hat'],
+        k_charge_tibiti: ['s_clean', 'k_ajsem_ready'],
+        k_charge_ooooo: ['s_clean', 'k_ajsem_ready'],
+        k_fire_charged: ['s_clean', 'k_ajsem_ready', 'k_charge_ooooo'],
+        k_steal_headphones: ['s_clean', 's_close_range'],
+        k_raise_headphones: ['s_clean', 'k_steal_headphones'],
+        s_headphones_ground: ['s_clean', 'k_steal_headphones', 'k_raise_headphones'],
+        k_shield_push: ['s_clean', 's_close_range'],
+        k_melee_spank: ['s_clean', 's_close_range'],
+        k_prosze_pana: ['s_clean', 's_mid_range'],
+        k_prosze_pana_depleted: ['s_clean', 's_mid_range', 'k_prosze_pana'],
+        k_prosze_pana_window: ['s_clean', 's_mid_range'],
+        k_backfall_roll: ['s_clean', 's_close_range'],
+        n_crazy_laugh_left: ['s_clean', 's_close_range'],
+        n_crazy_laugh_right: ['s_clean', 's_close_range'],
+        n_steal_hat: ['s_clean', 's_close_range'],
+        n_emotion_fire: ['s_clean', 'n_emotion_ready'],
+        s_confused: ['s_clean', 's_mid_range', 'k_prosze_pana'],
+        s_stun: ['s_clean', 's_photo_request', 's_photo_pose', 's_photo_brednia'],
+        s_photo_request: ['s_clean', 's_close_range'],
+        s_photo_counter: ['s_clean', 's_mid_range', 'k_prosze_pana_window'],
+        s_photo_pose: ['s_clean', 's_photo_request'],
+        s_photo_korwin_counter: ['s_clean', 's_photo_request', 's_photo_pose'],
+        s_photo_brednia: ['s_clean', 's_photo_request', 's_photo_pose'],
+        s_photo_nice: ['s_clean', 's_photo_request', 's_photo_pose'],
+        s_photo_refuse: ['s_clean', 's_photo_request', 's_photo_pose', 's_photo_nice'],
+        s_photo_ladder_counter: ['s_clean', 's_photo_request']
+    };
+
+    function getChainStepsForState(st, targetMode) {
+        const prefix = STATE_CHAIN_PREFIX[st.id] || (st.id === 's_clean' ? [] : ['s_clean']);
+        const ids = [...prefix.filter((id) => id !== st.id), st.id];
+        return ids.map((id, idx) => ({
+            stateId: id,
+            delayMs: idx === 0 ? 0 : (id === 's_close_range' || id === 's_mid_range' ? 200 : 750),
+            target: id === 's_clean' || id.endsWith('_range') ? 'both' : targetMode
+        }));
+    }
+
+    function getStateFullTip(st) {
+        const how = STATE_TRIGGERS[st.id] || st.desc;
+        const seqs = PRESET_SEQUENCES.filter((sq) => sq.steps.some((step) => step.stateId === st.id)).map((sq) => sq.name);
+        const chainIds = [...(STATE_CHAIN_PREFIX[st.id] || []), st.id];
+        const chainNames = chainIds.filter((id) => id !== 's_clean').map((id) => STATE_MAP[id]?.label || id);
+        let tip = `${st.desc}\n• W grze: ${how}`;
+        if (chainNames.length > 1) tip += `\n• Sekwencja 🎬: ${chainNames.join(' → ')}`;
+        if (seqs.length > 0) tip += `\n• W scenariuszach: ${seqs.join(', ')}`;
+        return tip;
+    }
 
     // ---------------------------------------------------------------------
     // GOTOWE PRESETY KOMBINACJI STANÓW
@@ -1012,6 +1384,15 @@
                 items: NIEU_BREDNIE.map((t) => ({ text: t, meta: 'NIEU_BREDNIE (pose + atak)' }))
             },
             {
+                category: '🎧 Podpowiedzi z Discorda (ze zdjętych słuchawek)',
+                char: 'nieu',
+                items: [
+                    ...DISCORD_ON_STAFF_LINES.map((t) => ({ text: t, meta: 'Słuchawki na lasce Korwina' })),
+                    ...DISCORD_ON_GROUND_LINES.map((t) => ({ text: t, meta: 'Słuchawki na ziemi' })),
+                    ...NIEU_NO_DISCORD_LINES.map((t) => ({ text: t, meta: 'Nieuczesana bez słuchawek' }))
+                ]
+            },
+            {
                 category: '🪄 Nazwy zaklęć i etykiety pocisków',
                 char: 'any',
                 items: [
@@ -1044,7 +1425,8 @@
                     { text: 'Ooh, z przyjemnością! ❤️', meta: 'Reakcja na prośbę o foto' },
                     { text: 'NIE MA DOWODU, ŻE FEMINISTKI SĄ KOBIETAMI!!', meta: 'Kontra na foto (skok na drabinę)' },
                     { text: 'CO?! BZDURA!! ARGH!!', meta: 'Trafiony lewacką brednią' },
-                    { text: 'Dziękuję! Świetne zdjęcie! +85 HP!', meta: 'Miłe foto (bez bredni)' }
+                    { text: 'Dziękuję! Świetne zdjęcie! +85 HP!', meta: 'Miłe foto (bez bredni)' },
+                    { text: 'Time is money!', meta: 'Odmowa drugiego foto (na cooldownie)' }
                 ]
             },
             {
@@ -1156,6 +1538,8 @@
                 add('Zejście z drabiny w bok', 'A / D (← / →)', 'mod', 'Zeskakuje w bok, zostawiając opuszczoną drabinę');
             } else if (w.shieldActive) {
                 add('Ruch poziomy', 'A / D', 'mod', `Prędkość ×0.45 (${Math.round((inCast ? 205 : 295) * 0.45)} px/s) przez tarczę`);
+            } else if (w.hatDropped) {
+                add('Wyczarowanie drabiny', w.getKeyLabel('down'), 'blk', 'Zablokowane: brak kapelusza (przejdź przez cylinder!)');
             } else if (inCast) {
                 add('Chodzenie (o lasce)', 'A / D', 'mod', 'Wolniejsze (205 px/s) — w marszu blokuje zaklęcia!');
             } else {
@@ -1167,6 +1551,8 @@
                 add('Wybicie z drabiny', w.getKeyLabel('jump'), 'mod', 'Mocny skok (vy=-760), zostawia drabinę');
             } else if (!w.onGround) {
                 add('Skok', w.getKeyLabel('jump'), 'blk', 'Postać w powietrzu');
+            } else if (w.hatDropped) {
+                add('Wyczarowanie drabiny', w.getKeyLabel('down'), 'blk', 'Zablokowane: brak kapelusza (przejdź przez cylinder!)');
             } else if (inCast) {
                 add('Wybicie o laskę', w.getKeyLabel('jump'), 'mod', 'vy=-685, przerywa ładowanie AJSEM i FAJAJAJJ');
             } else {
@@ -1180,6 +1566,8 @@
                 add('Wyczarowanie drabiny', w.getKeyLabel('down'), 'blk', 'Już stoi na drabinie (S nie zdejmuje z drabiny)');
             } else if (w.onGround) {
                 add('Wyczarowanie drabiny', `${w.getKeyLabel('jump')}+${w.getKeyLabel('down')}`, 'blk', 'Wymaga bycia w locie (y < GROUND_Y - 35)');
+            } else if (w.hatDropped) {
+                add('Wyczarowanie drabiny', w.getKeyLabel('down'), 'blk', 'Zablokowane: brak kapelusza (przejdź przez cylinder!)');
             } else if (inCast) {
                 add('Wyczarowanie drabiny', w.getKeyLabel('down'), 'blk', 'Zablokowane: stopa w gipsie (castTimer > 0)');
             } else if (hasStandingLadder) {
@@ -1211,10 +1599,12 @@
                 add('FAJAJAJJ!! (1–3 stopnie)', `${w.getKeyLabel('atk1')} (1–3×)`, 'ok', `FAJ! (28) / FAJAJ!! (50) / FAJAJAJJ!! (74)`);
             }
 
-            // PROSZĘ PANA / PANI (L trzymaj — PUSZCZANE ZAWSZE, na CD niewyraźnie!)
+            // PROSZĘ PANA / PANI (L trzymaj — PUSZCZANE ZAWSZE, chyba że brak kapelusza!)
             const phrase = w.getGenderFlipPhrase(foe);
             const dist = foe ? Math.round(Math.hypot(foe.x - w.x, (foe.y - 45) - (w.y - 50))) : 999;
-            if (w.proszepanaCd > 0) {
+            if (w.hatDropped) {
+                add(phrase, `${w.getKeyLabel('atk1')} (trzymaj)`, 'blk', 'Brak kapelusza! Zbierz cylinder z ziemi');
+            } else if (w.proszepanaCd > 0) {
                 add(phrase, `${w.getKeyLabel('atk1')} (trzymaj)`, 'mod', `Wyczerpane (CD ${w.proszepanaCd.toFixed(1)}s): pełna animacja, ale niewyraźne — nie działa!`);
             } else if (dist <= PROSZE_PANA_RANGE) {
                 add(phrase, `${w.getKeyLabel('atk1')} (trzymaj)`, 'ok', `W zasięgu! (${dist}px ≤ ${PROSZE_PANA_RANGE}px)`);
@@ -1260,12 +1650,16 @@
 
             if (w.confusedTimer > 0) {
                 add('Słowotok _-^ (zdezorientowana)', w.getKeyLabel('atk1'), 'mod', 'Strzela wolnym „yyy...?” (8 dmg, CD 0.62s)');
+            } else if (w.headphonesMissing) {
+                add('Słowotok _-^ (bez Discorda 🔇)', `${w.getKeyLabel('atk1')} (klikaj)`, 'mod', '2× dłużej + 45% niewypałów, słabsze pociski (6–9 dmg)!');
             } else {
                 add('Słowotok w porcjach _-^', `${w.getKeyLabel('atk1')} (klikaj)`, 'ok', `Kolejka: ${w.burstQueued}/3, odstęp: ${w.burstGapTimer.toFixed(2)}s`);
             }
 
             if (w.confusedTimer > 0) {
                 add('Wyrzut Emocji', w.getKeyLabel('atk2'), 'blk', 'Dezorientacja (confusedTimer > 0)');
+            } else if (w.headphonesMissing) {
+                add('Wyrzut Emocji', w.getKeyLabel('atk2'), 'blk', 'Brak słuchawek — nie słyszy podpowiedzi z Discorda!');
             } else if (w.emotionHits < 3) {
                 add('Wyrzut Emocji', w.getKeyLabel('atk2'), 'blk', `Wymaga 3 trafień (obecnie ${w.emotionHits}/3)`);
             } else {
@@ -1307,6 +1701,24 @@
         sequences: false
     };
 
+    const PANEL_TIPS = {
+        dock_left: 'Wywołujesz stany 1 klikiem lub łączysz wiele stanów checkboxami (Kombo). Gdy cel nie pasuje do postaci, automatycznie kieruje stan na właściwą. F4 powtarza ostatni stan, kombinację albo sekwencję.',
+        dock_right: 'Podgląd na żywo zmiennych silnika, faktycznej dostępności akcji w bieżącym stanie oraz podgląd tekstów na arenie bez uruchamiania pełnej walki.',
+        dock_bottom: 'Sterujesz tempem symulacji, zamrażaniem timerów i widocznością okien gry. Szukajka filtruje naraz wszystkie 3 panele i automatycznie rozwija pasujące sekcje.',
+        presets: 'Gotowe skrajne zbiegi stanów do testowania konfliktów mechanik (np. gips + lot + zgubiona laska). Kliknięcie od razu zaznacza checkboxy i odpala zestaw.',
+        korwin_ladder: 'Sprawdzasz cały łańcuch: drabinę, chwianie/złamanie/wywrotkę, ograniczenia w gipsie, łapanie laski, sklejanie rozbitego gipsu oraz utratę drabiny bez kapelusza.',
+        korwin_magic: 'Sprawdzasz 3 stopnie FAJAJAJJ, małe AJSEM vs odblokowane TIBITI/OOOOO po 3 trafieniach, uderzenie laską z bliska, wyczerpane (niewyraźne) Proszę Pana i 4-etapową tarczę.',
+        nieu: 'Sprawdzasz zabranie kapelusza z bliska, pochylenie pod wysokim AJSEM, super-skok, porcje _-^ (1/2/3 spele na drabinę) i Wyrzut Emocji.',
+        shared: 'Ustawiasz dokładne dystanse (110px Foto / 220px Proszę Pana) i ręcznie przeskakujesz między fazami Foto (okno kontry drabiną vs brednia vs miłe foto).',
+        history: 'Ostatnie 12 wywołań (stany, kombinacje, sekwencje). Klik ▶ powtarza dokładnie ten wpis bez zmiany bieżącego celu.',
+        live_inspector: 'Surowe pola obiektu Wizard aktualizowane na bieżąco. Złote podświetlenie oznacza aktywny stan lub timer wpływający na zachowanie postaci.',
+        live_actions: 'Wylicza 1:1 z logiki gry, które akcje są teraz dozwolone, zmienione albo zablokowane — wraz z dokładnym powodem blokady z kodu.',
+        texts: 'Wszystkie dialogi i napisy z gry. 💬 pokazuje tekst jako dymek nad postacią, ✨ jako unoszący się napis — do sprawdzenia czytelności na Canvasie.',
+        mechanics: 'Ściągawka aktualnych liczb z silnika (obrażenia, clashHP, zasięgi, cooldowny i czasy trwania) bez szukania w kodzie.',
+        sequences: 'Odtwarzasz wieloetapowe scenariusze z opóźnieniami, krokujesz je ręcznie (⏭ Krok) albo puszczasz w pętli (♾️), by wielokrotnie sprawdzać przejścia między stanami.',
+        freeze_cfg: 'Wybierasz, które konkretnie timery zostają zatrzymane po włączeniu „⏱️ Bez limitu” — np. możesz zamrozić fazę Foto albo gips, zostawiając normalne animacje.'
+    };
+
     const DevMode = {
         active: false,
         targetMode: 'p1',        // 'p1' | 'p2' | 'both'
@@ -1315,6 +1727,8 @@
 
         // Widoczność paneli gry i zwijanie 3 skrzydeł + podpaneli (zapamiętywane!)
         hideHud: false,
+        hideArena: false,
+        hideOnline: false,
         hideControls: false,
         dockCollapsed: { left: false, right: false, bottom: false },
         sectionCollapsed: { ...DEFAULT_COLLAPSED },
@@ -1345,13 +1759,21 @@
         },
         noCooldowns: false,
         godMode: false,
+        godMode2: false,
         freezeAI: false,
         showOverlay: false,
 
-        // Kombinator i powtarzanie
+        // Kombinator, powtarzanie i zapętlanie dowolnego stanu
         selectedStates: new Set(),
         lastAction: null,
         history: [],
+        stateLoop: {
+            active: false,
+            stateId: null,
+            target: 'p1',
+            intervalMs: 1800,
+            nextAt: 0
+        },
 
         // Sekwencje
         customSequence: [
@@ -1413,6 +1835,47 @@
             this._writeStore('kvn_dev_sections', JSON.stringify(this.sectionCollapsed));
         },
 
+        _saveSettings() {
+            this._writeStore('kvn_dev_settings', JSON.stringify({
+                godMode: this.godMode,
+                godMode2: this.godMode2,
+                noCooldowns: this.noCooldowns,
+                freezeTimers: this.freezeTimers,
+                freezeFlags: this.freezeFlags,
+                freezeAI: this.freezeAI,
+                showOverlay: this.showOverlay,
+                timeScale: this.timeScale
+            }));
+        },
+
+        resetAllSettings() {
+            this.godMode = false;
+            this.godMode2 = false;
+            this.noCooldowns = false;
+            this.freezeTimers = false;
+            this.freezeAI = false;
+            this.showOverlay = false;
+            this.simPaused = false;
+            this.timeScale = 1.0;
+            this.hideHud = false;
+            this.hideArena = false;
+            this.hideOnline = false;
+            this.hideControls = false;
+            this.dockCollapsed = { left: false, right: false, bottom: false };
+            this.sectionCollapsed = { ...DEFAULT_COLLAPSED };
+            this.stopSequence();
+            this.stopStateLoop();
+
+            this._writeStore('kvn_dev_hide_hud', '0');
+            this._writeStore('kvn_dev_hide_arena', '0');
+            this._writeStore('kvn_dev_hide_online', '0');
+            this._writeStore('kvn_dev_hide_controls', '0');
+            this._saveSettings();
+            this._saveCollapsedState();
+            this._applyLayoutClasses();
+            this.renderAll();
+        },
+
         hasUrlDevParam() {
             const params = new URLSearchParams(window.location.search);
             if (!params.has('dev')) return false;
@@ -1427,10 +1890,25 @@
             const urlHasDev = this.hasUrlDevParam();
             const storedActive = this._readStore('kvn_dev_active', '0') === '1';
             this.hideHud = this._readStore('kvn_dev_hide_hud', '0') === '1';
+            this.hideArena = this._readStore('kvn_dev_hide_arena', '0') === '1';
+            this.hideOnline = this._readStore('kvn_dev_hide_online', '0') === '1';
             this.hideControls = this._readStore('kvn_dev_hide_controls', '0') === '1';
             this.hotReloadEnabled = this._readStore('kvn_dev_hot_reload', '1') !== '0';
             this.dockCollapsed = this._readJsonStore('kvn_dev_docks', { left: false, right: false, bottom: false });
+            this.dockCollapsed.bottom = false; // Dolny panel zwijany przez własne podpanele
             this.sectionCollapsed = this._readJsonStore('kvn_dev_sections', { ...DEFAULT_COLLAPSED });
+
+            const savedCfg = this._readJsonStore('kvn_dev_settings', null);
+            if (savedCfg) {
+                this.godMode = Boolean(savedCfg.godMode);
+                this.godMode2 = Boolean(savedCfg.godMode2);
+                this.noCooldowns = Boolean(savedCfg.noCooldowns);
+                this.freezeTimers = Boolean(savedCfg.freezeTimers);
+                if (savedCfg.freezeFlags) this.freezeFlags = { ...this.freezeFlags, ...savedCfg.freezeFlags };
+                this.freezeAI = Boolean(savedCfg.freezeAI);
+                this.showOverlay = Boolean(savedCfg.showOverlay);
+                this.timeScale = Number(savedCfg.timeScale) || 1.0;
+            }
 
             if (urlHasDev) {
                 document.body.classList.add('dev-param-enabled');
@@ -1454,6 +1932,8 @@
 
         _applyLayoutClasses() {
             document.body.classList.toggle('dev-hide-hud', this.active && this.hideHud);
+            document.body.classList.toggle('dev-hide-arena', this.active && this.hideArena);
+            document.body.classList.toggle('dev-hide-online', this.active && this.hideOnline);
             document.body.classList.toggle('dev-hide-controls', this.active && this.hideControls);
             document.body.classList.toggle('dev-left-collapsed', this.active && this.dockCollapsed.left);
             document.body.classList.toggle('dev-right-collapsed', this.active && this.dockCollapsed.right);
@@ -1472,6 +1952,8 @@
             this.active = true;
             this._writeStore('kvn_dev_active', '1');
             document.body.classList.add('dev-mode-open');
+            const tip = document.getElementById('devTooltip');
+            if (tip) tip.classList.remove('visible');
             const btn = document.getElementById('devModeBtn');
             if (btn) btn.classList.add('dev-active');
             this._applyLayoutClasses();
@@ -1483,15 +1965,20 @@
             this.active = false;
             this._writeStore('kvn_dev_active', '0');
             this.stopSequence();
+            this.stopStateLoop();
             this.stopHotReload();
             document.body.classList.remove(
                 'dev-mode-open',
                 'dev-hide-hud',
+                'dev-hide-arena',
+                'dev-hide-online',
                 'dev-hide-controls',
                 'dev-left-collapsed',
                 'dev-right-collapsed',
                 'dev-bottom-collapsed'
             );
+            const tip = document.getElementById('devTooltip');
+            if (tip) tip.classList.remove('visible');
             const btn = document.getElementById('devModeBtn');
             if (btn) btn.classList.remove('dev-active');
             requestAnimationFrame(() => { if (typeof resizeCanvas === 'function') resizeCanvas(); });
@@ -1744,6 +2231,8 @@
             if (!w || !pre) return;
             if (this.godMode && w.hp < pre.hp) {
                 w.hp = pre.hp;
+            } else if (this.godMode2 && w.hp <= 0) {
+                w.hp = MAX_HP;
             }
             if (this.noCooldowns) {
                 w.proszepanaCd = 0;
@@ -1801,6 +2290,14 @@
             if (this.seqRunner.running) {
                 if (performance.now() >= this.seqRunner.nextAt) {
                     this._advanceSequenceStep();
+                }
+            }
+
+            if (this.stateLoop.active && this.stateLoop.stateId) {
+                const now = performance.now();
+                if (now >= this.stateLoop.nextAt) {
+                    this.invokeState(this.stateLoop.stateId, this.stateLoop.target, false);
+                    this.stateLoop.nextAt = now + this.stateLoop.intervalMs;
                 }
             }
 
@@ -1932,6 +2429,7 @@
             if (this.history.length > 12) this.history.pop();
             this._updateRepeatBar();
             this.renderHistoryList();
+            if (this.globalSearch.trim()) this.applyGlobalSearch();
         },
 
         repeatLast() {
@@ -2022,6 +2520,29 @@
             this.renderSequencesContent();
         },
 
+        toggleStateLoop(stateId) {
+            if (this.stateLoop.active && this.stateLoop.stateId === stateId) {
+                this.stopStateLoop();
+                return;
+            }
+            this.stateLoop = {
+                active: true,
+                stateId,
+                target: this.targetMode,
+                intervalMs: 1800,
+                nextAt: performance.now()
+            };
+            this.invokeState(stateId, this.targetMode, true);
+            this.stateLoop.nextAt = performance.now() + this.stateLoop.intervalMs;
+            this.renderLeftPanel();
+        },
+
+        stopStateLoop() {
+            this.stateLoop.active = false;
+            this.stateLoop.stateId = null;
+            this.renderLeftPanel();
+        },
+
         advancePhotoPhase() {
             if (!photoEvent) return;
             if (photoEvent.phase === 'request') {
@@ -2041,15 +2562,63 @@
         // -----------------------------------------------------------------
         _sectionHtml(id, title, colorCls, innerHtml) {
             const collapsed = Boolean(this.sectionCollapsed[id]);
+            const tip = PANEL_TIPS[id] ? ` data-dev-tip="${this._esc(PANEL_TIPS[id])}"` : '';
             return `
                 <section class="dev-section ${collapsed ? 'collapsed' : ''}" data-sec="${id}">
-                    <button type="button" class="dev-section-head ${colorCls || ''}" data-sec-toggle="${id}">
+                    <button type="button" class="dev-section-head ${colorCls || ''}" data-sec-toggle="${id}"${tip}>
                         <span>${title}</span>
                         <span class="dev-chevron">${collapsed ? '▸' : '▾'}</span>
                     </button>
                     <div class="dev-section-body" id="devSec_${id}">${innerHtml}</div>
                 </section>
             `;
+        },
+
+        _initTooltips() {
+            if (document.getElementById('devTooltip')) return;
+            const tipEl = document.createElement('div');
+            tipEl.id = 'devTooltip';
+            document.body.appendChild(tipEl);
+
+            let activeTarget = null;
+            const positionTip = (anchor) => {
+                const rect = anchor.getBoundingClientRect();
+                tipEl.style.left = '0px';
+                tipEl.style.top = '0px';
+                const tw = tipEl.offsetWidth || 280;
+                const th = tipEl.offsetHeight || 60;
+                let left = rect.left + 8;
+                let top = rect.bottom + 6;
+                if (left + tw > window.innerWidth - 10) left = Math.max(10, window.innerWidth - tw - 10);
+                if (top + th > window.innerHeight - 10) top = Math.max(10, rect.top - th - 6);
+                tipEl.style.left = `${Math.round(left)}px`;
+                tipEl.style.top = `${Math.round(top)}px`;
+            };
+
+            document.addEventListener('mouseover', (e) => {
+                const el = e.target && e.target.closest ? e.target.closest('[data-dev-tip], .dev-dock [title]') : null;
+                if (!el || !this.active) return;
+                if (el === activeTarget) return;
+                const tipText = el.getAttribute('data-dev-tip') || el.getAttribute('title') || '';
+                if (!tipText) return;
+                if (!el.getAttribute('data-dev-tip') && el.getAttribute('title')) {
+                    el.setAttribute('data-dev-tip', tipText);
+                    el.removeAttribute('title');
+                }
+                activeTarget = el;
+                tipEl.style.whiteSpace = 'pre-line';
+                tipEl.textContent = tipText;
+                tipEl.classList.add('visible');
+                positionTip(el);
+            });
+
+            document.addEventListener('mouseout', (e) => {
+                if (!activeTarget) return;
+                const rel = e.relatedTarget;
+                if (rel && activeTarget.contains(rel)) return;
+                activeTarget = null;
+                tipEl.classList.remove('visible');
+            });
         },
 
         _bindSectionToggles(root) {
@@ -2064,7 +2633,7 @@
             left.id = 'devLeft';
             left.className = 'dev-dock';
             left.innerHTML = `
-                <div class="dev-dock-header">
+                <div class="dev-dock-header" data-dev-tip="${this._esc(PANEL_TIPS.dock_left)}">
                     <span class="dev-dock-title">🎛️ STANY & KOMBINACJE</span>
                     <button class="dev-btn xs" id="devCollapseLeftBtn" title="Zwiń/rozwiń lewy panel">◀</button>
                 </div>
@@ -2077,7 +2646,7 @@
             right.id = 'devRight';
             right.className = 'dev-dock';
             right.innerHTML = `
-                <div class="dev-dock-header">
+                <div class="dev-dock-header" data-dev-tip="${this._esc(PANEL_TIPS.dock_right)}">
                     <button class="dev-btn xs" id="devCollapseRightBtn" title="Zwiń/rozwiń prawy panel">▶</button>
                     <span class="dev-dock-title">⚡ INSPEKTOR, TEKSTY & MECHANIKI</span>
                 </div>
@@ -2089,7 +2658,7 @@
             bottom.id = 'devBottom';
             bottom.className = 'dev-dock';
             bottom.innerHTML = `
-                <div class="dev-dock-header">
+                <div class="dev-dock-header" data-dev-tip="${this._esc(PANEL_TIPS.dock_bottom)}">
                     <div class="dev-row">
                         <span class="dev-dock-title">🛠️ DEV</span>
                         <div class="dev-group">
@@ -2101,25 +2670,27 @@
                         <div class="dev-group">
                             <span class="dev-group-lbl">Widok gry</span>
                             <button class="dev-btn xs" id="devToggleHudBtn" title="Pokaż / ukryj cały górny panel HUD">📊 HUD</button>
+                            <button class="dev-btn xs" id="devToggleArenaBtn" title="Pokaż / ukryj okienko gry (Canvas)">🎮 Gra</button>
+                            <button class="dev-btn xs" id="devToggleOnlineBtn" title="Pokaż / ukryj pasek Online i Czat">💬 Czat</button>
                             <button class="dev-btn xs" id="devToggleCtrlBtn" title="Pokaż / ukryj cały panel klawiszy sterowania">⌨️ Klawisze</button>
                             <button class="dev-btn xs" id="devOverlayBtn" title="Rysuje hitboxy, zasięgi 265px/130px i timery">📐 Hitboxy</button>
                         </div>
                         <div class="dev-group">
                             <span class="dev-group-lbl">Czas</span>
-                            <button class="dev-btn xs" id="devPauseSimBtn">⏸</button>
-                            <button class="dev-btn xs" id="devStepBtn">⏭+1</button>
-                            <button class="dev-btn xs" data-speed="0.25">0.25x</button>
-                            <button class="dev-btn xs" data-speed="0.5">0.5x</button>
-                            <button class="dev-btn xs active" data-speed="1">1x</button>
+                            <button class="dev-btn xs" id="devPauseSimBtn" title="Zatrzymaj / wznów symulację fizyki">⏸</button>
+                            <button class="dev-btn xs" id="devStepBtn" title="Pauzuje i wykonuje dokładnie 1 klatkę (16ms)">⏭+1</button>
+                            <button class="dev-btn xs" data-speed="0.25" title="Spowolnienie czasu 4× (do oglądania szybkich animacji)">0.25x</button>
+                            <button class="dev-btn xs" data-speed="0.5" title="Spowolnienie czasu 2×">0.5x</button>
+                            <button class="dev-btn xs active" data-speed="1" title="Normalna prędkość symulacji (100%)">1x</button>
                         </div>
                         <div class="dev-group">
                             <span class="dev-group-lbl">Limity</span>
                             <button class="dev-btn xs" id="devFreezeBtn" title="Zamraża timery stanów — brak limitu czasowego!">⏱️ Bez limitu</button>
                             <button class="dev-btn xs" id="devNoCdBtn" title="Zeruje cooldowny">⚡ 0s CD</button>
-                            <button class="dev-btn xs" id="devGodBtn" title="HP nie spada">🛡️ God</button>
+                            <button class="dev-btn xs" id="devGodBtn" title="Wyłącza utratę życia (HP nie spada)">🛡️ God</button>
+                            <button class="dev-btn xs" id="devGod2Btn" title="HP spada normalnie, a przy 0 HP natychmiast oddaje 100% i leci dalej bez przerwy">♻️ God#2</button>
                             <button class="dev-btn xs" id="devFreezeAiBtn" title="Zatrzymuje AI">🤖 Stop AI</button>
                         </div>
-                        <button class="dev-btn xs" id="devHotReloadBtn"></button>
                         <div class="dev-search-wrap" title="Szukaj we wszystkich panelach: stany, akcje, teksty, mechaniki, sekwencje">
                             <span>🔍</span>
                             <input id="devGlobalSearch" type="text" placeholder="Szukaj wszystkiego (stany, mechaniki, teksty)...">
@@ -2128,9 +2699,9 @@
                         </div>
                     </div>
                     <div class="dev-row">
-                        <button class="dev-btn xs warn hidden" id="devPhotoStepBtn">📸 Następna faza Foto</button>
-                        <button class="dev-btn xs" id="devCollapseBottomBtn" title="Zwiń/rozwiń dolny panel">▼</button>
-                        <button class="dev-btn xs danger" data-act="close" title="Wyłącz tryb dev (F2)">✕</button>
+                        <button class="dev-btn xs warn hidden" id="devPhotoStepBtn" title="Ręcznie przejdź do kolejnej fazy Foto">📸 Następna faza Foto</button>
+                        <button class="dev-btn xs" id="devHotReloadBtn"></button>
+                        <button class="dev-btn xs" id="devResetSettingsBtn" title="Resetuj wszystkie zapamiętane ustawienia dev (God, limity, widoczność paneli, zwinięcia)">↺ Reset ust.</button>
                     </div>
                 </div>
                 <div class="dev-dock-body" id="devBottomBody"></div>
@@ -2140,20 +2711,32 @@
             document.body.insertBefore(left, shell);
             document.body.appendChild(right);
             (shell || document.body).appendChild(bottom);
+            this._initTooltips();
 
             // Podpięcie przycisków paska narzędziowego i zwijania skrzydeł
             left.querySelector('#devCollapseLeftBtn').addEventListener('click', () => this.toggleDock('left'));
             right.querySelector('#devCollapseRightBtn').addEventListener('click', () => this.toggleDock('right'));
-            bottom.querySelector('#devCollapseBottomBtn').addEventListener('click', () => this.toggleDock('bottom'));
 
             bottom.querySelector('[data-act="mode-kn"]').addEventListener('click', () => startModeByIndex(0));
             bottom.querySelector('[data-act="mode-kk"]').addEventListener('click', () => startModeByIndex(4));
             bottom.querySelector('[data-act="restart"]').addEventListener('click', () => { ensurePlaying(); restartCurrentMatch(); });
-            bottom.querySelector('[data-act="close"]').addEventListener('click', () => this.close());
+            bottom.querySelector('#devResetSettingsBtn').addEventListener('click', () => this.resetAllSettings());
 
             bottom.querySelector('#devToggleHudBtn').addEventListener('click', () => {
                 this.hideHud = !this.hideHud;
                 this._writeStore('kvn_dev_hide_hud', this.hideHud ? '1' : '0');
+                this._applyLayoutClasses();
+                this._updateToolbarButtons();
+            });
+            bottom.querySelector('#devToggleArenaBtn').addEventListener('click', () => {
+                this.hideArena = !this.hideArena;
+                this._writeStore('kvn_dev_hide_arena', this.hideArena ? '1' : '0');
+                this._applyLayoutClasses();
+                this._updateToolbarButtons();
+            });
+            bottom.querySelector('#devToggleOnlineBtn').addEventListener('click', () => {
+                this.hideOnline = !this.hideOnline;
+                this._writeStore('kvn_dev_hide_online', this.hideOnline ? '1' : '0');
                 this._applyLayoutClasses();
                 this._updateToolbarButtons();
             });
@@ -2165,6 +2748,7 @@
             });
             bottom.querySelector('#devOverlayBtn').addEventListener('click', () => {
                 this.showOverlay = !this.showOverlay;
+                this._saveSettings();
                 this._updateToolbarButtons();
             });
 
@@ -2181,24 +2765,36 @@
                 b.addEventListener('click', () => {
                     this.timeScale = parseFloat(b.dataset.speed);
                     this.simPaused = false;
+                    this._saveSettings();
                     this._updateToolbarButtons();
                 });
             });
 
             bottom.querySelector('#devFreezeBtn').addEventListener('click', () => {
                 this.freezeTimers = !this.freezeTimers;
+                this._saveSettings();
                 this._updateToolbarButtons();
             });
             bottom.querySelector('#devNoCdBtn').addEventListener('click', () => {
                 this.noCooldowns = !this.noCooldowns;
+                this._saveSettings();
                 this._updateToolbarButtons();
             });
             bottom.querySelector('#devGodBtn').addEventListener('click', () => {
                 this.godMode = !this.godMode;
+                if (this.godMode) this.godMode2 = false;
+                this._saveSettings();
+                this._updateToolbarButtons();
+            });
+            bottom.querySelector('#devGod2Btn').addEventListener('click', () => {
+                this.godMode2 = !this.godMode2;
+                if (this.godMode2) this.godMode = false;
+                this._saveSettings();
                 this._updateToolbarButtons();
             });
             bottom.querySelector('#devFreezeAiBtn').addEventListener('click', () => {
                 this.freezeAI = !this.freezeAI;
+                this._saveSettings();
                 this._updateToolbarButtons();
             });
             bottom.querySelector('#devHotReloadBtn').addEventListener('click', () => {
@@ -2305,13 +2901,21 @@
             bottom.querySelector('#devFreezeBtn').classList.toggle('active-gold', this.freezeTimers);
             bottom.querySelector('#devNoCdBtn').classList.toggle('active', this.noCooldowns);
             bottom.querySelector('#devGodBtn').classList.toggle('active', this.godMode);
+            const g2Btn = bottom.querySelector('#devGod2Btn');
+            if (g2Btn) g2Btn.classList.toggle('active-gold', this.godMode2);
             bottom.querySelector('#devFreezeAiBtn').classList.toggle('active', this.freezeAI);
             bottom.querySelector('#devOverlayBtn').classList.toggle('active', this.showOverlay);
 
             const hudBtn = bottom.querySelector('#devToggleHudBtn');
+            const arenaBtn = bottom.querySelector('#devToggleArenaBtn');
+            const onlineBtn = bottom.querySelector('#devToggleOnlineBtn');
             const ctrlBtn = bottom.querySelector('#devToggleCtrlBtn');
             hudBtn.classList.toggle('active', !this.hideHud);
             hudBtn.textContent = this.hideHud ? '📊 HUD: OFF' : '📊 HUD: ON';
+            arenaBtn.classList.toggle('active', !this.hideArena);
+            arenaBtn.textContent = this.hideArena ? '🎮 Gra: OFF' : '🎮 Gra: ON';
+            onlineBtn.classList.toggle('active', !this.hideOnline);
+            onlineBtn.textContent = this.hideOnline ? '💬 Czat: OFF' : '💬 Czat: ON';
             ctrlBtn.classList.toggle('active', !this.hideControls);
             ctrlBtn.textContent = this.hideControls ? '⌨️ Klaw.: OFF' : '⌨️ Klaw.: ON';
 
@@ -2369,27 +2973,32 @@
                 <div class="dev-row-between">
                     <div class="dev-row">
                         <span style="color:#94a3b8;font-weight:700;">Cel:</span>
-                        <button class="dev-btn xs ${this.targetMode === 'p1' ? 'active' : ''}" data-tgt="p1">P1</button>
-                        <button class="dev-btn xs ${this.targetMode === 'p2' ? 'active' : ''}" data-tgt="p2">P2</button>
-                        <button class="dev-btn xs ${this.targetMode === 'both' ? 'active' : ''}" data-tgt="both">Oba</button>
+                        <button class="dev-btn xs ${this.targetMode === 'p1' ? 'active' : ''}" data-tgt="p1" title="Wywołuj stany na P1 (lewy)">P1</button>
+                        <button class="dev-btn xs ${this.targetMode === 'p2' ? 'active' : ''}" data-tgt="p2" title="Wywołuj stany na P2 (prawy)">P2</button>
+                        <button class="dev-btn xs ${this.targetMode === 'both' ? 'active' : ''}" data-tgt="both" title="Wywołuj stany jednocześnie na obu postaciach">Oba</button>
                     </div>
                     <div class="dev-row">
-                        <label class="dev-check" title="Resetuj postać przed stanem">
+                        <label class="dev-check" title="Wyczyść wszystkie poprzednie statusy postaci przed zastosowaniem nowego stanu">
                             <input type="checkbox" id="devResetBeforeChk" ${this.resetBeforeApply ? 'checked' : ''}> Reset
                         </label>
-                        <button class="dev-btn xs danger" id="devCleanBothBtn" title="Czysty stan obu postaci">🧹</button>
+                        <button class="dev-btn xs danger" id="devCleanBothBtn" title="Czysty stan obu postaci (resetuje gips, kapelusz, słuchawki, drabinę, stun)">🧹</button>
                     </div>
                 </div>
                 <div class="dev-row-between">
                     <div id="devRepeatLabel" style="font-size:10.5px;color:#cbd5e1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;"></div>
-                    <button class="dev-btn xs primary" id="devRepeatBtn" title="Powtórz ostatnie (F4)">🔁 F4</button>
+                    <button class="dev-btn xs primary" id="devRepeatBtn" title="Powtórz ostatni stan, kombinację lub sekwencję (skrót F4)">🔁 F4</button>
                 </div>
+                ${this.stateLoop.active ? `
+                <div class="dev-row-between" style="background:rgba(234,179,8,0.14);border:1px solid rgba(250,204,21,0.45);border-radius:6px;padding:3px 6px;">
+                    <span style="font-size:10.5px;color:#fde047;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">♾️ Pętla: ${this._esc(STATE_MAP[this.stateLoop.stateId]?.label || this.stateLoop.stateId)}</span>
+                    <button class="dev-btn xs danger" id="devStopLoopBtn" title="Zatrzymaj zapętlone wywoływanie stanu">⏹ Stop</button>
+                </div>` : ''}
                 <div class="dev-row-between">
                     <span style="color:#fde047;font-weight:800;font-size:10.5px;">Kombo (${comboCount})</span>
                     <div class="dev-row">
-                        <button class="dev-btn xs primary" id="devApplyComboBtn" ${comboCount === 0 ? 'disabled' : ''}>▶ Zastosuj</button>
-                        <button class="dev-btn xs" id="devAddComboSeqBtn" ${comboCount === 0 ? 'disabled' : ''}>+Sekw.</button>
-                        <button class="dev-btn xs" id="devClearComboBtn" ${comboCount === 0 ? 'disabled' : ''}>✕</button>
+                        <button class="dev-btn xs primary" id="devApplyComboBtn" ${comboCount === 0 ? 'disabled' : ''} title="Zastosuj naraz wszystkie zaznaczone checkboxami stany">▶ Zastosuj</button>
+                        <button class="dev-btn xs" id="devAddComboSeqBtn" ${comboCount === 0 ? 'disabled' : ''} title="Dodaj zaznaczone stany jako kolejne kroki do kreatora sekwencji">+Sekw.</button>
+                        <button class="dev-btn xs" id="devClearComboBtn" ${comboCount === 0 ? 'disabled' : ''} title="Odznacz wszystkie checkboxy kombinatora">✕</button>
                     </div>
                 </div>
             `;
@@ -2401,7 +3010,7 @@
                 { key: 'shared', title: '📸 Wspólne, Interakcje i Foto', cls: 'gold' }
             ];
 
-            const presetsHtml = `<div class="dev-row">${COMBO_PRESETS.map((p, i) => `<button class="dev-btn xs" data-preset="${i}">${this._esc(p.name)}</button>`).join('')}</div>`;
+            const presetsHtml = `<div class="dev-row">${COMBO_PRESETS.map((p, i) => `<button class="dev-btn xs" data-preset="${i}" data-dev-tip="${this._esc('Stany: ' + p.ids.map((id) => STATE_MAP[id]?.label || id).join(' + '))}">${this._esc(p.name)}</button>`).join('')}</div>`;
 
             body.innerHTML =
                 this._sectionHtml('presets', '🧩 Presety kombinacji', 'gold', presetsHtml) +
@@ -2409,10 +3018,14 @@
                     const items = STATE_CATALOG.filter((s) => s.group === g.key);
                     const html = `<div class="dev-state-list">${items.map((st) => {
                         const checked = this.selectedStates.has(st.id);
+                        const isLooping = this.stateLoop.active && this.stateLoop.stateId === st.id;
+                        const fullTip = getStateFullTip(st);
                         return `
-                            <div class="dev-state-item ${checked ? 'checked' : ''}" title="${this._esc(st.desc)}">
-                                <input type="checkbox" data-chk="${st.id}" ${checked ? 'checked' : ''}>
+                            <div class="dev-state-item ${checked ? 'checked' : ''}" data-dev-tip="${this._esc(fullTip)}">
+                                <input type="checkbox" data-chk="${st.id}" ${checked ? 'checked' : ''} title="Zaznacz do kombinacji">
                                 <button class="dev-state-trigger" data-run="${st.id}">${this._esc(st.label)}</button>
+                                <button class="dev-btn xs" data-chain="${st.id}" title="Odtwórz całą grową sekwencję prowadzącą do tej akcji + samą akcję na końcu">🎬</button>
+                                <button class="dev-btn xs ${isLooping ? 'active-gold' : ''}" data-loop="${st.id}" title="Zapętl ten stan (wywołuje co 1.8s; klik ponownie zatrzymuje)">♾️</button>
                             </div>
                         `;
                     }).join('')}</div>`;
@@ -2429,6 +3042,8 @@
             sub.querySelector('#devResetBeforeChk').addEventListener('change', (e) => { this.resetBeforeApply = e.target.checked; });
             sub.querySelector('#devCleanBothBtn').addEventListener('click', () => this.invokeState('s_clean', 'both', true));
             sub.querySelector('#devRepeatBtn').addEventListener('click', () => this.repeatLast());
+            const stopLoopBtn = sub.querySelector('#devStopLoopBtn');
+            if (stopLoopBtn) stopLoopBtn.addEventListener('click', () => this.stopStateLoop());
             sub.querySelector('#devApplyComboBtn').addEventListener('click', () => this.applyCombination(this.selectedStates));
             sub.querySelector('#devAddComboSeqBtn').addEventListener('click', () => {
                 this.selectedStates.forEach((id) => this.customSequence.push({ stateId: id, delayMs: 600, target: this.targetMode }));
@@ -2456,8 +3071,24 @@
             body.querySelectorAll('[data-run]').forEach((btn) => {
                 btn.addEventListener('click', () => this.invokeState(btn.dataset.run, this.targetMode, true));
             });
+            body.querySelectorAll('[data-chain]').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const st = STATE_MAP[btn.dataset.chain];
+                    if (!st) return;
+                    const steps = getChainStepsForState(st, this.targetMode);
+                    this.playSequence(steps, `Ścieżka → ${st.label}`, false, true);
+                });
+            });
+            body.querySelectorAll('[data-loop]').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.toggleStateLoop(btn.dataset.loop);
+                });
+            });
 
             this.renderHistoryList();
+            if (this.globalSearch.trim()) this.applyGlobalSearch();
         },
 
         renderHistoryList() {
@@ -2467,14 +3098,22 @@
                 box.innerHTML = '<div style="color:#64748b;font-size:10.5px;">Brak historii — kliknij stan powyżej.</div>';
                 return;
             }
-            box.innerHTML = this.history.map((h, i) => `
-                <div class="dev-list-row">
-                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">
-                        <span style="color:#64748b;font-family:monospace;">${h.time}</span> ${this._esc(h.label)}
-                    </span>
-                    <button class="dev-btn xs success" data-hplay="${i}">▶</button>
-                </div>
-            `).join('');
+            box.innerHTML = this.history.map((h, i) => {
+                const detail = h.type === 'combo'
+                    ? `Kombinacja (${h.payload.ids.length}): ${h.payload.ids.map((id) => STATE_MAP[id]?.label || id).join(' + ')}`
+                    : (h.type === 'sequence'
+                        ? `Sekwencja (${h.payload.steps.length} kroków): ${h.payload.steps.map((s) => STATE_MAP[s.stateId]?.label || s.stateId).join(' → ')}`
+                        : h.label);
+                const fullTip = `[${h.time}] ${detail}`;
+                return `
+                    <div class="dev-list-row" data-dev-tip="${this._esc(fullTip)}">
+                        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">
+                            <span style="color:#64748b;font-family:monospace;">${h.time}</span> ${this._esc(h.label)}
+                        </span>
+                        <button class="dev-btn xs success" data-hplay="${i}" title="Powtórz dokładnie to wywołanie">▶</button>
+                    </div>
+                `;
+            }).join('');
             box.querySelectorAll('[data-hplay]').forEach((b) => {
                 b.addEventListener('click', () => this.replayAction(this.history[Number(b.dataset.hplay)], false));
             });
@@ -2491,8 +3130,8 @@
                 this._sectionHtml('live_inspector', '🔍 Live Inspektor Stanu', '', `
                     <div class="dev-row-between">
                         <div class="dev-row">
-                            <button class="dev-btn xs ${this.actionsViewTarget === 'p1' ? 'active' : ''}" data-av="p1">P1</button>
-                            <button class="dev-btn xs ${this.actionsViewTarget === 'p2' ? 'active' : ''}" data-av="p2">P2</button>
+                            <button class="dev-btn xs ${this.actionsViewTarget === 'p1' ? 'active' : ''}" data-av="p1" title="Inspektor i akcje na żywo dla P1 (lewy)">P1</button>
+                            <button class="dev-btn xs ${this.actionsViewTarget === 'p2' ? 'active' : ''}" data-av="p2" title="Inspektor i akcje na żywo dla P2 (prawy)">P2</button>
                         </div>
                         <span id="devLiveMeta" style="color:#94a3b8;font-size:10px;"></span>
                     </div>
@@ -2608,8 +3247,8 @@
                                 <div class="dev-text-meta">${this._esc(it.meta)}</div>
                             </div>
                             <div class="dev-row" style="flex-shrink:0;">
-                                <button class="dev-btn xs" data-say="${this._esc(it.text)}" data-schar="${cat.char}" title="Dymek">💬</button>
-                                <button class="dev-btn xs" data-flt="${this._esc(it.text)}" data-schar="${cat.char}" title="Napis">✨</button>
+                                <button class="dev-btn xs" data-say="${this._esc(it.text)}" data-schar="${cat.char}" title="Wyświetl jako dymek dialogowy nad postacią">💬</button>
+                                <button class="dev-btn xs" data-flt="${this._esc(it.text)}" data-schar="${cat.char}" title="Wyświetl jako unoszący się napis na arenie">✨</button>
                             </div>
                         </div>
                     `).join('')}
@@ -2693,7 +3332,10 @@
             this._bindSectionToggles(body);
 
             body.querySelectorAll('input[data-fk]').forEach((inp) => {
-                inp.addEventListener('change', () => { this.freezeFlags[inp.dataset.fk] = inp.checked; });
+                inp.addEventListener('change', () => {
+                    this.freezeFlags[inp.dataset.fk] = inp.checked;
+                    this._saveSettings();
+                });
             });
 
             this.renderSequencesContent();
@@ -2709,12 +3351,12 @@
                     <div class="dev-list">
                         <div style="font-weight:800;font-size:10.5px;color:#94a3b8;">Gotowe scenariusze</div>
                         ${PRESET_SEQUENCES.map((seq, i) => `
-                            <div class="dev-list-row">
+                            <div class="dev-list-row" data-dev-tip="${this._esc('Kroki: ' + seq.steps.map((s) => STATE_MAP[s.stateId]?.label || s.stateId).join(' → '))}">
                                 <span style="flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${this._esc(seq.name)}</span>
                                 <div class="dev-row" style="flex-shrink:0;">
-                                    <button class="dev-btn xs primary" data-pseq="${i}">▶</button>
-                                    <button class="dev-btn xs" data-pseq-loop="${i}" title="Pętla">♾️</button>
-                                    <button class="dev-btn xs" data-pseq-load="${i}" title="Edytuj">✏️</button>
+                                    <button class="dev-btn xs primary" data-pseq="${i}" title="Odtwórz tę sekwencję raz">▶</button>
+                                    <button class="dev-btn xs" data-pseq-loop="${i}" title="Odtwarzaj tę sekwencję w pętli">♾️</button>
+                                    <button class="dev-btn xs" data-pseq-load="${i}" title="Załaduj kroki tej sekwencji do kreatora do edycji">✏️</button>
                                 </div>
                             </div>
                         `).join('')}
@@ -2724,36 +3366,36 @@
                         <div class="dev-row-between">
                             <span style="font-weight:800;font-size:10.5px;color:#7dd3fc;">Kreator (${this.customSequence.length}) ${sr.running ? `• krok ${sr.index + 1}/${sr.steps.length}` : ''}</span>
                             <div class="dev-row">
-                                <button class="dev-btn xs primary" id="devSeqPlayBtn">▶ Start</button>
-                                <button class="dev-btn xs ${sr.running && sr.loop ? 'active-gold' : ''}" id="devSeqLoopBtn">♾️</button>
-                                <button class="dev-btn xs" id="devSeqStepBtn">⏭ Krok</button>
-                                <button class="dev-btn xs danger" id="devSeqStopBtn" ${sr.running ? '' : 'disabled'}>⏹</button>
-                                <button class="dev-btn xs" id="devSeqClearBtn" title="Wyczyść">🗑️</button>
+                                <button class="dev-btn xs primary" id="devSeqPlayBtn" title="Odtwórz własną sekwencję od kroku 1">▶ Start</button>
+                                <button class="dev-btn xs ${sr.running && sr.loop ? 'active-gold' : ''}" id="devSeqLoopBtn" title="Odtwarzaj własną sekwencję w nieskończonej pętli">♾️</button>
+                                <button class="dev-btn xs" id="devSeqStepBtn" title="Wykonaj ręcznie kolejny krok sekwencji">⏭ Krok</button>
+                                <button class="dev-btn xs danger" id="devSeqStopBtn" ${sr.running ? '' : 'disabled'} title="Zatrzymaj odtwarzanie sekwencji">⏹</button>
+                                <button class="dev-btn xs" id="devSeqClearBtn" title="Usuń wszystkie kroki z kreatora">🗑️</button>
                             </div>
                         </div>
                         <div class="dev-row">
-                            <select class="dev-select" id="devSeqAddState" style="flex:1;min-width:0;">
+                            <select class="dev-select" id="devSeqAddState" style="flex:1;min-width:0;" title="Wybierz stan do dodania jako krok">
                                 ${STATE_CATALOG.map((s) => `<option value="${s.id}">${this._esc(s.label)}</option>`).join('')}
                             </select>
-                            <select class="dev-select" id="devSeqAddTarget" style="width:60px;">
+                            <select class="dev-select" id="devSeqAddTarget" style="width:60px;" title="Cel tego kroku (P1, P2 lub Oba)">
                                 <option value="p1">P1</option>
                                 <option value="p2">P2</option>
                                 <option value="both">Oba</option>
                             </select>
-                            <input class="dev-input" id="devSeqAddDelay" type="number" min="0" step="100" value="800" style="width:60px;" title="Opóźnienie (ms)">
-                            <button class="dev-btn xs success" id="devSeqAddBtn">+</button>
+                            <input class="dev-input" id="devSeqAddDelay" type="number" min="0" step="100" value="800" style="width:60px;" title="Opóźnienie przed wykonaniem kroku (ms)">
+                            <button class="dev-btn xs success" id="devSeqAddBtn" title="Dodaj krok na koniec sekwencji">+</button>
                         </div>
                         <div class="dev-list">
                             ${this.customSequence.map((st, idx) => {
                                 const info = STATE_MAP[st.stateId];
                                 const isRunningThis = sr.index === idx && sr.steps.length === this.customSequence.length;
                                 return `
-                                    <div class="dev-list-row ${isRunningThis ? 'running' : ''}">
+                                    <div class="dev-list-row ${isRunningThis ? 'running' : ''}" data-dev-tip="${this._esc(info ? getStateFullTip(info) : st.stateId)}">
                                         <span style="color:#94a3b8;font-family:monospace;">${idx + 1}.</span>
                                         <span style="flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${info ? this._esc(info.label) : st.stateId}</span>
                                         <span style="color:#fde047;font-family:monospace;font-size:10px;">+${st.delayMs}ms</span>
-                                        <button class="dev-btn xs" data-srun="${idx}">▶</button>
-                                        <button class="dev-btn xs" data-sdel="${idx}">✕</button>
+                                        <button class="dev-btn xs" data-srun="${idx}" title="Wywołaj natychmiast tylko ten krok">▶</button>
+                                        <button class="dev-btn xs" data-sdel="${idx}" title="Usuń ten krok z sekwencji">✕</button>
                                     </div>
                                 `;
                             }).join('')}

@@ -36,69 +36,35 @@ body.dev-param-enabled #devModeBtn {
 }
 
 /* =========================================================================
-   UKŁAD 3-KOLUMNOWY (LEWY PANEL | GRA + DOLNY PANEL | PRAWY PANEL)
+   UKŁAD 3-PANELOWY BEZ ZMNIEJSZANIA I BEZ PRZESUWANIA OKNA GRY (ZERO LAYOUT SHIFT)
+   - .game-shell i .arena-wrap ZAWSZE zachowują identyczny rozmiar i pozycję!
+   - #devLeft i #devRight to fixed panele przy lewej/prawej krawędzi ekranu:
+     zwijanie któregokolwiek NIE przesuwa okna gry ani o 1px.
+   - #devBottom wypełnia dokładnie całą wolną przestrzeń w 100vh (nie mniej, nie więcej!).
    ========================================================================= */
-body.dev-mode-open {
-    --dev-side-w: clamp(265px, 22vw, 345px);
-    --dev-left-w: var(--dev-side-w);
-    --dev-right-w: var(--dev-side-w);
-    display: grid;
-    grid-template-columns: var(--dev-left-w) minmax(0, 1fr) var(--dev-right-w);
-    grid-template-rows: 100vh;
-    height: 100vh;
-    overflow: hidden;
-}
-
-body.dev-mode-open.dev-left-collapsed {
-    --dev-left-w: 36px;
-}
-
-body.dev-mode-open.dev-right-collapsed {
-    --dev-right-w: 36px;
-}
 
 body.dev-mode-open .game-shell {
-    grid-column: 2;
-    grid-row: 1;
-    width: 100%;
-    max-width: 1080px;
-    margin: 0 auto;
-    height: 100vh;
-    overflow: hidden;
-    padding: 8px 10px 10px;
-    gap: 8px;
+    min-height: 100vh;
+    padding-bottom: 10px;
 }
 
 body.dev-mode-open .hud-bar,
+body.dev-mode-open .arena-wrap,
 body.dev-mode-open .controls-panel,
-body.dev-mode-open .arena-wrap {
+body.dev-mode-open #onlineBar {
     flex-shrink: 0;
 }
 
-body.dev-mode-open .arena-wrap {
-    width: auto;
-    max-width: 100%;
-    height: min(46vh, 520px);
-    max-height: 46vh;
-}
-
-body.dev-mode-open.dev-hide-hud.dev-hide-controls .arena-wrap {
-    height: min(56vh, 560px);
-    max-height: 56vh;
-}
-
-body.dev-mode-open.dev-bottom-collapsed .arena-wrap {
-    height: min(62vh, 580px);
-    max-height: 62vh;
-}
-
-body.dev-mode-open.dev-bottom-collapsed.dev-hide-hud.dev-hide-controls .arena-wrap {
-    height: min(76vh, 620px);
-    max-height: 76vh;
-}
-
-/* Całkowite chowanie górnego panelu gry i panelu klawiszy sterowania */
+/* Całkowite chowanie paneli gry z poziomu panelu dev */
 body.dev-mode-open.dev-hide-hud .hud-bar {
+    display: none !important;
+}
+
+body.dev-mode-open.dev-hide-arena .arena-wrap {
+    display: none !important;
+}
+
+body.dev-mode-open.dev-hide-online #onlineBar {
     display: none !important;
 }
 
@@ -107,7 +73,7 @@ body.dev-mode-open.dev-hide-controls .controls-panel {
 }
 
 /* =========================================================================
-   TRZY PANELE DEV: #devLeft, #devRight, #devBottom
+   TRZY PANELE DEV: #devLeft (fixed L), #devRight (fixed R), #devBottom (pod grą)
    ========================================================================= */
 body.dev-mode-open #devLeft,
 body.dev-mode-open #devRight,
@@ -123,9 +89,12 @@ body.dev-mode-open #devBottom {
 }
 
 body.dev-mode-open #devLeft {
-    grid-column: 1;
-    grid-row: 1;
-    height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: clamp(240px, calc((100vw - 1120px) / 2 - 8px), 340px);
+    z-index: 45;
     border-top: none;
     border-bottom: none;
     border-left: none;
@@ -133,26 +102,45 @@ body.dev-mode-open #devLeft {
 }
 
 body.dev-mode-open #devRight {
-    grid-column: 3;
-    grid-row: 1;
-    height: 100vh;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: clamp(240px, calc((100vw - 1120px) / 2 - 8px), 340px);
+    z-index: 45;
     border-top: none;
     border-bottom: none;
     border-right: none;
     box-shadow: -6px 0 24px rgba(0, 0, 0, 0.45);
 }
 
+body.dev-mode-open.dev-left-collapsed #devLeft {
+    width: 36px;
+}
+
+body.dev-mode-open.dev-right-collapsed #devRight {
+    width: 36px;
+}
+
 body.dev-mode-open #devBottom {
     width: 100%;
     flex: 1 1 0;
-    min-height: 165px;
+    height: 0;
+    min-height: 60px;
     border-radius: 14px;
     box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
 }
 
 body.dev-mode-open.dev-bottom-collapsed #devBottom {
     flex: 0 0 auto;
+    height: auto;
     min-height: 0;
+}
+
+body.dev-mode-open #devBottom .dev-dock-body {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 /* Zwinięte skrzydła boczne (cienki pionowy pasek 36px) */
@@ -553,6 +541,29 @@ body.dev-bottom-collapsed #devBottom .dev-dock-body {
     display: none !important;
 }
 
+/* Pływający tooltip nagłówków paneli i podpaneli (nieprzycinany przez overflow) */
+#devTooltip {
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+    max-width: 310px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: rgba(2, 6, 23, 0.96);
+    border: 1px solid rgba(56, 189, 248, 0.6);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+    color: #e2e8f0;
+    font-size: 11px;
+    line-height: 1.4;
+    font-weight: 500;
+    opacity: 0;
+    transition: opacity 0.1s ease-out;
+}
+
+#devTooltip.visible {
+    opacity: 1;
+}
+
 .dev-list {
     display: flex;
     flex-direction: column;
@@ -687,34 +698,23 @@ body.dev-bottom-collapsed #devBottom .dev-dock-body {
     font-size: 9.5px;
 }
 
-/* Mniejsze ekrany (< 1180px): układ pionowy, nadal bez zasłaniania areny */
+/* Mniejsze ekrany (< 1180px): zachowaj rozmiar gry, panele boczne jako nakładane szuflady lub pod grą */
 @media (max-width: 1179px) {
-    body.dev-mode-open {
-        display: block;
-        height: auto;
-        overflow-y: auto;
-    }
-
-    body.dev-mode-open .game-shell {
-        height: auto;
-        overflow: visible;
-    }
-
-    body.dev-mode-open .arena-wrap {
-        width: 100%;
-        height: auto;
-        max-height: 540px;
-    }
-
     body.dev-mode-open #devLeft,
-    body.dev-mode-open #devRight,
-    body.dev-mode-open #devBottom {
-        height: auto;
-        max-height: 420px;
-        margin: 8px 14px;
+    body.dev-mode-open #devRight {
+        position: static;
         width: auto;
+        height: auto;
+        max-height: 360px;
+        margin: 8px 14px;
         border: 1.5px solid rgba(56, 189, 248, 0.34);
         border-radius: 14px;
+    }
+
+    body.dev-mode-open.dev-left-collapsed #devLeft,
+    body.dev-mode-open.dev-right-collapsed #devRight {
+        width: auto;
+        height: auto;
     }
 
     .dev-bottom-grid {

@@ -52,6 +52,9 @@ Najwięcej frajdy w tym godzinnym „wajb-kodowaniu” dało upchnięcie jak naj
   * jeśli podczas pozowania Nieuczesana wciśnie klawisz ataku, szepcze mu **lewacką brednię** (*„Parytety i podatek 90% rozwiążą wszystko!”*), zadając obrażenia i kompletnie oszałamiając Korwina;
   * jeśli **nie wciśnie** ataku — robi się z tego po prostu miłe, rozczulające zdjęcie z fanką, po którym Korwin **leczy sobie HP, zdejmuje gips, odzyskuje drabinę i ładuje tarczę na 100%**!
   * Korwin ma tylko jedną kontrę na samą prośbę o foto: natychmiastowy skok, który automatycznie katapultuje go na wyczarowaną drabinę z okrzykiem: **„NIE MA DOWODU, ŻE FEMINISTKI SĄ KOBIETAMI!!”**.
+* **🤪 Atak z bliska (`Num2` / `;`): Szalony, głupkowaty śmiech w twarz + „Na prawe ucho i tak nie słyszę!”** – Nieuczesana wybucha nieuczesanym śmiechem prosto w twarz Korwinowi:
+  * jeśli Korwin stoi **lewym uchem (twarzą w lewo)**, łapie się obiema rękami za uszy i sam odskakuje do tyłu;
+  * jeśli stoi **prawym uchem (twarzą w prawo)**, nawet nie drgnie — wskazuje palcem prawej ręki na swoje odsłonięte prawe ucho i odpowiada: *„Hahaha! Ja na prawe ucho i tak nie słyszę!”* (autentyczny smaczek lore: [„Ja na to ucho i tak nie słyszę” — YouTube](https://youtu.be/7gzVuEO1uYI?si=LlxASDYYsi9HzF2s&t=1007), a jednocześnie podpowiedź dla gracza, by zaatakować go, gdy odsłania lewe ucho!).
 
 ---
 
