@@ -76,6 +76,7 @@
         w.airCaneWindup = 0;
         w.droppedStaff = null;
         w.castBrokenDownTimer = 0;
+        w.castBrokenIdleTimer = 0;
         w.castPatchAnim = 0;
         w.castWarnCd = 0;
         w.meleeAnim = 0;
@@ -422,8 +423,33 @@
             id: 'k_berkowicz_run',
             group: 'korwin_ladder',
             char: 'korwin',
-            label: '🏃 Poseł Berkowicz nakłada gips',
-            desc: 'Korwin nie łata gipsu magią → poseł Konrad Berkowicz wbiega bardzo szybko długimi susami, nakłada nieidealny gips i zmyka jeszcze szybciej!',
+            label: '🏃 Berkowicz nakłada gips (wypada patelnia)',
+            desc: 'Korwin nie łata gipsu magią → poseł Konrad Berkowicz wbiega od strony Korwina, owija nogę (wypełnia pasek!), a przy ucieczce wypada mu patelnia spod marynarki',
+            apply(w) {
+                if (!w.isKorwin) return;
+                if (typeof droppedPan !== 'undefined') droppedPan = null;
+                w.onLadder = null;
+                w.y = GROUND_Y;
+                w.vy = 0;
+                w.onGround = true;
+                w.castTimer = 5.2;
+                w.patchedCast = false;
+                w.berkowiczCast = false;
+                w.castMagicPatched = false;
+                w._aiWaitForBerkowicz = true;
+                w.castBrokenDownTimer = w.castBrokenMaxTimer;
+                w.castBrokenIdleTimer = 2.3;
+                w.droppedStaff = { x: w.x + w.facing * 52, y: GROUND_Y - 6, vx: 0, vy: 0, angle: 0.2, spin: 0, onGround: true, caught: false };
+                if (typeof spawnBerkowiczHelper === 'function') spawnBerkowiczHelper(w);
+                w.say('Panie Konradzie, ratunku!', 1.4);
+            }
+        },
+        {
+            id: 'k_berkowicz_run_repeat',
+            group: 'korwin_ladder',
+            char: 'korwin',
+            label: '🍳 Berkowicz powtórny (zbiera patelnię)',
+            desc: 'Podkłada losowo patelnię na planszy po stronie Korwina → Berkowicz przybiega ponownie robić gips, NIE wypada mu druga patelnia, tylko podnosi leżącą i zmyka!',
             apply(w) {
                 if (!w.isKorwin) return;
                 w.onLadder = null;
@@ -435,10 +461,24 @@
                 w.berkowiczCast = false;
                 w.castMagicPatched = false;
                 w._aiWaitForBerkowicz = true;
-                w.castBrokenDownTimer = 1.85;
+                w.castBrokenDownTimer = w.castBrokenMaxTimer;
+                w.castBrokenIdleTimer = 2.3;
                 w.droppedStaff = { x: w.x + w.facing * 52, y: GROUND_Y - 6, vx: 0, vy: 0, angle: 0.2, spin: 0, onGround: true, caught: false };
+                // Podkłada patelnię w losowym miejscu po stronie Korwina
+                const panX = w.slot === 1
+                    ? Math.round(95 + Math.random() * 260)
+                    : Math.round(WORLD_W - 95 - Math.random() * 260);
+                droppedPan = {
+                    x: panX,
+                    y: GROUND_Y - 4,
+                    vx: 0,
+                    vy: 0,
+                    rot: 0,
+                    vrot: 0,
+                    onGround: true
+                };
                 if (typeof spawnBerkowiczHelper === 'function') spawnBerkowiczHelper(w);
-                w.say('Panie Konradzie, ratunku!', 1.4);
+                w.say('Panie Konradzie, jeszcze raz gips!', 1.4);
             }
         },
         {
@@ -1204,7 +1244,8 @@
         k_dropped_staff_ground: 'Laska spadła na ziemię bez chwycenia',
         k_cast_broken: 'Lądowanie w gipsie bez chwycenia upuszczonej laski',
         k_cast_patched: 'Wstanie po rozbiciu gipsu (przyspieszaj klikaniem L / ;)',
-        k_berkowicz_run: 'Po rozbiciu gipsu NIE klikaj magii (L / ;) → poseł Konrad Berkowicz wbiega długimi susami i sam nakłada gips',
+        k_berkowicz_run: 'Po rozbiciu gipsu NIE klikaj magii przez 2.2s → poseł Konrad Berkowicz wbiega od strony Korwina, owija nogę i przy ucieczce wypada mu patelnia',
+        k_berkowicz_run_repeat: 'Gdy patelnia leży już na planszy i Korwin znów rozbije gips bez magii → Berkowicz przybiega, owija nogę i podnosi swoją patelnię',
         k_cast_berkowicz: 'Po tym jak poseł Konrad Berkowicz owinie nogę Korwina bez magii (nieidealny, ale działa!)',
         k_no_hat: 'Krótki klik+puszczenie Num1 (L) Nieuczesanej z bliska (≤105px)',
         k_ajsem_ready: '3 celne trafienia Korwina w rywala (FAJAJAJJ lub małe AJSEM)',
@@ -1270,6 +1311,7 @@
         k_cast_broken: ['s_clean', 'k_cast_fresh', 'k_cast_vault', 'k_air_fajajaj_fire'],
         k_cast_patched: ['s_clean', 'k_cast_fresh', 'k_cast_broken'],
         k_berkowicz_run: ['s_clean', 'k_cast_fresh', 'k_cast_broken'],
+        k_berkowicz_run_repeat: ['s_clean', 'k_cast_fresh', 'k_cast_broken'],
         k_cast_berkowicz: ['s_clean', 'k_cast_fresh', 'k_cast_broken', 'k_berkowicz_run'],
         k_no_hat: ['s_clean', 's_close_range', 'n_steal_hat'],
         k_charge_tibiti: ['s_clean', 'k_ajsem_ready'],
@@ -1308,7 +1350,7 @@
             let delayMs = 750;
             if (idx === 0) delayMs = 0;
             else if (id === 's_close_range' || id === 's_mid_range') delayMs = 200;
-            else if (prevId === 'k_berkowicz_run') delayMs = 2400;
+            else if (prevId === 'k_berkowicz_run' || prevId === 'k_berkowicz_run_repeat') delayMs = 2600;
             return {
                 stateId: id,
                 delayMs,
@@ -1326,7 +1368,8 @@
         k_ladder_fall_cast: 'Słynny upadek JKM z aluminiowej drabiny, po którym chodził z lewą stopą w gipsie i o lasce.',
         k_cast_fresh: 'Prawdziwy epizod z lewą stopą JKM w gipsie po upadku z drabiny (stąd chodzenie o lasce).',
         k_cast_walk: 'Chodzenie JKM o lasce w okresie, gdy miał lewą stopę w gipsie.',
-        k_berkowicz_run: 'Nawiązanie do posła Konrada Berkowicza (współpracownika JKM) oraz słynnego mema z patelnią ze sklepu — przy ucieczce patelnia wypada mu spod marynarki, a przy kolejnej wizycie ją podnosi.',
+        k_berkowicz_run: 'Nawiązanie do posła Konrada Berkowicza (współpracownika JKM) oraz słynnego mema z patelnią ze sklepu — przy ucieczce patelnia wypada mu spod marynarki.',
+        k_berkowicz_run_repeat: 'Powtórna wizyta posła Konrada Berkowicza — zamiast upuszczać kolejną patelnię, podnosi tę, która wypadła mu poprzednio i chowa pod marynarkę.',
         k_cast_berkowicz: 'Nieidealny gips nałożony w pośpiechu bez magii przez posła Konrada Berkowicza (powrót Berkowicza do Korwina).',
         k_ajsem_ready: 'Memiczny okrzyk/bełkot JKM z internetu („AJSEM → TIBITI → OOOOO!!”).',
         k_charge_ajsem: 'Pierwsze słowo z memicznej sekwencji okrzyku JKM „AJSEM → TIBITI → OOOOO!!”.',
