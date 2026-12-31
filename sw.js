@@ -1,4 +1,4 @@
-const CACHE_NAME = 'korwin-nieu-pwa-20261231-2010';
+const CACHE_NAME = 'korwin-nieu-pwa-20261231-2032';
 const CORE_ASSETS = [
     './',
     './index.html',
@@ -35,8 +35,8 @@ self.addEventListener('fetch', (event) => {
     if (req.method !== 'GET') return;
     const url = new URL(req.url);
 
-    // Nigdy nie przechwytuj SSE hot-reload ani zewnętrznych CDN/PeerJS
-    if (url.pathname.endsWith('/__dev_events') || url.origin !== self.location.origin) {
+    // Nigdy nie przechwytuj SSE hot-reload, version.json ani zewnętrznych CDN/PeerJS
+    if (url.pathname.endsWith('/__dev_events') || url.pathname.endsWith('/version.json') || url.origin !== self.location.origin) {
         return;
     }
 

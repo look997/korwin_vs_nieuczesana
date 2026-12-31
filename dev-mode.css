@@ -108,7 +108,7 @@ body.dev-mode-open #devLeft {
 
 body.dev-mode-open #devRight {
     position: fixed;
-    top: 10px;
+    top: 42px;
     bottom: 10px;
     left: calc(50% + 560px + 12px);
     right: auto;
@@ -116,6 +116,19 @@ body.dev-mode-open #devRight {
     z-index: 45;
     border-radius: 14px;
     box-shadow: 0 8px 26px rgba(0, 0, 0, 0.48);
+}
+
+/* Przełącznik Dev w trybie otwartym staje się paskiem-wierszem dokładnie NAD prawym panelem (niczego nie zasłania!) */
+body.dev-mode-open #devModeBtn {
+    top: 10px;
+    left: calc(50% + 560px + 12px);
+    right: auto;
+    width: clamp(270px, calc(50vw - 560px - 24px), 430px);
+    height: 26px;
+    justify-content: center;
+    border-radius: 10px;
+    padding: 0 10px;
+    font-size: 11px;
 }
 
 /* Na węższych ekranach (< 1680px), gdzie boczny panel nie zmieści się cały w marginesie, bezpiecznie trzymamy go od 8px krawędzi */
@@ -131,6 +144,12 @@ body.dev-mode-open #devRight {
         right: 8px;
         width: clamp(250px, calc(50vw - 560px - 20px), 360px);
     }
+
+    body.dev-mode-open #devModeBtn {
+        left: auto;
+        right: 8px;
+        width: clamp(250px, calc(50vw - 560px - 20px), 360px);
+    }
 }
 
 body.dev-mode-open.dev-left-collapsed #devLeft {
@@ -139,6 +158,11 @@ body.dev-mode-open.dev-left-collapsed #devLeft {
 
 body.dev-mode-open.dev-right-collapsed #devRight {
     width: 36px;
+}
+
+body.dev-mode-open.dev-right-collapsed #devModeBtn {
+    width: auto;
+    min-width: 36px;
 }
 
 body.dev-mode-open #devBottom {
