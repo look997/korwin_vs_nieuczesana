@@ -3187,10 +3187,10 @@
             sub.innerHTML = `
                 <div class="dev-row-between">
                     <div class="dev-row">
-                        <span style="color:#94a3b8;font-weight:700;">Cel:</span>
-                        <button class="dev-btn xs ${this.targetMode === 'p1' ? 'active' : ''}" data-tgt="p1" title="Wywołuj stany na P1 (lewy)">P1</button>
-                        <button class="dev-btn xs ${this.targetMode === 'p2' ? 'active' : ''}" data-tgt="p2" title="Wywołuj stany na P2 (prawy)">P2</button>
-                        <button class="dev-btn xs ${this.targetMode === 'both' ? 'active' : ''}" data-tgt="both" title="Wywołuj stany jednocześnie na obu postaciach">Oba</button>
+                        <span style="color:#94a3b8;font-weight:700;" title="Wybiera postać na arenie, na której odpalą się kliknięte poniżej akcje, stany, kombinacje i pętle">Cel:</span>
+                        <button class="dev-btn xs ${this.targetMode === 'p1' ? 'active' : ''}" data-tgt="p1" title="Uruchamiaj kliknięte poniżej akcje i stany na LEWEJ postaci (Gracz 1 — Korwin). Dotyczy przycisków z listy poniżej, kombinacji oraz pętli.">Lewy</button>
+                        <button class="dev-btn xs ${this.targetMode === 'p2' ? 'active' : ''}" data-tgt="p2" title="Uruchamiaj kliknięte poniżej akcje i stany na PRAWEJ postaci (Gracz 2 — Nieuczesana, lub drugi Korwin w trybie Korwin vs Korwin). Przydatne do testów stanów wspólnych i drugiego Korwina.">Prawy</button>
+                        <button class="dev-btn xs ${this.targetMode === 'both' ? 'active' : ''}" data-tgt="both" title="Uruchamiaj kliknięte poniżej akcje i stany jednocześnie na OBU postaciach na arenie (lewej i prawej).">Obie</button>
                     </div>
                     <div class="dev-row">
                         <label class="dev-check" title="Wyczyść wszystkie poprzednie statusy postaci przed zastosowaniem nowego stanu">
@@ -3354,8 +3354,8 @@
                 this._sectionHtml('live_inspector', '🔍 Live Inspektor Stanu', '', `
                     <div class="dev-row-between">
                         <div class="dev-row">
-                            <button class="dev-btn xs ${this.actionsViewTarget === 'p1' ? 'active' : ''}" data-av="p1" title="Inspektor i akcje na żywo dla P1 (lewy)">P1</button>
-                            <button class="dev-btn xs ${this.actionsViewTarget === 'p2' ? 'active' : ''}" data-av="p2" title="Inspektor i akcje na żywo dla P2 (prawy)">P2</button>
+                            <button class="dev-btn xs ${this.actionsViewTarget === 'p1' ? 'active' : ''}" data-av="p1" title="Pokaż w tym panelu (Inspektor Live i Dostępne akcje) parametry oraz możliwe ruchy dla LEWEJ postaci (Gracz 1 — Korwin).">Lewy</button>
+                            <button class="dev-btn xs ${this.actionsViewTarget === 'p2' ? 'active' : ''}" data-av="p2" title="Pokaż w tym panelu (Inspektor Live i Dostępne akcje) parametry oraz możliwe ruchy dla PRAWEJ postaci (Gracz 2 — Nieuczesana lub Korwin II).">Prawy</button>
                         </div>
                         <span id="devLiveMeta" style="color:#94a3b8;font-size:10px;"></span>
                     </div>
@@ -3661,10 +3661,10 @@
                             <select class="dev-select" id="devSeqAddState" style="flex:1;min-width:0;" title="Wybierz stan do dodania jako krok">
                                 ${STATE_CATALOG.map((s) => `<option value="${s.id}">${this._esc(s.label)}</option>`).join('')}
                             </select>
-                            <select class="dev-select" id="devSeqAddTarget" style="width:60px;" title="Cel tego kroku (P1, P2 lub Oba)">
-                                <option value="p1">P1</option>
-                                <option value="p2">P2</option>
-                                <option value="both">Oba</option>
+                            <select class="dev-select" id="devSeqAddTarget" style="width:72px;" title="Na której postaci wykonać ten krok sekwencji: Lewa (Gracz 1 — Korwin), Prawa (Gracz 2 — Nieuczesana / Korwin II) czy Obie naraz">
+                                <option value="p1">Lewy</option>
+                                <option value="p2">Prawy</option>
+                                <option value="both">Obie</option>
                             </select>
                             <input class="dev-input" id="devSeqAddDelay" type="number" min="0" step="100" value="800" style="width:60px;" title="Opóźnienie przed wykonaniem kroku (ms)">
                             <button class="dev-btn xs success" id="devSeqAddBtn" title="Dodaj krok na koniec sekwencji">+</button>
