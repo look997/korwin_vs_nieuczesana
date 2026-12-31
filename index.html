@@ -1,9 +1,12 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="pl" style="background:#050816;color-scheme:dark;">
 <head>
     <meta charset="UTF-8">
+    <meta name="color-scheme" content="dark">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pojedynek Czarodziejów 2D: Korwin vs Nieuczesana</title>
+    <title>Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <style>html,body{background:#050816!important;color:#f8fafc;}</style>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="dev-mode.css">
@@ -282,6 +285,180 @@
             margin: 0 0 4px;
         }
 
+        /* =====================================================================
+           OFICJALNY LOGOTYP GRY + SUBTELNIE ANIMOWANY EKRAN ŁADOWANIA
+           ===================================================================== */
+        #bootSplash {
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            background: radial-gradient(circle at 50% 42%, #1a1847 0%, #090d22 58%, #050816 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            transition: opacity 0.42s ease, visibility 0.42s ease;
+        }
+        #bootSplash.fade-out {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .boot-loader-bar {
+            width: 190px;
+            height: 4px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.2);
+            overflow: hidden;
+        }
+        .boot-loader-fill {
+            width: 55%;
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #38bdf8, #fde047, #f472b6);
+            animation: logoBarSlide 1.1s ease-in-out infinite;
+        }
+
+        .game-logo-lockup {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            margin: 0 0 8px;
+            user-select: none;
+        }
+        .game-logo-lockup.splash {
+            flex-direction: column;
+            gap: 12px;
+            margin: 0;
+        }
+        .game-logo-emblem {
+            width: 64px;
+            height: 64px;
+            flex-shrink: 0;
+            filter: drop-shadow(0 6px 16px rgba(56, 189, 248, 0.32));
+        }
+        .game-logo-lockup.splash .game-logo-emblem {
+            width: 124px;
+            height: 124px;
+            filter: drop-shadow(0 12px 30px rgba(250, 204, 21, 0.28));
+        }
+        .game-logo-text {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            text-align: left;
+            line-height: 1.08;
+        }
+        .game-logo-lockup.splash .game-logo-text {
+            align-items: center;
+            text-align: center;
+        }
+        .game-logo-genre {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 9px;
+            margin-bottom: 4px;
+            border-radius: 999px;
+            font-size: 9.5px;
+            font-weight: 900;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: #fde047;
+            background: linear-gradient(90deg, rgba(14, 116, 144, 0.35), rgba(168, 85, 247, 0.32));
+            border: 1px solid rgba(250, 204, 21, 0.48);
+            box-shadow: 0 0 12px rgba(250, 204, 21, 0.16);
+        }
+        .game-logo-lockup.splash .game-logo-genre {
+            font-size: 11px;
+            padding: 3px 13px;
+            margin-bottom: 6px;
+        }
+        .game-logo-main {
+            font-size: clamp(1.22rem, 2.7vw, 1.92rem);
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            background: linear-gradient(95deg, #7dd3fc 0%, #ffffff 30%, #fde047 52%, #f9a8d4 76%, #c084fc 100%);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: logoShimmer 5.5s linear infinite;
+            margin: 0;
+        }
+        .game-logo-lockup.splash .game-logo-main {
+            font-size: clamp(1.7rem, 4.2vw, 2.7rem);
+        }
+        .game-logo-sub {
+            font-size: clamp(0.84rem, 1.65vw, 1.12rem);
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #e2e8f0;
+            text-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+            margin-top: 2px;
+        }
+        .game-logo-lockup.splash .game-logo-sub {
+            font-size: clamp(1.02rem, 2.1vw, 1.38rem);
+            margin-top: 4px;
+        }
+
+        /* Subtelne animacje elementów emblematu SVG */
+        .logo-ring-spin {
+            transform-origin: 64px 64px;
+            animation: logoSpinSlow 24s linear infinite;
+        }
+        .logo-hat-float {
+            transform-origin: 46px 44px;
+            animation: logoFloatHat 3.6s ease-in-out infinite;
+        }
+        .logo-hp-float {
+            transform-origin: 86px 86px;
+            animation: logoFloatHp 3.8s ease-in-out infinite;
+        }
+        .logo-orb-pulse {
+            transform-origin: 94px 34px;
+            animation: logoPulse 2.4s ease-in-out infinite;
+        }
+        .logo-spark-a {
+            transform-origin: 104px 69px;
+            animation: logoSpark 2.1s ease-in-out infinite;
+        }
+        .logo-spark-b {
+            transform-origin: 24px 72px;
+            animation: logoSpark 2.6s ease-in-out infinite 0.7s;
+        }
+
+        @keyframes logoSpinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes logoFloatHat {
+            0%, 100% { transform: translate(46px, 44px) rotate(-14deg) translateY(0px); }
+            50% { transform: translate(46px, 44px) rotate(-11deg) translateY(-3px); }
+        }
+        @keyframes logoFloatHp {
+            0%, 100% { transform: translate(86px, 86px) rotate(12deg) translateY(0px); }
+            50% { transform: translate(86px, 86px) rotate(15deg) translateY(-2.5px); }
+        }
+        @keyframes logoPulse {
+            0%, 100% { transform: scale(1); opacity: 0.95; }
+            50% { transform: scale(1.12); opacity: 1; }
+        }
+        @keyframes logoSpark {
+            0%, 100% { transform: scale(0.82) rotate(0deg); opacity: 0.65; }
+            50% { transform: scale(1.18) rotate(22deg); opacity: 1; }
+        }
+        @keyframes logoShimmer {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+        @keyframes logoBarSlide {
+            0% { transform: translateX(-110%); }
+            100% { transform: translateX(220%); }
+        }
+
         .subtitle-text {
             color: #cbd5e1;
             font-size: clamp(0.76rem, 1.4vw, 0.92rem);
@@ -530,7 +707,49 @@
         }
     </style>
 </head>
-<body>
+<body style="background:#050816;">
+    <!-- Ekran ładowania z animowanym oficjalnym logotypem (zero białego błysku!) -->
+    <div id="bootSplash" aria-hidden="true">
+        <div class="game-logo-lockup splash">
+            <svg class="game-logo-emblem" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <radialGradient id="spBg" cx="50%" cy="35%" r="70%"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="65%" stop-color="#090d22"/><stop offset="100%" stop-color="#020617"/></radialGradient>
+                    <linearGradient id="spGold" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#facc15"/><stop offset="100%" stop-color="#ca8a04"/></linearGradient>
+                    <linearGradient id="spCyan" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#0284c7"/></linearGradient>
+                    <linearGradient id="spPink" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f9a8d4"/><stop offset="50%" stop-color="#f472b6"/><stop offset="100%" stop-color="#a855f7"/></linearGradient>
+                </defs>
+                <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#spBg)" stroke="url(#spGold)" stroke-width="4.5"/>
+                <circle class="logo-ring-spin" cx="64" cy="64" r="50" fill="none" stroke="rgba(125,211,252,0.28)" stroke-width="1.8" stroke-dasharray="7 5"/>
+                <line x1="26" y1="102" x2="90" y2="38" stroke="#92400e" stroke-width="8" stroke-linecap="round"/>
+                <line x1="28" y1="100" x2="88" y2="40" stroke="#b45309" stroke-width="3" stroke-linecap="round"/>
+                <g class="logo-orb-pulse"><circle cx="94" cy="34" r="13" fill="url(#spCyan)" stroke="#e0f2fe" stroke-width="2.5"/><circle cx="90" cy="30" r="4" fill="#ffffff" opacity="0.9"/></g>
+                <path d="M26 32 L54 56 L44 64 L82 96" fill="none" stroke="url(#spPink)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M26 32 L54 56 L44 64 L82 96" fill="none" stroke="#fdf2f8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <g class="logo-hat-float"><rect x="-18" y="-26" width="36" height="28" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/><rect x="-17" y="-8" width="34" height="6" fill="url(#spGold)"/><ellipse cx="0" cy="2" rx="26" ry="5.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/></g>
+                <g class="logo-hp-float"><path d="M-16 0 A16 16 0 0 1 16 0" fill="none" stroke="url(#spPink)" stroke-width="5" stroke-linecap="round"/><rect x="-20" y="-2" width="8" height="14" rx="4" fill="#ec4899" stroke="#fdf2f8" stroke-width="1.6"/><rect x="12" y="-2" width="8" height="14" rx="4" fill="#ec4899" stroke="#fdf2f8" stroke-width="1.6"/></g>
+                <path class="logo-spark-a" d="M104 60 L107 66 L113 69 L107 72 L104 78 L101 72 L95 69 L101 66 Z" fill="#fde047"/>
+                <path class="logo-spark-b" d="M24 66 L26 70 L30 72 L26 74 L24 78 L22 74 L18 72 L22 70 Z" fill="#7dd3fc"/>
+            </svg>
+            <div class="game-logo-text">
+                <span class="game-logo-genre">✦ Pojedynki Czarodziejów ✦</span>
+                <div class="game-logo-main">KORWIN i NIEUCZESANA</div>
+                <div class="game-logo-sub">Zaklęcia i Spele</div>
+            </div>
+        </div>
+        <div class="boot-loader-bar"><div class="boot-loader-fill"></div></div>
+    </div>
+    <script>
+        (function () {
+            const hideSplash = () => {
+                const el = document.getElementById('bootSplash');
+                if (!el || el.classList.contains('fade-out')) return;
+                el.classList.add('fade-out');
+                setTimeout(() => { if (el.parentNode) el.remove(); }, 460);
+            };
+            window.addEventListener('load', () => setTimeout(hideSplash, 260));
+            setTimeout(hideSplash, 1400);
+        })();
+    </script>
     <div class="game-shell">
         <!-- Górny pasek stanu walki -->
         <div class="hud-bar">
@@ -588,8 +807,33 @@
 
             <!-- Menu Główne -->
             <div id="menuOverlay" class="overlay-screen">
-                <h1 class="title-gradient">⚔️ KORWIN vs NIEUCZESANA ⚔️</h1>
-                <p class="subtitle-text">Pojedynek Czarodziejów 2D — aluminiowa drabina, gips i laska, logiczne argumenty, porcje zaklęć _-^ oraz pamiątkowe foto!</p>
+                <div class="game-logo-lockup">
+                    <svg class="game-logo-emblem" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <defs>
+                            <radialGradient id="mnBg" cx="50%" cy="35%" r="70%"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="65%" stop-color="#090d22"/><stop offset="100%" stop-color="#020617"/></radialGradient>
+                            <linearGradient id="mnGold" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#facc15"/><stop offset="100%" stop-color="#ca8a04"/></linearGradient>
+                            <linearGradient id="mnCyan" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#0284c7"/></linearGradient>
+                            <linearGradient id="mnPink" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f9a8d4"/><stop offset="50%" stop-color="#f472b6"/><stop offset="100%" stop-color="#a855f7"/></linearGradient>
+                        </defs>
+                        <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#mnBg)" stroke="url(#mnGold)" stroke-width="4.5"/>
+                        <circle class="logo-ring-spin" cx="64" cy="64" r="50" fill="none" stroke="rgba(125,211,252,0.28)" stroke-width="1.8" stroke-dasharray="7 5"/>
+                        <line x1="26" y1="102" x2="90" y2="38" stroke="#92400e" stroke-width="8" stroke-linecap="round"/>
+                        <line x1="28" y1="100" x2="88" y2="40" stroke="#b45309" stroke-width="3" stroke-linecap="round"/>
+                        <g class="logo-orb-pulse"><circle cx="94" cy="34" r="13" fill="url(#mnCyan)" stroke="#e0f2fe" stroke-width="2.5"/><circle cx="90" cy="30" r="4" fill="#ffffff" opacity="0.9"/></g>
+                        <path d="M26 32 L54 56 L44 64 L82 96" fill="none" stroke="url(#mnPink)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M26 32 L54 56 L44 64 L82 96" fill="none" stroke="#fdf2f8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <g class="logo-hat-float"><rect x="-18" y="-26" width="36" height="28" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/><rect x="-17" y="-8" width="34" height="6" fill="url(#mnGold)"/><ellipse cx="0" cy="2" rx="26" ry="5.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/></g>
+                        <g class="logo-hp-float"><path d="M-16 0 A16 16 0 0 1 16 0" fill="none" stroke="url(#mnPink)" stroke-width="5" stroke-linecap="round"/><rect x="-20" y="-2" width="8" height="14" rx="4" fill="#ec4899" stroke="#fdf2f8" stroke-width="1.6"/><rect x="12" y="-2" width="8" height="14" rx="4" fill="#ec4899" stroke="#fdf2f8" stroke-width="1.6"/></g>
+                        <path class="logo-spark-a" d="M104 60 L107 66 L113 69 L107 72 L104 78 L101 72 L95 69 L101 66 Z" fill="#fde047"/>
+                        <path class="logo-spark-b" d="M24 66 L26 70 L30 72 L26 74 L24 78 L22 74 L18 72 L22 70 Z" fill="#7dd3fc"/>
+                    </svg>
+                    <div class="game-logo-text">
+                        <span class="game-logo-genre">✦ Pojedynki Czarodziejów ✦</span>
+                        <h1 class="game-logo-main">KORWIN i NIEUCZESANA</h1>
+                        <div class="game-logo-sub">Zaklęcia i Spele</div>
+                    </div>
+                </div>
+                <p class="subtitle-text">Aluminiowa drabina, gips i laska, logiczne argumenty, porcje zaklęć _-^ oraz pamiątkowe foto!</p>
 
                 <div class="menu-grid" id="menuGrid">
                     <button class="menu-btn mode-2p selected" data-index="0" onclick="startModeByIndex(0)">
@@ -969,6 +1213,8 @@
         let discordLeak = { text: '', timer: 0, cd: 0.6 };
         let photoEvent = null;
         let polaroidBanner = null;
+        let berkowiczHelper = null;
+        let droppedPan = null;
 
         let worldTime = 0;
         let matchElapsed = 0;
@@ -1250,6 +1496,7 @@
                 this.castAnim = 0;
                 this.speech = '';
                 this.speechTimer = 0;
+                this.speechItalic = false;
                 this.stunTimer = 0;
                 this.tumbleTimer = 0;
 
@@ -1272,6 +1519,18 @@
                 this.fajajajStaff = null;
                 this.fajajajQueued = 0;
                 this.fajajajReleaseTimer = 0;
+                this.fajajajSwingTimer = 0;
+                this.fajajajSwingMax = 0.22;
+                this.fajajajHoldTier = 0;
+
+                // Deterministyczna sekwencja ładowania AJSEM -> TIBITI -> OOOOO!! (zawsze po kolei!)
+                this.ajsemStep = 0;
+                this.ajsemStepCooldown = 0;
+
+                // Nieruchomy baner nazwy zaklęcia przy postaci (zamiast lecącego tekstu na pocisku)
+                this.castBannerText = '';
+                this.castBannerColor = '#38bdf8';
+                this.castBannerTimer = 0;
 
                 // Tarcza Korwina w kawałkach + skokowa odbudowa w 4 etapach
                 this.shieldMaxEnergy = 2.6;
@@ -1289,7 +1548,9 @@
                 this.ladderCooldown = 0;
                 this.ladderFreeHop = false;
                 this.castTimer = 0;
-                this.patchedCast = false;        // Połatany, połamany gips po rozbiciu i sklejeniu
+                this.patchedCast = false;        // Połatany, połamany gips po rozbiciu i sklejeniu magią
+                this.berkowiczCast = false;      // Nieidealny (ale działający!) gips nałożony przez posła Konrada Berkowicza
+                this.castMagicPatched = false;   // Czy Korwin sam zaczął łatać magią podczas leżenia
                 this.isWalkingInCast = false;    // Czy podpiera się laską podczas chodzenia
                 this.caneVaultAnim = 0;          // Animacja wyraźnego wybicia się o laskę w gipsie
                 this.airCaneWindup = 0;          // Śmieszne machanie laską w jednej ręce przy powietrznym FAJAJAJJ!!
@@ -1363,9 +1624,16 @@
                 return foe && foe.gender === 'male' ? 'PROSZĘ PANI!!' : 'PROSZĘ PANA!!';
             }
 
-            say(text, duration = 1.2) {
+            say(text, duration = 1.2, italic = false) {
                 this.speech = text;
                 this.speechTimer = duration;
+                this.speechItalic = Boolean(italic);
+            }
+
+            setCastBanner(text, color = '#38bdf8', duration = 1.25) {
+                this.castBannerText = text;
+                this.castBannerColor = color;
+                this.castBannerTimer = duration;
             }
 
             takeDamage(amount, knockX = 0, heavy = false) {
@@ -1425,6 +1693,17 @@
                 if (this.castWarnCd > 0) this.castWarnCd = Math.max(0, this.castWarnCd - dt);
                 if (this.fajajajAnim > 0) {
                     this.fajajajAnim = Math.max(0, this.fajajajAnim - dt);
+                    if (this.fajajajAnim === 0 && this.fajajajQueued === 0) this.fajajajHoldTier = 0;
+                }
+                if (this.fajajajSwingTimer > 0) {
+                    this.fajajajSwingTimer = Math.max(0, this.fajajajSwingTimer - dt);
+                }
+                if (this.ajsemStepCooldown > 0) {
+                    this.ajsemStepCooldown = Math.max(0, this.ajsemStepCooldown - dt);
+                }
+                if (this.castBannerTimer > 0) {
+                    this.castBannerTimer = Math.max(0, this.castBannerTimer - dt);
+                    if (this.castBannerTimer === 0) this.castBannerText = '';
                 }
 
                 // Fizyka laski odłożonej/upuszczonej przy FAJAJAJJ!! (spadanie z dowolnej wysokości + magiczny powrót do ręki)
@@ -1602,7 +1881,10 @@
                     this.castTimer = Math.max(0, this.castTimer - dt);
                     if (this.castTimer === 0) {
                         this.patchedCast = false;
+                        this.berkowiczCast = false;
                         addFloatingText(this.x, this.y - 96, '✅ GIPS ZDJĘTY! DRABINA GOTOWA', '#4ade80', 13);
+                    } else if (this.berkowiczCast && this.onGround && Math.abs(this.vx) > 25 && Math.random() < dt * 5) {
+                        spawnParticles(this.x - this.facing * 8, this.y - 8, '#f1f5f9', 1, 35, 35);
                     }
                 }
 
@@ -1692,24 +1974,50 @@
                     this.castBrokenDownTimer -= dt;
                     const atk2PressedNow = inp.atk2 && !this.prevAtk2;
                     const castSpeedupCount = (inp.atk1Taps || 0) + (atk2PressedNow ? 1 : 0);
-                    if (castSpeedupCount > 0) {
+                    if (castSpeedupCount > 0 && !(berkowiczHelper && berkowiczHelper.owner === this && berkowiczHelper.phase === 'wrap')) {
+                        this.castMagicPatched = true;
                         this.castBrokenDownTimer -= castSpeedupCount * 0.52;
                         this.castPatchAnim = 0.28;
                         sound.playCastPatch();
                         spawnParticles(this.x + this.facing * 20, GROUND_Y - 14, '#f8fafc', 7, 130, 120);
                         spawnParticles(this.x + this.facing * 20, GROUND_Y - 14, '#38bdf8', 7, 150, 140);
                         addFloatingText(this.x, this.y - 78, '✨ SKLEJANIE GIPSU!', '#7dd3fc', 13);
+                        if (berkowiczHelper && berkowiczHelper.owner === this && berkowiczHelper.phase === 'run_in') {
+                            berkowiczHelper.phase = 'run_out';
+                            berkowiczHelper.dir = berkowiczHelper.exitDir;
+                            berkowiczHelper.speech = "Aha, sam pan czaruje! To lecę!";
+                            berkowiczHelper.speechTimer = 1.1;
+                        }
+                    }
+
+                    // Jeśli Korwin sam nie łata magią -> wbiega bardzo szybko poseł Konrad Berkowicz (długimi susami!) i nakłada nieidealny gips!
+                    if (!this.castMagicPatched && this.castBrokenDownTimer <= 1.75 && (!berkowiczHelper || berkowiczHelper.owner !== this)) {
+                        spawnBerkowiczHelper(this);
+                    }
+
+                    // Gdy Berkowicz jest w drodze lub właśnie owija nogę, czekamy aż skończy nakładać gips (zero wyścigów)
+                    if (!this.castMagicPatched && berkowiczHelper && berkowiczHelper.owner === this && (berkowiczHelper.phase === 'run_in' || berkowiczHelper.phase === 'wrap')) {
+                        this.castBrokenDownTimer = Math.max(0.08, this.castBrokenDownTimer);
                     }
 
                     if (this.castBrokenDownTimer <= 0) {
                         this.castBrokenDownTimer = 0;
-                        this.patchedCast = true;
                         this.castTimer = Math.max(this.castTimer, 5.2);
                         this.droppedStaff = null;
                         sound.playHeal();
-                        spawnParticles(this.x, GROUND_Y - 26, '#e2e8f0', 14, 150, 140);
-                        this.say("Posklejany! Na połatany gips!", 1.35);
-                        addFloatingText(this.x, this.y - 98, '🩹 WSTAŁ! POŁATANY GIPS!', '#fde047', 14);
+                        if (this.castMagicPatched) {
+                            this.patchedCast = true;
+                            this.berkowiczCast = false;
+                            spawnParticles(this.x, GROUND_Y - 26, '#e2e8f0', 14, 150, 140);
+                            this.say("Posklejany! Na połatany gips!", 1.35);
+                            addFloatingText(this.x, this.y - 98, '🩹 WSTAŁ! POŁATANY GIPS!', '#fde047', 14);
+                        } else {
+                            this.patchedCast = false;
+                            this.berkowiczCast = true;
+                            spawnParticles(this.x, GROUND_Y - 26, '#f8fafc', 16, 150, 140);
+                            this.say("Krzywo, panie Konradzie, ale działa!", 1.55);
+                            addFloatingText(this.x, this.y - 98, '🩹 GIPS OD BERKOWICZA! (NIEIDEALNY, ALE DZIAŁA)', '#fde047', 13.5);
+                        }
                     }
 
                     this.prevJump = inp.jump;
@@ -2015,6 +2323,9 @@
                             // Lądowanie w gipsie BEZ chwycenia wypadniętej laski -> ROZBICIE I SPADNIĘCIE GIPSU!
                             if (inCast && this.droppedStaff && !this.droppedStaff.caught) {
                                 this.castBrokenDownTimer = this.castBrokenMaxTimer;
+                                this.castMagicPatched = false;
+                                this.patchedCast = false;
+                                this.berkowiczCast = false;
                                 this.charging = false;
                                 this.chargeTime = 0;
                                 this.mashWindow = 0;
@@ -2118,10 +2429,16 @@
                         for (let t = 0; t < inp.atk1Taps; t++) {
                             if (this.fajajajQueued < 3) {
                                 this.fajajajQueued++;
+                                this.fajajajHoldTier = this.fajajajQueued;
+                                // Pojedyncze wyraźne machnięcie dłońmi góra-dół przy każdym skoku stopnia (1 -> 2 -> 3)!
+                                this.fajajajSwingTimer = this.fajajajSwingMax;
+                                const qLbl = this.fajajajQueued === 1 ? 'FAJ...' : (this.fajajajQueued === 2 ? 'FAJAJ!!...' : 'FAJAJAJJ!!');
+                                const qCol = this.fajajajQueued === 1 ? '#fdba74' : (this.fajajajQueued === 2 ? '#fb923c' : '#f97316');
+                                this.setCastBanner(qLbl, qCol, 0.9);
                             }
-                            this.fajajajReleaseTimer = 0.18;
+                            this.fajajajReleaseTimer = 0.28;
                             sound.playMashTick(this.fajajajQueued / 3);
-                            spawnParticles(this.x + this.facing * 26, this.y - 58, '#fb923c', 3, 90, 90);
+                            spawnParticles(this.x + this.facing * 26, this.y - 58, '#fb923c', 4 + this.fajajajQueued * 2, 95, 95);
                         }
                     }
                 }
@@ -2197,18 +2514,38 @@
                             this.confusedCastCd = 0.62;
                         }
                     } else if (canChargeAjsem) {
-                        const chargeCap = this.ajsemHits >= 3 ? this.maxCharge : this.maxCharge * 0.44;
-                        for (let t = 0; t < atk2TapsCount; t++) {
-                            if (!this.charging) {
-                                this.charging = true;
-                                this.chargeTime = 0.22;
-                            } else {
-                                this.chargeTime = Math.min(chargeCap, this.chargeTime + 0.28);
+                        // Ściśle deterministyczna kolejność: 1) AJSEM -> 2) TIBITI!! -> 3) OOOOO!! (każde słowo po kolei, bez pomijania!)
+                        const maxStepAllowed = this.ajsemHits >= 3 ? 3 : 1;
+                        if (!this.charging) {
+                            this.charging = true;
+                            this.ajsemStep = 1;
+                            this.chargeTime = this.maxCharge * 0.26;
+                            this.ajsemStepCooldown = 0.16;
+                            this.say("AJSEM...", 0.9);
+                            this.setCastBanner("AJSEM...", '#38bdf8', 1.1);
+                            sound.playMashTick(0.26);
+                            spawnParticles(this.x + this.facing * 26, this.y - 60, '#38bdf8', 5, 95, 95);
+                        } else if (this.ajsemStep < maxStepAllowed && this.ajsemStepCooldown <= 0) {
+                            this.ajsemStep++;
+                            this.ajsemStepCooldown = 0.16;
+                            if (this.ajsemStep === 2) {
+                                this.chargeTime = this.maxCharge * 0.62;
+                                this.say("TIBITI!!", 0.95);
+                                this.setCastBanner("AJSEM → TIBITI!!", '#818cf8', 1.2);
+                                sound.playMashTick(0.62);
+                                spawnParticles(this.x + this.facing * 26, this.y - 60, '#818cf8', 8, 120, 120);
+                            } else if (this.ajsemStep === 3) {
+                                this.chargeTime = this.maxCharge;
+                                this.say("OOOOO!!", 1.1);
+                                this.setCastBanner("AJSEM → TIBITI → OOOOO!!", '#facc15', 1.35);
+                                sound.playMashTick(1.0);
+                                spawnParticles(this.x + this.facing * 26, this.y - 60, '#facc15', 12, 150, 150);
                             }
-                            this.mashWindow = 0.36;
+                        } else {
+                            // Podtrzymanie ładowania w bieżącym etapie bez przeskakiwania
                             sound.playMashTick(this.chargeTime / this.maxCharge);
-                            spawnParticles(this.x + this.facing * 26, this.y - 60, '#38bdf8', 4, 90, 90);
                         }
+                        this.mashWindow = 0.38;
                     }
                 }
 
@@ -2217,6 +2554,7 @@
                     if (!canChargeAjsem) {
                         this.charging = false;
                         this.chargeTime = 0;
+                        this.ajsemStep = 0;
                         this.mashWindow = 0;
                     } else if (!inp.atk2) {
                         this.mashWindow -= dt;
@@ -2333,9 +2671,11 @@
                 }
                 this.charging = false;
                 this.chargeTime = 0;
+                this.ajsemStep = 0;
                 this.mashWindow = 0;
                 this.castAnim = 0.25;
                 this.say(label, 1.0);
+                this.setCastBanner(stage === 2 ? 'AJSEM → TIBITI → OOOOO!!' : (stage === 1 ? 'AJSEM → TIBITI!!' : 'AJSEM!'), color, 1.35);
                 sound.playKorwinCast(stage);
                 if (stage === 2) screenShake = Math.max(screenShake, 8);
                 spawnParticles(spawnX, spawnY, color, 10 + stage * 8, 160 + stage * 50, 140);
@@ -2373,8 +2713,11 @@
                     returnTimer: 0
                 };
                 this.fajajajAnim = cfg.anim;
+                this.fajajajHoldTier = t;
+                this.fajajajSwingTimer = this.fajajajSwingMax;
                 this.fajajajCd = cfg.cd;
                 this.castAnim = 0.22;
+                this.setCastBanner(cfg.label, t === 1 ? '#fdba74' : (t === 2 ? '#fb923c' : '#f97316'), 1.15);
 
                 projectiles.push({
                     owner: this,
@@ -2593,13 +2936,23 @@
                 spawnBubbles(this.x + this.facing * 26, this.y - 52, 8);
 
                 if (isDepleted) {
-                    // Wyczerpane (na cooldownie): pełna animacja wizualna, ale mówi niewyraźnie — rywal nie słyszy i nie działa!
+                    // Wyczerpane (na cooldownie): pełna animacja wizualna, ale mówi niewyraźnie (kursywą!) — rywal nie rozumie i nie działa!
                     const pool = foe && foe.gender === 'male' ? KORWIN_MUMBLED_PROSZE_PANI : KORWIN_MUMBLED_PROSZE_PANA;
                     const mumble = pool[Math.floor(Math.random() * pool.length)];
-                    this.say(mumble, 1.45);
+                    this.say(mumble, 1.45, true);
                     if (!isTooFar && foe) {
-                        foe.say(foe.gender === 'female' ? 'co?? nie słyszę!' : 'co pan mamrocze?!', 1.1);
-                        addFloatingText(this.x, this.y - 105, `🗣️ NIEWYRAŹNIE (${this.proszepanaCd.toFixed(1)}s) — NIE USŁYSZAŁA!`, '#cbd5e1', 12);
+                        const nieuConfuse = [
+                            'Co on powiedział?! Nie rozumiem...',
+                            'Nic nie rozumiem z tego mamrotania!',
+                            'Eee... po polsku proszę, nie rozumiem!'
+                        ];
+                        foe.say(
+                            foe.gender === 'female'
+                                ? nieuConfuse[Math.floor(Math.random() * nieuConfuse.length)]
+                                : 'Co pan mamrocze?! Nic nie rozumiem!',
+                            1.2
+                        );
+                        addFloatingText(this.x, this.y - 105, `🗣️ NIEWYRAŹNIE (${this.proszepanaCd.toFixed(1)}s) — NIE ZROZUMIAŁA!`, '#cbd5e1', 12);
                     } else {
                         addFloatingText(this.x, this.y - 105, `🗣️ NIEWYRAŹNIE (za daleko, ${this.proszepanaCd.toFixed(1)}s)`, '#94a3b8', 12);
                     }
@@ -2991,6 +3344,7 @@
                 });
 
                 this.castAnim = 0.16;
+                this.setCastBanner(word, (isConfused || noDiscord) ? '#94a3b8' : '#f472b6', 0.95);
                 if (isConfused) {
                     this.say("yyy...?", 0.7);
                     sound.tone(420, 340, 0.09, 'sine', 0.07);
@@ -3039,6 +3393,7 @@
                 });
 
                 this.castAnim = 0.34;
+                this.setCastBanner('⚡ WYRZUT EMOCJI!!', '#c084fc', 1.45);
                 this.say("WYRZUT EMOCJI!! ⚡", 1.3);
                 sound.playNieuBurst();
                 screenShake = Math.max(screenShake, 5);
@@ -3148,16 +3503,16 @@
             } else if (photoEvent.phase === 'pose') {
                 const savedLadder = photoEvent.returnLadder;
 
-                // Atak Korwina podczas wspólnego foto (klik L / Num1) -> odbiera HP Nieuczesanej i udaremnia jej brednię!
+                // Atak Korwina podczas wspólnego foto (klik L / Num1) -> mówi „Zawsze się trochę...”, odbiera HP Nieuczesanej i udaremnia jej brednię!
                 const korwinCounterNow = korwinInp.atk1Taps > 0;
                 if (korwinCounterNow && !photoEvent.attackTriggered) {
                     photoEvent.attackTriggered = true;
-                    korwin.say("Proszę bardzo — wolny rynek i lekki przymus nie istnieją!", 1.8);
+                    korwin.say("Zawsze się trochę...", 1.8);
                     nieu.say("CO?! PRZERWAŁ MI BREDNIĘ!! 😤", 1.5);
                     nieu.takeDamage(45, (nieu.x < korwin.x ? -1 : 1) * 230, true);
                     nieu.stunTimer = 1.1;
                     sound.playCounterYell();
-                    addFloatingText(nieu.x, nieu.y - 108, '🎩 KONTRA KORWINA! BREDNIA UDAREMNIONA!', '#fde047', 14);
+                    addFloatingText(nieu.x, nieu.y - 108, '🎩 „ZAWSZE SIĘ TROCHĘ...” — BREDNIA UDAREMNIONA!', '#fde047', 14);
                     photoEvent = null;
                     returnKorwinToPhotoLadder(korwin, savedLadder);
                     return;
@@ -3185,6 +3540,7 @@
                     korwin.hp = Math.min(MAX_HP, korwin.hp + 85);
                     korwin.castTimer = 0;
                     korwin.patchedCast = false;
+                    korwin.berkowiczCast = false;
                     korwin.castBrokenDownTimer = 0;
                     korwin.droppedStaff = null;
                     korwin.airCaneWindup = 0;
@@ -3275,6 +3631,7 @@
                     owner.takeDamage(35, 0, true);
                     owner.castTimer = 8.5;
                     owner.patchedCast = false;
+                    owner.berkowiczCast = false;
                     owner.charging = false;
                     owner.chargeTime = 0;
                     owner.say("AŁA!! NOGA W GIPSIE!!", 1.8);
@@ -3307,11 +3664,14 @@
                 aiState.p1Timer -= dt;
                 aiState.p1MoveTimer -= dt;
 
-                // Jeśli leży po rozbiciu gipsu -> szybko czaruje sklejenie gipsu!
+                // Jeśli leży po rozbiciu gipsu -> czasem sam czaruje sklejenie, a czasem czeka na posła Konrada Berkowicza!
                 if (me.castBrokenDownTimer > 0) {
-                    if (aiState.p1Timer <= 0) {
+                    if (me.castBrokenDownTimer > me.castBrokenMaxTimer - 0.15) {
+                        me._aiWaitForBerkowicz = Math.random() < 0.45;
+                    }
+                    if (!me._aiWaitForBerkowicz && aiState.p1Timer <= 0) {
                         inp.atk1Taps = 1;
-                        aiState.p1Timer = 0.22;
+                        aiState.p1Timer = 0.24;
                     }
                     return inp;
                 }
@@ -3466,6 +3826,501 @@
         // =========================================================================
         // AKTUALIZACJA ŚWIATA (KOLIZJE, DRABINY, POCISKI, EFEKTY)
         // =========================================================================
+        // =========================================================================
+        // POSEŁ KONRAD BERKOWICZ — SZYBKIE WBIEGANIE DŁUGIMI SUSAMI I NIEIDEALNY GIPS
+        // =========================================================================
+        function spawnBerkowiczHelper(korwin) {
+            if (!korwin) return;
+            const fromLeft = korwin.x < WORLD_W * 0.5;
+            const startX = fromLeft ? -18 : WORLD_W + 18;
+            const enterDir = fromLeft ? 1 : -1;
+            const exitDir = -enterDir;
+            berkowiczHelper = {
+                owner: korwin,
+                x: startX,
+                y: GROUND_Y,
+                dir: enterDir,
+                exitDir,
+                phase: 'run_in',   // 'run_in' -> 'wrap' -> ('pickup_pan'?) -> 'run_out'
+                stridePhase: 0,
+                prevSinSign: 1,
+                wrapTimer: 0.78,
+                wrapMax: 0.78,
+                pickupTimer: 0.24,
+                canDropPan: false,
+                panDropTimer: 0,
+                speech: 'Panie Prezesie, już lecę z gipsem!',
+                speechTimer: 1.4
+            };
+        }
+
+        function updateDroppedPan(dt) {
+            if (!droppedPan) return;
+            const pan = droppedPan;
+            if (!pan.onGround) {
+                pan.vy += GRAVITY * 0.92 * dt;
+                pan.x = Math.max(36, Math.min(WORLD_W - 36, pan.x + pan.vx * dt));
+                pan.y += pan.vy * dt;
+                pan.rot += pan.vrot * dt;
+                if (pan.y >= GROUND_Y - 4) {
+                    pan.y = GROUND_Y - 4;
+                    if (Math.abs(pan.vy) > 95) {
+                        pan.vy = -pan.vy * 0.34;
+                        pan.vx *= 0.55;
+                        pan.vrot *= 0.4;
+                        sound.tone(520, 290, 0.08, 'triangle', 0.08);
+                        spawnParticles(pan.x, GROUND_Y - 4, '#cbd5e1', 5, 90, 70);
+                    } else {
+                        pan.vy = 0;
+                        pan.vx = 0;
+                        pan.vrot = 0;
+                        pan.rot = 0;
+                        pan.onGround = true;
+                        sound.tone(420, 240, 0.06, 'triangle', 0.06);
+                    }
+                }
+            }
+        }
+
+        function drawDroppedPan() {
+            if (!droppedPan) return;
+            const pan = droppedPan;
+            ctx.save();
+            // Cień na ziemi
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
+            ctx.beginPath();
+            ctx.ellipse(pan.x, GROUND_Y + 1, 18, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.translate(pan.x, pan.y);
+            ctx.rotate(pan.rot);
+
+            // Długa rączka patelni
+            ctx.strokeStyle = '#1f2937';
+            ctx.lineWidth = 4.2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(9, -3);
+            ctx.lineTo(27, -7);
+            ctx.stroke();
+            // Oczko do zawieszania na końcu rączki
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(27, -7, 2.2, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Korpus żeliwnej patelni (ciemnoszary/czarny ze srebrnym rantem)
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(-2, -1, 13, 5.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Wnętrze / połysk dna
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.ellipse(-2, -2, 9.5, 2.8, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(248, 250, 252, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(-5, -2.5, 4, 1.1, -0.1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function updateBerkowiczHelper(dt) {
+            if (!berkowiczHelper) return;
+            const bh = berkowiczHelper;
+            if (bh.speechTimer > 0) {
+                bh.speechTimer = Math.max(0, bh.speechTimer - dt);
+                if (bh.speechTimer === 0) bh.speech = '';
+            }
+
+            if (bh.phase === 'run_in') {
+                if (!bh.owner || bh.owner.castBrokenDownTimer <= 0 || bh.owner.castMagicPatched) {
+                    bh.phase = 'run_out';
+                    bh.dir = bh.x < WORLD_W * 0.5 ? -1 : 1;
+                    bh.exitDir = bh.dir;
+                    bh.canDropPan = false;
+                    return;
+                }
+                const targetX = Math.max(54, Math.min(WORLD_W - 54, bh.owner.x + bh.owner.facing * 42));
+                const dx = targetX - bh.x;
+                bh.dir = dx >= 0 ? 1 : -1;
+                // Długie, szybkie, zamaszyste kroki (wyraźny impuls wybicia, nie płynne ślizganie!)
+                bh.stridePhase += dt * 8.2;
+                const sinS = Math.sin(bh.stridePhase);
+                const sinSign = sinS >= 0 ? 1 : -1;
+                if (sinSign !== bh.prevSinSign) {
+                    bh.prevSinSign = sinSign;
+                    spawnParticles(bh.x - bh.dir * 8, GROUND_Y - 2, '#cbd5e1', 3, 75, 55);
+                }
+                const strideBurst = 0.22 + 1.56 * Math.pow(Math.abs(sinS), 1.65);
+                const stepMove = 470 * strideBurst * dt;
+                if (Math.abs(dx) <= stepMove + 10) {
+                    bh.x = targetX;
+                    bh.dir = -bh.owner.facing;
+                    bh.phase = 'wrap';
+                    bh.wrapTimer = bh.wrapMax;
+                    bh.speech = 'Raz-dwa, bandaż, taśma... gotowe!';
+                    bh.speechTimer = 0.9;
+                    sound.playCastPatch();
+                } else {
+                    bh.x += bh.dir * stepMove;
+                }
+            } else if (bh.phase === 'wrap') {
+                if (!bh.owner || bh.owner.castBrokenDownTimer <= 0) {
+                    bh.phase = 'run_out';
+                    bh.dir = bh.x < WORLD_W * 0.5 ? -1 : 1;
+                    bh.exitDir = bh.dir;
+                    return;
+                }
+                bh.x = Math.max(54, Math.min(WORLD_W - 54, bh.owner.x + bh.owner.facing * 42));
+                bh.dir = -bh.owner.facing;
+                bh.wrapTimer -= dt;
+                if (Math.random() < dt * 16) {
+                    spawnParticles(bh.owner.x + bh.owner.facing * 22, GROUND_Y - 14, '#f8fafc', 2, 110, 95);
+                }
+                if (bh.wrapTimer <= 0) {
+                    // Kończy nakładanie nieidealnego gipsu -> Korwin wstaje!
+                    const w = bh.owner;
+                    w.castBrokenDownTimer = 0;
+                    w.castMagicPatched = false;
+                    w.patchedCast = false;
+                    w.berkowiczCast = true;
+                    w.castTimer = Math.max(w.castTimer, 5.2);
+                    w.droppedStaff = null;
+                    sound.playHeal();
+                    spawnParticles(w.x + w.facing * 14, GROUND_Y - 20, '#f8fafc', 18, 160, 145);
+                    spawnParticles(w.x + w.facing * 14, GROUND_Y - 20, '#94a3b8', 8, 130, 120);
+                    w.say("Krzywo, panie Konradzie, ale działa!", 1.55);
+                    addFloatingText(w.x, w.y - 98, '🩹 GIPS OD BERKOWICZA! (NIEIDEALNY, ALE DZIAŁA)', '#fde047', 13.5);
+
+                    if (droppedPan) {
+                        // Patelnia już leży na planszy z poprzedniej wizyty -> NIE wypada druga, tylko ją podnosi!
+                        bh.phase = 'pickup_pan';
+                        bh.pickupTimer = 0.22;
+                        bh.canDropPan = false;
+                        bh.dir = droppedPan.x >= bh.x ? 1 : -1;
+                        bh.speech = 'O, jeszcze moja patelnia!';
+                        bh.speechTimer = 1.2;
+                    } else {
+                        // Pierwsza wizyta -> ucieka i w trakcie ucieczki wypada mu patelnia spod marynarki!
+                        bh.phase = 'run_out';
+                        bh.exitDir = bh.x < WORLD_W * 0.5 ? -1 : 1;
+                        bh.dir = bh.exitDir;
+                        bh.stridePhase = 0.2;
+                        bh.canDropPan = true;
+                        bh.panDropTimer = 0.16;
+                        bh.speech = 'Trzyma się! Lecę na komisję!';
+                        bh.speechTimer = 1.25;
+                    }
+                }
+            } else if (bh.phase === 'pickup_pan') {
+                if (!droppedPan) {
+                    bh.phase = 'run_out';
+                    bh.exitDir = bh.x < WORLD_W * 0.5 ? -1 : 1;
+                    bh.dir = bh.exitDir;
+                    return;
+                }
+                const dx = droppedPan.x - bh.x;
+                if (Math.abs(dx) > 22) {
+                    bh.dir = dx >= 0 ? 1 : -1;
+                    bh.stridePhase += dt * 9.0;
+                    const sinS = Math.sin(bh.stridePhase);
+                    const strideBurst = 0.24 + 1.6 * Math.pow(Math.abs(sinS), 1.6);
+                    bh.x += bh.dir * 580 * strideBurst * dt;
+                } else {
+                    // Schyla się, podnosi patelnię z miejsca gdzie wypadła i chowa pod marynarkę!
+                    bh.pickupTimer -= dt;
+                    if (bh.pickupTimer <= 0) {
+                        const px = droppedPan.x;
+                        droppedPan = null;
+                        sound.tone(580, 740, 0.08, 'triangle', 0.07);
+                        spawnParticles(px, GROUND_Y - 12, '#fde047', 10, 120, 110);
+                        addFloatingText(px, GROUND_Y - 64, '🍳 BERKOWICZ ZABRAŁ PATELNIĘ!', '#fde047', 13);
+                        bh.phase = 'run_out';
+                        bh.exitDir = bh.x < WORLD_W * 0.5 ? -1 : 1;
+                        bh.dir = bh.exitDir;
+                        bh.canDropPan = false;
+                        bh.speech = 'Patelnia schowana! Zmykam!';
+                        bh.speechTimer = 1.15;
+                    }
+                }
+            } else if (bh.phase === 'run_out') {
+                bh.stridePhase += dt * 9.8;
+                const sinS = Math.sin(bh.stridePhase);
+                const sinSign = sinS >= 0 ? 1 : -1;
+                if (sinSign !== bh.prevSinSign) {
+                    bh.prevSinSign = sinSign;
+                    spawnParticles(bh.x - bh.dir * 10, GROUND_Y - 2, '#cbd5e1', 4, 95, 60);
+                }
+                const strideBurst = 0.24 + 1.62 * Math.pow(Math.abs(sinS), 1.6);
+                bh.x += bh.dir * 690 * strideBurst * dt;
+
+                // Podczas ucieczki wypada mu patelnia spod marynarki (i zostaje na planszy do końca gry!)
+                if (bh.canDropPan && !droppedPan) {
+                    bh.panDropTimer -= dt;
+                    if (bh.panDropTimer <= 0 && bh.x > 65 && bh.x < WORLD_W - 65) {
+                        bh.canDropPan = false;
+                        droppedPan = {
+                            x: bh.x - bh.dir * 8,
+                            y: GROUND_Y - 38,
+                            vx: -bh.dir * 75,
+                            vy: -130,
+                            rot: -0.4 * bh.dir,
+                            vrot: -bh.dir * 11,
+                            onGround: false
+                        };
+                        sound.tone(640, 310, 0.11, 'triangle', 0.09);
+                        spawnParticles(droppedPan.x, droppedPan.y, '#94a3b8', 8, 120, 100);
+                        addFloatingText(droppedPan.x, GROUND_Y - 78, '🍳 WYPADŁA PATELNIA SPOD MARYNARKI!', '#fde047', 13);
+                        bh.speech = 'Ups, patelnia! Nie ma czasu!';
+                        bh.speechTimer = 1.15;
+                    }
+                }
+
+                if (bh.x < -90 || bh.x > WORLD_W + 90) {
+                    berkowiczHelper = null;
+                }
+            }
+        }
+
+        function drawBerkowiczHelper() {
+            if (!berkowiczHelper) return;
+            const bh = berkowiczHelper;
+            const isRunning = bh.phase === 'run_in' || bh.phase === 'run_out' || (bh.phase === 'pickup_pan' && droppedPan && Math.abs(droppedPan.x - bh.x) > 22);
+            const isOut = bh.phase === 'run_out';
+            const sinS = Math.sin(bh.stridePhase);
+            const absS = Math.abs(sinS);
+            const hopY = isRunning ? -absS * (isOut ? 16 : 13) : 0;
+            const crouchY = (bh.phase === 'wrap' || (bh.phase === 'pickup_pan' && !isRunning)) ? 16 : 0;
+
+            ctx.save();
+            // Cień na ziemi
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
+            ctx.beginPath();
+            ctx.ellipse(bh.x, GROUND_Y + 2, isRunning ? 26 - absS * 6 : 22, 5.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Smugi pędu przy szybkim biegu długimi susami
+            if (isRunning && absS > 0.35) {
+                ctx.strokeStyle = isOut ? 'rgba(250, 204, 21, 0.45)' : 'rgba(148, 163, 184, 0.4)';
+                ctx.lineWidth = 2.2;
+                for (let i = 0; i < 3; i++) {
+                    const ly = GROUND_Y - 24 - i * 16 + hopY;
+                    ctx.beginPath();
+                    ctx.moveTo(bh.x - bh.dir * (20 + i * 7), ly);
+                    ctx.lineTo(bh.x - bh.dir * (48 + i * 11 + absS * 14), ly);
+                    ctx.stroke();
+                }
+            }
+
+            ctx.translate(bh.x, GROUND_Y - 42 + hopY + crouchY);
+            ctx.scale(bh.dir, 1);
+
+            const lean = isRunning ? (0.26 + absS * (isOut ? 0.16 : 0.12)) : 0.38;
+
+            // Długie, zamaszyste nogi (wielkie kroki — nie płynny poślizg!)
+            const legStride = isRunning ? sinS * (isOut ? 30 : 26) : 0;
+            const kneeLiftFront = isRunning ? Math.max(0, sinS) * 9 : 0;
+            const kneeLiftBack = isRunning ? Math.max(0, -sinS) * 9 : 0;
+
+            ctx.lineCap = 'round';
+            ctx.lineWidth = 6.5;
+            // Tylna noga
+            ctx.strokeStyle = '#1e293b';
+            ctx.beginPath();
+            if (bh.phase === 'wrap') {
+                ctx.moveTo(-4, 14);
+                ctx.lineTo(-14, 24);
+                ctx.lineTo(-22, 26);
+            } else {
+                ctx.moveTo(-3, 16);
+                ctx.lineTo(-legStride * 0.52 + 4, 29 - kneeLiftBack * 0.6);
+                ctx.lineTo(-legStride, 42 - kneeLiftBack);
+            }
+            ctx.stroke();
+
+            // Przednia noga (wyciągnięty długi krok!)
+            ctx.strokeStyle = '#0f172a';
+            ctx.beginPath();
+            if (bh.phase === 'wrap') {
+                ctx.moveTo(4, 14);
+                ctx.lineTo(14, 20);
+                ctx.lineTo(10, 26);
+            } else {
+                ctx.moveTo(3, 16);
+                ctx.lineTo(legStride * 0.58 + 5, 29 - kneeLiftFront * 0.6);
+                ctx.lineTo(legStride, 42 - kneeLiftFront);
+            }
+            ctx.stroke();
+
+            // Pochylony tułów w garniturze
+            ctx.save();
+            ctx.rotate(lean);
+
+            // Marynarka (granatowy garnitur poselski w delikatny jasny prążek!)
+            ctx.fillStyle = '#172554';
+            ctx.strokeStyle = '#60a5fa';
+            ctx.lineWidth = 1.5;
+            drawRoundedRect(ctx, -11, -18, 22, 36, 5);
+            ctx.fill();
+            ctx.stroke();
+            // Subtelne pionowe prążki na marynarce
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+            ctx.lineWidth = 0.8;
+            for (let sx = -7; sx <= 7; sx += 4.5) {
+                ctx.beginPath();
+                ctx.moveTo(sx, -15);
+                ctx.lineTo(sx, 16);
+                ctx.stroke();
+            }
+
+            // Biała koszula + powiewający czerwony krawat
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.moveTo(0, -17);
+            ctx.lineTo(7, -17);
+            ctx.lineTo(4, -3);
+            ctx.closePath();
+            ctx.fill();
+
+            const tieFlutter = isRunning ? (-8 - absS * 7) : 0;
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(4, -15);
+            ctx.quadraticCurveTo(6 + tieFlutter * 0.4, -6, 5 + tieFlutter, 4);
+            ctx.stroke();
+
+            // Głowa — charakterystyczny wydłużony, kanciasty kształt czaszki z wysokim czołem i solidną łysiną (wg referencji!)
+            ctx.fillStyle = '#f3d2b3';
+            ctx.beginPath();
+            // Lekko wydłużony pionowo kształt czaszki z wyraźnym wysokim czołem i zarysowaną szczęką
+            ctx.moveTo(-10, -25);
+            ctx.quadraticCurveTo(-12, -39, -2, -43);      // tył głowy ku wysokiemu czubkowi
+            ctx.quadraticCurveTo(8, -44, 11, -35);        // solidne wysokie, odkryte czoło (łysina/zakola)
+            ctx.lineTo(13.5, -28.5);                      // wyraźny prosty nos
+            ctx.lineTo(10.8, -26.5);                      // pod nosem
+            ctx.lineTo(10.2, -21);                        // usta i podbródek
+            ctx.quadraticCurveTo(7, -17, -1, -18.5);      // ostra linia żuchwy
+            ctx.quadraticCurveTo(-9, -20, -10, -25);
+            ctx.closePath();
+            ctx.fill();
+
+            // Błysk na wysokim odsłoniętym czole (wyraźna łysina / zakola!)
+            ctx.fillStyle = 'rgba(255, 251, 235, 0.55)';
+            ctx.beginPath();
+            ctx.ellipse(5.5, -38.5, 3.6, 1.8, -0.35, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Jasnobrązowe / ciemny blond włosy zaczynające się dopiero daleko za wysoką łysiną (z tyłu i krótko nad uchem)
+            ctx.fillStyle = '#786248';
+            ctx.beginPath();
+            ctx.moveTo(-11, -24);
+            ctx.quadraticCurveTo(-13, -36, -6, -42.5);
+            ctx.quadraticCurveTo(0, -45, 3.5, -42);       // cofnięta linia włosów (duże zakola!)
+            ctx.quadraticCurveTo(-1, -39, -2.5, -34);     // głębokie wycięcie zakola przy skroni
+            ctx.lineTo(-5.5, -28);                        // krótki bok nad uchem
+            ctx.lineTo(-9.5, -23);
+            ctx.closePath();
+            ctx.fill();
+            // Jaśniejszy kosmyk zaczesany do tyłu u góry
+            ctx.strokeStyle = '#a68d6f';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-5, -41.5);
+            ctx.quadraticCurveTo(-1, -43.5, 2.5, -41.5);
+            ctx.stroke();
+
+            // Ucho
+            ctx.fillStyle = '#eabfa0';
+            ctx.beginPath();
+            ctx.ellipse(-4.5, -28, 2.2, 3.3, 0.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Oko (lekko głębiej osadzone pod brwią)
+            ctx.strokeStyle = '#6b553d';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(4.5, -33);
+            ctx.lineTo(9.5, -32.2);
+            ctx.stroke();
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.arc(7.3, -30.5, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Delikatny wąs (cienki, jasnobrązowy)
+            ctx.strokeStyle = 'rgba(107, 85, 61, 0.72)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(6.2, -25.6);
+            ctx.quadraticCurveTo(8.8, -26.2, 11.2, -25.3);
+            ctx.stroke();
+
+            // Jeszcze delikatniejszy zarost na żuchwie i brodzie (subtelny cień + drobne kropki)
+            ctx.fillStyle = 'rgba(107, 85, 61, 0.22)';
+            ctx.beginPath();
+            ctx.moveTo(1, -21);
+            ctx.quadraticCurveTo(6.5, -18.2, 10.2, -21.2);
+            ctx.lineTo(9.5, -19.2);
+            ctx.quadraticCurveTo(4.5, -17.2, -0.5, -19.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = 'rgba(87, 68, 48, 0.35)';
+            ctx.fillRect(4.5, -20.2, 1, 1);
+            ctx.fillRect(7.2, -19.8, 1, 1);
+            ctx.fillRect(8.8, -20.8, 1, 1);
+
+            // Ręce + rolka bandaża gipsowego (w fazie wrap szybko owija!)
+            const armSwing = isRunning ? -sinS * 16 : Math.sin(worldTime * 36) * 10;
+            ctx.strokeStyle = '#1e3a5f';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(3, -12);
+            if (bh.phase === 'wrap') {
+                ctx.lineTo(17 + Math.cos(worldTime * 36) * 6, 4 + Math.sin(worldTime * 36) * 6);
+            } else {
+                ctx.lineTo(12 + armSwing * 0.5, 2 - Math.abs(armSwing) * 0.25);
+            }
+            ctx.stroke();
+
+            // Rolka białego bandaża gipsowego w dłoni (w run_in i wrap)
+            if (bh.phase !== 'run_out') {
+                const rx = bh.phase === 'wrap' ? (19 + Math.cos(worldTime * 36) * 6) : (14 + armSwing * 0.5);
+                const ry = bh.phase === 'wrap' ? (4 + Math.sin(worldTime * 36) * 6) : (2 - Math.abs(armSwing) * 0.25);
+                ctx.fillStyle = '#f8fafc';
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                ctx.arc(rx, ry, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                // Ciągnący się pasek bandaża
+                ctx.strokeStyle = '#f1f5f9';
+                ctx.lineWidth = 2.6;
+                ctx.beginPath();
+                ctx.moveTo(rx, ry + 3);
+                ctx.quadraticCurveTo(rx - 7, ry + 10, rx - 14, ry + 7 + Math.sin(worldTime * 22) * 3);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+            ctx.restore();
+
+            // Podpis nad posłem + dymek (bezkolizyjne!)
+            drawNonOverlappingText(bh.x, GROUND_Y - 94 + hopY + crouchY, 'POSEŁ BERKOWICZ', '800 9.5px Inter, sans-serif', '#93c5fd');
+
+            if (bh.speech) {
+                drawSpeechBubble(bh.x, GROUND_Y - 114 + hopY + crouchY, bh.speech, '#60a5fa');
+            }
+        }
+
         function updateWorld(dt) {
             if (window.DevMode && window.DevMode.active) {
                 dt = window.DevMode.transformDt(dt);
@@ -3508,6 +4363,8 @@
             if (photoEvent) {
                 updatePhotoEvent(dt, inp1, inp2);
             }
+            updateBerkowiczHelper(dt);
+            updateDroppedPan(dt);
 
             p1.update(dt, inp1, p2);
             p2.update(dt, inp2, p1);
@@ -3865,15 +4722,100 @@
             context.closePath();
         }
 
-        function drawSpeechBubble(x, y, text, borderColor = '#38bdf8') {
+        // =========================================================================
+        // SYSTEM BEZKOLIZYJNEGO UKŁADANIA NAPISÓW (ZERO NAKŁADANIA SIĘ NA SIEBIE!)
+        // =========================================================================
+        let frameLabelBoxes = [];
+
+        function placeLabelBox(cx, bottomY, w, h) {
+            const pad = 4;
+            let bx = Math.max(10, Math.min(WORLD_W - w - 10, cx - w / 2));
+            let by = Math.max(10, Math.min(GROUND_Y - h - 6, bottomY - h));
+
+            const overlaps = (x, y) => frameLabelBoxes.some((b) =>
+                x < b.x + b.w + pad &&
+                x + w + pad > b.x &&
+                y < b.y + b.h + pad &&
+                y + h + pad > b.y
+            );
+
+            // Najpierw próbuj przesuwać w górę
+            let tries = 0;
+            while (overlaps(bx, by) && by > 10 && tries < 18) {
+                by = Math.max(10, by - (h + pad + 2));
+                tries++;
+            }
+            // Jeśli dotknęło sufitu i nadal koliduje -> próbuj w dół
+            if (overlaps(bx, by)) {
+                by = Math.max(10, bottomY - h);
+                tries = 0;
+                while (overlaps(bx, by) && by + h < GROUND_Y - 12 && tries < 18) {
+                    by += h + pad + 2;
+                    tries++;
+                }
+            }
+            frameLabelBoxes.push({ x: bx, y: by, w, h });
+            return { x: bx, y: by };
+        }
+
+        function drawNonOverlappingText(cx, bottomY, text, font, fillStyle, strokeStyle = 'rgba(2, 6, 23, 0.88)') {
             ctx.save();
-            ctx.font = '800 12px Inter, sans-serif';
+            ctx.font = font;
+            const tw = ctx.measureText(text).width;
+            const sizeMatch = font.match(/(\d+(?:\.\d+)?)px/);
+            const fSize = sizeMatch ? parseFloat(sizeMatch[1]) : 12;
+            const bh = fSize + 5;
+            const pos = placeLabelBox(cx, bottomY, tw + 8, bh);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (strokeStyle) {
+                ctx.strokeStyle = strokeStyle;
+                ctx.lineWidth = 3;
+                ctx.strokeText(text, pos.x + (tw + 8) / 2, pos.y + bh / 2);
+            }
+            ctx.fillStyle = fillStyle;
+            ctx.fillText(text, pos.x + (tw + 8) / 2, pos.y + bh / 2);
+            ctx.restore();
+        }
+
+        function drawCastBanners() {
+            const list = [
+                { w: p1, anchorX: 195 },
+                { w: p2, anchorX: WORLD_W - 195 }
+            ];
+            list.forEach(({ w, anchorX }) => {
+                if (!w || !w.castBannerText || w.castBannerTimer <= 0) return;
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, w.castBannerTimer * 2.2);
+                ctx.font = '900 13px Inter, sans-serif';
+                const tw = ctx.measureText(w.castBannerText).width;
+                const bw = tw + 22;
+                const bh = 26;
+                const pos = placeLabelBox(anchorX, 46, bw, bh);
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+                ctx.strokeStyle = w.castBannerColor;
+                ctx.lineWidth = 2.2;
+                drawRoundedRect(ctx, pos.x, pos.y, bw, bh, 8);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#f8fafc';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(w.castBannerText, pos.x + bw / 2, pos.y + bh / 2 + 0.5);
+                ctx.restore();
+            });
+        }
+
+        function drawSpeechBubble(x, y, text, borderColor = '#38bdf8', italic = false) {
+            ctx.save();
+            ctx.font = italic ? 'italic 800 12px Inter, sans-serif' : '800 12px Inter, sans-serif';
             const padX = 10;
             const tw = ctx.measureText(text).width;
             const bw = tw + padX * 2;
             const bh = 24;
-            const bx = Math.max(12, Math.min(WORLD_W - bw - 12, x - bw / 2));
-            const by = Math.max(12, y - bh);
+            const pos = placeLabelBox(x, y, bw, bh);
+            const bx = pos.x;
+            const by = pos.y;
 
             ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
             ctx.strokeStyle = borderColor;
@@ -4299,14 +5241,11 @@
                 ctx.fillStyle = '#38bdf8';
                 drawRoundedRect(ctx, w.x - 40, GROUND_Y - 60, 80 * pctUp, 6, 3);
                 ctx.fill();
-                ctx.font = '900 11px Inter, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillStyle = '#fde047';
-                ctx.fillText(`✨ KLIKAJ ${spellKey} — SKLEJ GIPS!`, w.x, GROUND_Y - 68);
+                drawNonOverlappingText(w.x, GROUND_Y - 68, `✨ KLIKAJ ${spellKey} — SKLEJ GIPS!`, '900 11px Inter, sans-serif', '#fde047');
                 ctx.restore();
 
                 if (w.speech) {
-                    drawSpeechBubble(w.x, GROUND_Y - 88, w.speech, isAltKorwin ? '#fb7185' : '#38bdf8');
+                    drawSpeechBubble(w.x, GROUND_Y - 88, w.speech, isAltKorwin ? '#fb7185' : '#38bdf8', w.speechItalic);
                 }
                 ctx.restore();
                 return;
@@ -4371,7 +5310,54 @@
                     ctx.lineTo(fx + 8, 46);
                     ctx.stroke();
 
-                    if (w.patchedCast) {
+                    if (w.berkowiczCast) {
+                        // NIEIDEALNY GIPS OD POSŁA BERKOWICZA (działa, ale widać że robiony w pośpiechu bez magii!):
+                        // 1) Bułowate, nierówne nawinięcie bandaża (grube wybrzuszenia na łydce i kostce)
+                        const cx = (hipX + fx) * 0.5;
+                        ctx.fillStyle = '#f1f5f9';
+                        ctx.strokeStyle = '#cbd5e1';
+                        ctx.lineWidth = 1.4;
+                        ctx.beginPath();
+                        ctx.ellipse(cx + 1, 35, 8.5, 5.2, -0.35, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.beginPath();
+                        ctx.ellipse(fx - 1, 43, 9.2, 5.5, 0.28, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // 2) Wystający z przodu goły palec stopy (niedowinięty czubek!)
+                        ctx.fillStyle = '#fde68a';
+                        ctx.strokeStyle = '#d97706';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.ellipse(fx + 12.5, 46.5, 3.4, 2.3, 0.1, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // 3) Krzywo naklejona szara taśma (duct tape) + niebieska izolacyjna na krzyż
+                        ctx.strokeStyle = '#94a3b8';
+                        ctx.lineWidth = 3.8;
+                        ctx.beginPath();
+                        ctx.moveTo(cx - 6, 33);
+                        ctx.lineTo(cx + 8, 39);
+                        ctx.stroke();
+                        ctx.strokeStyle = '#3b82f6';
+                        ctx.lineWidth = 2.6;
+                        ctx.beginPath();
+                        ctx.moveTo(cx - 5, 41);
+                        ctx.lineTo(cx + 8, 36);
+                        ctx.stroke();
+
+                        // 4) Odstający, powiewający na wietrze luźny koniec białego bandaża za kostką!
+                        const flutter = Math.sin(worldTime * 14 + w.x * 0.04) * 3.5;
+                        ctx.strokeStyle = '#f8fafc';
+                        ctx.lineWidth = 3;
+                        ctx.beginPath();
+                        ctx.moveTo(fx - 5, 41);
+                        ctx.quadraticCurveTo(fx - 14, 42 + flutter * 0.5, fx - 21, 38 + flutter);
+                        ctx.stroke();
+                    } else if (w.patchedCast) {
                         // POŁATANY, POŁAMANY GIPS: pęknięcia, szara taśma, plaster i krzywy krzyżyk
                         const cx = (hipX + fx) * 0.5;
                         ctx.strokeStyle = '#475569';
@@ -4587,12 +5573,18 @@
                 ctx.moveTo(-13, -22);
                 ctx.lineTo(-8, -23);
                 ctx.stroke();
-            } else if (w.fajajajAnim > 0) {
-                // OBIE DŁONIE W GÓRZE PRZED SOBĄ NA TEJ SAMEJ WYSOKOŚCI OBOK SIEBIE, MACHAJĄCE JEDNOCZEŚNIE!
-                const waveY = Math.sin(worldTime * 42) * 11;
+            } else if (w.fajajajAnim > 0 || w.fajajajQueued > 0 || w.fajajajSwingTimer > 0) {
+                // FAJAJAJJ!!: Pojedyncze wyraźne machnięcie dłońmi góra-dół przy każdym skoku stopnia (1 -> 2 -> 3),
+                // a w krokach pośrednich dłonie wystawione nieruchomo po ruchu z animującą się magią wokół dłoni!
+                let waveY = 0;
+                if (w.fajajajSwingTimer > 0) {
+                    const p = 1 - Math.max(0, Math.min(1, w.fajajajSwingTimer / (w.fajajajSwingMax || 0.22)));
+                    waveY = -Math.sin(p * Math.PI * 2) * 18;
+                }
+                const tierNow = Math.max(1, w.fajajajHoldTier || w.fajajajQueued || 1);
                 const sleeveCol = isAltKorwin ? '#b91c1c' : '#0284c7';
 
-                // Tylna (dalsza) ręka lekko z boku na tej samej wysokości
+                // Tylna (dalsza) ręka wystawiona na tej samej wysokości
                 ctx.strokeStyle = '#0369a1';
                 ctx.lineWidth = 5.5;
                 ctx.lineCap = 'round';
@@ -4619,19 +5611,37 @@
                 ctx.arc(26, -24 + waveY, 5.6, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Pomarańczowo-złota poświata i kreski ruchu wokół obu machających dłoni
-                ctx.strokeStyle = '#fb923c';
-                ctx.lineWidth = 2;
+                // Animująca się magia wokół wystawionych dłoni (rośnie wraz ze stopniem 1 -> 2 -> 3!)
+                const magicR = 11 + tierNow * 4 + Math.sin(worldTime * 22) * 2.5;
+                ctx.strokeStyle = tierNow >= 3 ? '#facc15' : '#fb923c';
+                ctx.lineWidth = 2 + tierNow * 0.5;
                 ctx.beginPath();
-                ctx.arc(31, -24 + waveY, 14, -Math.PI * 0.4, Math.PI * 0.4);
+                ctx.arc(31, -24 + waveY, magicR, worldTime * 7, worldTime * 7 + Math.PI * 1.45);
                 ctx.stroke();
-                ctx.strokeStyle = '#fde047';
-                ctx.beginPath();
-                ctx.moveTo(22, -36 + waveY);
-                ctx.lineTo(40, -36 + waveY);
-                ctx.moveTo(22, -12 + waveY);
-                ctx.lineTo(40, -12 + waveY);
-                ctx.stroke();
+
+                // Krążące iskierki magii wokół dłoni w trakcie ładowania i po ruchu
+                const sparkCount = 2 + tierNow * 2;
+                for (let sp = 0; sp < sparkCount; sp++) {
+                    const ang = worldTime * (8 + tierNow * 2) + (sp * Math.PI * 2) / sparkCount;
+                    const sx = 31 + Math.cos(ang) * (magicR + 2);
+                    const sy = -24 + waveY + Math.sin(ang) * (magicR * 0.72);
+                    ctx.fillStyle = sp % 2 === 0 ? '#fde047' : '#fb923c';
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, 1.8 + tierNow * 0.45, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Kreski ruchu widoczne TYLKO podczas samego machnięcia góra-dół
+                if (w.fajajajSwingTimer > 0) {
+                    ctx.strokeStyle = '#fde047';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(22, -37 + waveY);
+                    ctx.lineTo(40, -37 + waveY);
+                    ctx.moveTo(22, -11 + waveY);
+                    ctx.lineTo(40, -11 + waveY);
+                    ctx.stroke();
+                }
             } else if (photoEvent && photoEvent.phase === 'pose' && photoEvent.korwin === w) {
                 // Obejmowanie Nieuczesanej ramieniem do zdjęcia!
                 ctx.strokeStyle = '#0284c7';
@@ -4897,13 +5907,10 @@
                 ctx.arc(w.x, w.y - 46, 57, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
                 ctx.stroke();
 
-                // Krążąca etykieta logicznego argumentu
+                // Krążąca etykieta logicznego argumentu (bezkolizyjna!)
                 const orbitX = w.x + Math.cos(worldTime * 3.2) * 34;
                 const orbitY = w.y - 106 + Math.sin(worldTime * 4.5) * 6;
-                ctx.font = '900 11px Inter, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillStyle = '#fde047';
-                ctx.fillText(`⚖️ ${w.shieldArgText}`, orbitX, orbitY);
+                drawNonOverlappingText(orbitX, orbitY, `⚖️ ${w.shieldArgText}`, '900 11px Inter, sans-serif', '#fde047');
                 ctx.restore();
             }
 
@@ -4919,23 +5926,13 @@
                 ctx.restore();
 
                 if (photoEvent.phase === 'request' && w.castTimer <= 0) {
-                    ctx.save();
-                    ctx.font = '900 12px Inter, sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillStyle = '#fde047';
-                    ctx.fillText(`🪜 ${w.getKeyLabel('jump')} = KONTRA NA DRABINĘ!`, w.x, w.y - 138);
-                    ctx.restore();
+                    drawNonOverlappingText(w.x, w.y - 138, `🪜 ${w.getKeyLabel('jump')} = KONTRA NA DRABINĘ!`, '900 12px Inter, sans-serif', '#fde047');
                 }
             }
 
             // Podpowiedź wybicia laską w trakcie upadania do tyłu po poziomym przeskoku
             if (w.backfallTimer > 0 && !w.droppedStaff && !w.fajajajStaff) {
-                ctx.save();
-                ctx.font = '900 12px Inter, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillStyle = '#fde047';
-                ctx.fillText(`⬇ ${w.getKeyLabel('down')} = ODBIJ LASKĄ!`, w.x, w.y - 110);
-                ctx.restore();
+                drawNonOverlappingText(w.x, w.y - 110, `⬇ ${w.getKeyLabel('down')} = ODBIJ LASKĄ!`, '900 12px Inter, sans-serif', '#fde047');
             }
 
             // Gwiazdki / Małe złote koronki oszołomienia lub pytajniki dezorientacji
@@ -4973,17 +5970,12 @@
                 }
                 ctx.restore();
             } else if (w.confusedTimer > 0) {
-                ctx.save();
-                ctx.font = '900 17px Inter, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillStyle = '#7dd3fc';
-                ctx.fillText('❓ yyy... ❓', w.x, w.y - 104 + Math.sin(worldTime * 10) * 4);
-                ctx.restore();
+                drawNonOverlappingText(w.x, w.y - 104 + Math.sin(worldTime * 10) * 4, '❓ yyy... ❓', '900 16px Inter, sans-serif', '#7dd3fc');
             }
 
             // Dymek dialogowy
             if (w.speech) {
-                drawSpeechBubble(w.x, w.y - 106, w.speech, isAltKorwin ? '#fb7185' : '#38bdf8');
+                drawSpeechBubble(w.x, w.y - 106, w.speech, isAltKorwin ? '#fb7185' : '#38bdf8', w.speechItalic);
             }
             ctx.restore();
         }
@@ -5193,24 +6185,14 @@
 
             // Zdezorientowane pytajniki po „PROSZĘ PANA!” lub brak słuchawek (Discorda)
             if (w.confusedTimer > 0) {
-                ctx.save();
-                ctx.font = '900 16px Inter, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillStyle = '#7dd3fc';
-                ctx.fillText('❓ yyy... ❓', w.x, w.y - 96 + Math.sin(worldTime * 11) * 4);
-                ctx.restore();
+                drawNonOverlappingText(w.x, w.y - 96 + Math.sin(worldTime * 11) * 4, '❓ yyy... ❓', '900 15px Inter, sans-serif', '#7dd3fc');
             } else if (w.headphonesMissing) {
-                ctx.save();
-                ctx.font = '900 13px Inter, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillStyle = '#fca5a5';
-                ctx.fillText('🔇 bez Discorda!', w.x, w.y - 92 + Math.sin(worldTime * 8) * 3);
-                ctx.restore();
+                drawNonOverlappingText(w.x, w.y - 92 + Math.sin(worldTime * 8) * 3, '🔇 bez Discorda!', '900 13px Inter, sans-serif', '#fca5a5');
             }
 
             // Dymek dialogowy
             if (w.speech) {
-                drawSpeechBubble(w.x, w.y - 104 + crouchDrop, w.speech, '#f472b6');
+                drawSpeechBubble(w.x, w.y - 104 + crouchDrop, w.speech, '#f472b6', w.speechItalic);
             }
             ctx.restore();
         }
@@ -5254,15 +6236,6 @@
                 ctx.beginPath();
                 ctx.arc(pr.x, pr.y, pr.radius * 1.25, 0, Math.PI * 2);
                 ctx.fill();
-
-                // Etykieta zaklęcia nad kulą
-                ctx.font = pr.stage >= 2 ? '900 14px Inter, sans-serif' : '800 11px Inter, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillStyle = '#ffffff';
-                ctx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
-                ctx.lineWidth = 3;
-                ctx.strokeText(pr.label, pr.x, pr.y - pr.radius - 6);
-                ctx.fillText(pr.label, pr.x, pr.y - pr.radius - 6);
                 ctx.restore();
             });
         }
@@ -5321,17 +6294,21 @@
                 ctx.restore();
             });
 
-            // Unoszące się napisy
+            // Unoszące się napisy (bezkolizyjne — nigdy się na siebie nie nakładają!)
             floatingTexts.forEach((ft) => {
                 ctx.save();
                 ctx.globalAlpha = Math.min(1, (ft.life / ft.maxLife) * 1.4);
                 ctx.font = `900 ${ft.size}px Inter, sans-serif`;
+                const tw = ctx.measureText(ft.text).width;
+                const bh = ft.size + 6;
+                const pos = placeLabelBox(ft.x, ft.y, tw + 8, bh);
                 ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
                 ctx.strokeStyle = 'rgba(2, 6, 23, 0.9)';
                 ctx.lineWidth = 3.5;
-                ctx.strokeText(ft.text, ft.x, ft.y);
+                ctx.strokeText(ft.text, pos.x + (tw + 8) / 2, pos.y + bh / 2);
                 ctx.fillStyle = ft.color;
-                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.fillText(ft.text, pos.x + (tw + 8) / 2, pos.y + bh / 2);
                 ctx.restore();
             });
 
@@ -5377,6 +6354,7 @@
         }
 
         function render() {
+            frameLabelBoxes = [];
             ctx.save();
             const scaleX = canvas.width / WORLD_W;
             const scaleY = canvas.height / WORLD_H;
@@ -5391,9 +6369,11 @@
             drawArena();
             drawLadders();
             drawDroppedHeadphones();
+            drawDroppedPan();
 
             if (p1) (p1.isKorwin ? drawKorwin(p1) : drawNieu(p1));
             if (p2) (p2.isKorwin ? drawKorwin(p2) : drawNieu(p2));
+            drawBerkowiczHelper();
 
             // Dymek słów z Discorda wydobywający się wprost ze zdjętych słuchawek (na lasce lub na ziemi!)
             if (discordLeak.timer > 0 && discordLeak.text) {
@@ -5416,6 +6396,7 @@
 
             drawProjectiles();
             drawEffects();
+            drawCastBanners();
             if (window.DevMode && window.DevMode.active) window.DevMode.renderOverlay(ctx);
             ctx.restore();
         }
@@ -5620,6 +6601,8 @@
             discordLeak = { text: '', timer: 0, cd: 0.65 };
             photoEvent = null;
             polaroidBanner = null;
+            berkowiczHelper = null;
+            droppedPan = null;
             matchElapsed = 0;
             screenShake = 0;
             cameraFlash = 0;

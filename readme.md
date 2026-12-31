@@ -1,4 +1,4 @@
-# ⚔️ Pojedynek Czarodziejów 2D: Korwin vs Nieuczesana ⚔️
+# ⚔️ Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów ⚔️
 
 Z okazji powrotu Berkowicza do Korwina, wywajbowałem w **Neon Rozszerzony** w około godzinę gierkę: pojedynek z rzucania zaklęć przez Korwina i taką streamerkę Nieuczesaną, co też słynie z rzucania speli.
 

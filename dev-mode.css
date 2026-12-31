@@ -206,6 +206,40 @@ body.dev-bottom-collapsed #devBottom .dev-dock-body {
     flex-shrink: 0;
 }
 
+/* Stała zarezerwowana linia pętli — zero layout shift przy włączaniu/wyłączaniu ♾️ */
+.dev-loop-slot {
+    height: 26px;
+    min-height: 26px;
+    max-height: 26px;
+    box-sizing: border-box;
+    padding: 2px 6px;
+    border-radius: 6px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    background: rgba(15, 23, 42, 0.55);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.dev-loop-slot.active {
+    background: rgba(234, 179, 8, 0.14);
+    border-color: rgba(250, 204, 21, 0.45);
+}
+
+.dev-loop-slot-label {
+    font-size: 10.5px;
+    color: #64748b;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+}
+
+.dev-loop-slot.active .dev-loop-slot-label {
+    color: #fde047;
+    font-weight: 700;
+}
+
 /* Jedyny obszar scrollowany w każdym z 3 paneli */
 .dev-dock-body {
     flex: 1 1 0;
@@ -448,10 +482,14 @@ body.dev-bottom-collapsed #devBottom .dev-dock-body {
     background: rgba(234, 179, 8, 0.12);
 }
 
+.dev-state-item input[type="checkbox"],
+.dev-state-item .dev-btn {
+    flex-shrink: 0;
+}
+
 .dev-state-item input[type="checkbox"] {
     accent-color: #facc15;
     cursor: pointer;
-    flex-shrink: 0;
 }
 
 .dev-state-trigger {

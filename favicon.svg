@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="65%" stop-color="#090d22"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="50%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#ca8a04"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="pink" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f9a8d4"/>
+      <stop offset="50%" stop-color="#f472b6"/>
+      <stop offset="100%" stop-color="#a855f7"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Tło medalionu -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)" stroke="url(#gold)" stroke-width="4.5"/>
+  <circle cx="64" cy="64" r="50" fill="none" stroke="rgba(125,211,252,0.22)" stroke-width="1.5" stroke-dasharray="6 5"/>
+
+  <!-- Magiczna laska Korwina (przekątna z lewego dołu w prawą górę) -->
+  <line x1="26" y1="102" x2="90" y2="38" stroke="#92400e" stroke-width="8" stroke-linecap="round"/>
+  <line x1="28" y1="100" x2="88" y2="40" stroke="#b45309" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="94" cy="34" r="13" fill="url(#cyan)" stroke="#e0f2fe" stroke-width="2.5"/>
+  <circle cx="90" cy="30" r="4" fill="#ffffff" opacity="0.9"/>
+
+  <!-- Błyskawica / fala zaklęć Nieuczesanej (przekątna z lewej góry w prawy dół) -->
+  <path d="M26 32 L54 56 L44 64 L82 96" fill="none" stroke="url(#pink)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M26 32 L54 56 L44 64 L82 96" fill="none" stroke="#fdf2f8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Cylinder Korwina (lewa-góra) -->
+  <g transform="translate(46, 44) rotate(-14)">
+    <rect x="-18" y="-26" width="36" height="28" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+    <rect x="-17" y="-8" width="34" height="6" fill="url(#gold)"/>
+    <ellipse cx="0" cy="2" rx="26" ry="5.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/>
+  </g>
+
+  <!-- Słuchawki Nieuczesanej (prawa-dół) -->
+  <g transform="translate(86, 86) rotate(12)">
+    <path d="M-16 0 A16 16 0 0 1 16 0" fill="none" stroke="url(#pink)" stroke-width="5" stroke-linecap="round"/>
+    <rect x="-20" y="-2" width="8" height="14" rx="4" fill="#ec4899" stroke="#fdf2f8" stroke-width="1.6"/>
+    <rect x="12" y="-2" width="8" height="14" rx="4" fill="#ec4899" stroke="#fdf2f8" stroke-width="1.6"/>
+  </g>
+
+  <!-- Złote gwiazdki / iskry magii -->
+  <path d="M104 60 L107 66 L113 69 L107 72 L104 78 L101 72 L95 69 L101 66 Z" fill="#fde047"/>
+  <path d="M24 66 L26 70 L30 72 L26 74 L24 78 L22 74 L18 72 L22 70 Z" fill="#7dd3fc"/>
+</svg>

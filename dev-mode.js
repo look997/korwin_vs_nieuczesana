@@ -69,6 +69,8 @@
         w.ladderFreeHop = false;
         w.castTimer = 0;
         w.patchedCast = false;
+        w.berkowiczCast = false;
+        w.castMagicPatched = false;
         w.isWalkingInCast = false;
         w.caneVaultAnim = 0;
         w.airCaneWindup = 0;
@@ -408,11 +410,54 @@
                 w.castBrokenDownTimer = 0;
                 w.droppedStaff = null;
                 w.patchedCast = true;
+                w.berkowiczCast = false;
                 w.castTimer = 5.2;
                 w.y = GROUND_Y;
                 w.onGround = true;
                 w.say('Posklejany! Na połatany gips!', 1.35);
                 addFloatingText(w.x, w.y - 98, '🩹 POŁATANY GIPS!', '#fde047', 14);
+            }
+        },
+        {
+            id: 'k_berkowicz_run',
+            group: 'korwin_ladder',
+            char: 'korwin',
+            label: '🏃 Poseł Berkowicz nakłada gips',
+            desc: 'Korwin nie łata gipsu magią → poseł Konrad Berkowicz wbiega bardzo szybko długimi susami, nakłada nieidealny gips i zmyka jeszcze szybciej!',
+            apply(w) {
+                if (!w.isKorwin) return;
+                w.onLadder = null;
+                w.y = GROUND_Y;
+                w.vy = 0;
+                w.onGround = true;
+                w.castTimer = 5.2;
+                w.patchedCast = false;
+                w.berkowiczCast = false;
+                w.castMagicPatched = false;
+                w._aiWaitForBerkowicz = true;
+                w.castBrokenDownTimer = 1.85;
+                w.droppedStaff = { x: w.x + w.facing * 52, y: GROUND_Y - 6, vx: 0, vy: 0, angle: 0.2, spin: 0, onGround: true, caught: false };
+                if (typeof spawnBerkowiczHelper === 'function') spawnBerkowiczHelper(w);
+                w.say('Panie Konradzie, ratunku!', 1.4);
+            }
+        },
+        {
+            id: 'k_cast_berkowicz',
+            group: 'korwin_ladder',
+            char: 'korwin',
+            label: '🩹 Gips od Berkowicza (nieidealny)',
+            desc: 'Nieidealny (ale działający!) gips od posła Berkowicza: bułowaty, z taśmą, wystającym palcem i powiewającym końcem bandaża',
+            apply(w) {
+                if (!w.isKorwin) return;
+                w.castBrokenDownTimer = 0;
+                w.droppedStaff = null;
+                w.patchedCast = false;
+                w.berkowiczCast = true;
+                w.castTimer = 6.5;
+                w.y = GROUND_Y;
+                w.onGround = true;
+                w.say('Krzywo, panie Konradzie, ale działa!', 1.55);
+                addFloatingText(w.x, w.y - 98, '🩹 GIPS OD BERKOWICZA! (NIEIDEALNY, ALE DZIAŁA)', '#fde047', 13.5);
             }
         },
 
@@ -991,8 +1036,8 @@
             id: 's_photo_korwin_counter',
             group: 'shared',
             char: 'korwin',
-            label: '🎩 Foto → Kontra Korwina (udaremnia brednię)',
-            desc: 'W fazie POSE Korwin klika L/Num1 — odbiera Nieuczesanej 45 HP, udaremnia brednię i wraca na drabinę',
+            label: '🎩 Foto → „Zawsze się trochę...”',
+            desc: 'W fazie POSE Korwin klika L/Num1 i mówi „Zawsze się trochę...” — odbiera Nieuczesanej 45 HP, udaremnia jej brednię i wraca na drabinę',
             apply() {
                 const { korwin, nieu } = ensureKorwinAndNieu();
                 const mid = WORLD_W * 0.5;
@@ -1001,12 +1046,12 @@
                 korwin.y = GROUND_Y;
                 nieu.y = GROUND_Y;
                 photoEvent = null;
-                korwin.say('Proszę bardzo — wolny rynek i lekki przymus nie istnieją!', 1.8);
+                korwin.say('Zawsze się trochę...', 1.8);
                 nieu.say('CO?! PRZERWAŁ MI BREDNIĘ!! 😤', 1.5);
                 nieu.takeDamage(45, (nieu.x < korwin.x ? -1 : 1) * 230, true);
                 nieu.stunTimer = 1.1;
                 sound.playCounterYell();
-                addFloatingText(nieu.x, nieu.y - 108, '🎩 KONTRA KORWINA! BREDNIA UDAREMNIONA!', '#fde047', 14);
+                addFloatingText(nieu.x, nieu.y - 108, '🎩 „ZAWSZE SIĘ TROCHĘ...” — BREDNIA UDAREMNIONA!', '#fde047', 14);
             }
         },
         {
@@ -1133,6 +1178,8 @@
             desc: 'Zeruje wszystkie statusy, timery, drabinę i laski dla wybranego celu',
             apply(w) {
                 resetWizardStates(w);
+                if (typeof berkowiczHelper !== 'undefined') berkowiczHelper = null;
+                if (typeof droppedPan !== 'undefined') droppedPan = null;
             }
         }
     ];
@@ -1157,6 +1204,8 @@
         k_dropped_staff_ground: 'Laska spadła na ziemię bez chwycenia',
         k_cast_broken: 'Lądowanie w gipsie bez chwycenia upuszczonej laski',
         k_cast_patched: 'Wstanie po rozbiciu gipsu (przyspieszaj klikaniem L / ;)',
+        k_berkowicz_run: 'Po rozbiciu gipsu NIE klikaj magii (L / ;) → poseł Konrad Berkowicz wbiega długimi susami i sam nakłada gips',
+        k_cast_berkowicz: 'Po tym jak poseł Konrad Berkowicz owinie nogę Korwina bez magii (nieidealny, ale działa!)',
         k_no_hat: 'Krótki klik+puszczenie Num1 (L) Nieuczesanej z bliska (≤105px)',
         k_ajsem_ready: '3 celne trafienia Korwina w rywala (FAJAJAJJ lub małe AJSEM)',
         k_charge_ajsem: 'Krótki klik ; (Num2) — dostępne zawsze',
@@ -1194,7 +1243,7 @@
         s_photo_request: 'Przytrzymaj Num1 (L) ≥0.30s z bliska (≤130px; z drabiny Korwin schodzi)',
         s_photo_counter: 'Przytrzymaj Num1 (L) ≥0.30s podczas okna Proszę Pana (≤280px)',
         s_photo_pose: 'Po 0.78s fazy request (bez kontry skokiem Korwina)',
-        s_photo_korwin_counter: 'Klik L (Num1) Korwina w fazie POSE — odbiera 45 HP i udaremnia brednię Nieuczesanej',
+        s_photo_korwin_counter: 'Klik L (Num1) Korwina w fazie POSE — mówi „Zawsze się trochę...”, odbiera 45 HP i udaremnia brednię Nieuczesanej',
         s_photo_brednia: 'Klik Num1 (L) Nieuczesanej w fazie POSE (zanim Korwin skontruje)',
         s_photo_nice: 'Brak kliku ataku obu stron przez 1.05s fazy POSE (+85 HP, powrót na drabinę)',
         s_photo_refuse: 'Próba drugiego foto gdy fotoCd > 0 („Time is money!”)',
@@ -1220,6 +1269,8 @@
         k_dropped_staff_ground: ['s_clean', 'k_cast_fresh', 'k_cast_vault', 'k_air_fajajaj_fire'],
         k_cast_broken: ['s_clean', 'k_cast_fresh', 'k_cast_vault', 'k_air_fajajaj_fire'],
         k_cast_patched: ['s_clean', 'k_cast_fresh', 'k_cast_broken'],
+        k_berkowicz_run: ['s_clean', 'k_cast_fresh', 'k_cast_broken'],
+        k_cast_berkowicz: ['s_clean', 'k_cast_fresh', 'k_cast_broken', 'k_berkowicz_run'],
         k_no_hat: ['s_clean', 's_close_range', 'n_steal_hat'],
         k_charge_tibiti: ['s_clean', 'k_ajsem_ready'],
         k_charge_ooooo: ['s_clean', 'k_ajsem_ready'],
@@ -1252,11 +1303,74 @@
     function getChainStepsForState(st, targetMode) {
         const prefix = STATE_CHAIN_PREFIX[st.id] || (st.id === 's_clean' ? [] : ['s_clean']);
         const ids = [...prefix.filter((id) => id !== st.id), st.id];
-        return ids.map((id, idx) => ({
-            stateId: id,
-            delayMs: idx === 0 ? 0 : (id === 's_close_range' || id === 's_mid_range' ? 200 : 750),
-            target: id === 's_clean' || id.endsWith('_range') ? 'both' : targetMode
-        }));
+        return ids.map((id, idx) => {
+            const prevId = idx > 0 ? ids[idx - 1] : null;
+            let delayMs = 750;
+            if (idx === 0) delayMs = 0;
+            else if (id === 's_close_range' || id === 's_mid_range') delayMs = 200;
+            else if (prevId === 'k_berkowicz_run') delayMs = 2400;
+            return {
+                stateId: id,
+                delayMs,
+                target: id === 's_clean' || id.endsWith('_range') ? 'both' : targetMode
+            };
+        });
+    }
+
+    // Wyjaśnienia prawdziwych memów / nawiązań lore dla stanów, mechanik i akcji
+    const MEME_EXPLANATIONS_STATE = {
+        k_on_ladder: 'Nawiązanie do słynnej aluminiowej drabiny, z której JKM spadł podczas prac w domu i złamał stopę.',
+        k_ladder_abandoned: 'Aluminiowa drabina z realnego incydentu JKM pozostawiona na arenie jako przeszkoda.',
+        k_ladder_wobble: 'Chwiejąca się aluminiowa drabina tuż przed słynnym upadkiem JKM.',
+        k_ladder_broken: 'Złamanie aluminiowej drabiny — nawiązanie do wypadku JKM z drabiną.',
+        k_ladder_fall_cast: 'Słynny upadek JKM z aluminiowej drabiny, po którym chodził z lewą stopą w gipsie i o lasce.',
+        k_cast_fresh: 'Prawdziwy epizod z lewą stopą JKM w gipsie po upadku z drabiny (stąd chodzenie o lasce).',
+        k_cast_walk: 'Chodzenie JKM o lasce w okresie, gdy miał lewą stopę w gipsie.',
+        k_berkowicz_run: 'Nawiązanie do posła Konrada Berkowicza (współpracownika JKM) oraz słynnego mema z patelnią ze sklepu — przy ucieczce patelnia wypada mu spod marynarki, a przy kolejnej wizycie ją podnosi.',
+        k_cast_berkowicz: 'Nieidealny gips nałożony w pośpiechu bez magii przez posła Konrada Berkowicza (powrót Berkowicza do Korwina).',
+        k_ajsem_ready: 'Memiczny okrzyk/bełkot JKM z internetu („AJSEM → TIBITI → OOOOO!!”).',
+        k_charge_ajsem: 'Pierwsze słowo z memicznej sekwencji okrzyku JKM „AJSEM → TIBITI → OOOOO!!”.',
+        k_charge_tibiti: 'Drugie słowo z memicznej sekwencji okrzyku JKM „AJSEM → TIBITI → OOOOO!!”.',
+        k_charge_ooooo: 'Kulminacja memicznej sekwencji okrzyku JKM „AJSEM → TIBITI → OOOOO!!”.',
+        k_fire_charged: 'Odpalenie pełnej memicznej sekwencji „AJSEM → TIBITI → OOOOO!!”.',
+        k_fajajaj_1: 'Charakterystyczny memiczny odgłos „FAJAJAJJ!!” z energicznym machaniem dłońmi JKM.',
+        k_fajajaj_2: 'Drugi stopień memicznego „FAJAJAJJ!!” z ponownym machnięciem dłońmi.',
+        k_fajajaj: 'Pełny trzeci stopień memicznego „FAJAJAJJ!!” z opadającą i magicznie wracającą laską.',
+        k_prosze_pana: 'Słynny mem JKM z odwracaniem/myleniem zwrotów („Proszę Pana!” do kobiety, „Proszę Pani!” do mężczyzny).',
+        k_prosze_pana_depleted: 'Niewyraźna dykcja JKM — mimo pełnego gestu wychodzi niezrozumiałe mamrotanie.',
+        k_shield_on: 'Tarcza „Logika i argumenty” — nawiązanie do powtarzanych przez JKM argumentów (m.in. rurkowce, wolny rynek, chcącemu nie dzieje się krzywda).',
+        k_steal_headphones: 'Zabranie słuchawek Nieuczesanej odcina ją od kolegów/streamerów podpowiadających jej na Discordzie.',
+        k_raise_headphones: 'Podnoszenie słuchawek na czubku laski — podczas gdy słychać przecieki głosowe z Discorda.',
+        n_crazy_laugh_left: 'Atak w lewe (zdrowe) ucho JKM — w przeciwieństwie do prawego, na które JKM przyznał w wywiadzie, że nie słyszy.',
+        n_crazy_laugh_right: 'Prawdziwy cytat z wywiadu JKM (YT): „Ja na to ucho i tak nie słyszę” — wskazując palcem prawej ręki na prawe ucho.',
+        n_burst_1: 'Streamerskie „rzucanie speli” i szybki słowotok Nieuczesanej (porcje _-^).',
+        n_burst_2: 'Podwójna porcja speli Nieuczesanej (streamerski słowotok).',
+        n_burst_3: 'Potrójna porcja speli Nieuczesanej łamiąca drabinę Korwina.',
+        s_photo_request: 'Memiczne prośby o wspólne zdjęcie z JKM (które często kończą się kontrowersyjnym tekstem lub żartem).',
+        s_photo_korwin_counter: 'Kultowy, kontrowersyjny mem-cytat JKM (tutaj w skróconej formie „Zawsze się trochę...”), którym ucina dyskusję podczas foto.',
+        s_photo_brednia: 'Kontra Nieuczesanej w trakcie zdjęcia lewacką/streamerską prowokacją.',
+        s_photo_refuse: 'Klasyczne powiedzonko JKM „Time is money!” — odmowa drugiego zdjęcia pod rząd.',
+        s_photo_ladder_counter: 'Kultowy mem JKM „Nie ma dowodu, że Hitler wiedział...” połączony z ucieczką na drabinę.'
+    };
+
+    function getTextMemeExplanation(text, meta = '') {
+        const t = (text || '').toLowerCase();
+        const m = (meta || '').toLowerCase();
+        if (t.includes('rurkowc')) return 'Kultowy mem JKM z wywiadu o „rurkowcach żyjących na dnie oceanu”.';
+        if (t.includes('chcącemu nie dzieje się krzywda') || t.includes('volenti')) return 'Ulubiona paremia prawnicza JKM („Volenti non fit iniuria”).';
+        if (t.includes('wolny rynek') || t.includes('niewidzialna ręka') || t.includes('parówki') || t.includes('podatki')) return 'Klasyczne korwinowskie hasła wolnorynkowe / parówkowe z debat i memów.';
+        if (t.includes('nie ma dowodu') || t.includes('hitler')) return 'Najsłynniejszy internetowy mem-cytat JKM („Nie ma dowodu, że...”).';
+        if (t.includes('zawsze się trochę')) return 'Kontrowersyjny mem-cytat JKM (tutaj w skróconej, bezpiecznej wersji).';
+        if (t.includes('time is money')) return 'Charakterystyczne powiedzonko JKM z wywiadów („Time is money!”).';
+        if (t.includes('proszę pana') || t.includes('proszę pani') || t.includes('prsz') || t.includes('pszzz')) return 'Mem z odwracaniem zwrotów przez JKM oraz jego niewyraźną dykcją.';
+        if (t.includes('ajsem') || t.includes('tibiti') || t.includes('ooooo')) return 'Memiczny okrzyk/sekwencja JKM „AJSEM → TIBITI → OOOOO!!”.';
+        if (t.includes('fajajaj') || t.includes('fa-ja-jaj') || t.includes('faj!')) return 'Memiczny odgłos „FAJAJAJJ!!” kojarzony z gestykulacją JKM.';
+        if (t.includes('ucho') && t.includes('słyszę')) return 'Prawdziwy cytat z wywiadu JKM na YouTube: „Ja na to ucho i tak nie słyszę” (prawe ucho).';
+        if (t.includes('gips') || t.includes('drabin')) return 'Nawiązanie do prawdziwego upadku JKM z aluminiowej drabiny i lewej stopy w gipsie.';
+        if (t.includes('berkowicz') || t.includes('konrad') || t.includes('patelni')) return 'Nawiązanie do posła Konrada Berkowicza oraz słynnego mema z patelnią.';
+        if (t.includes('chłopy') || t.includes('chłopów')) return 'Prowokacyjny tekst w stylu internetowych dyskusji streamerskich / redpill-vs-twitch (dodany na życzenie autora gry).';
+        if (m.includes('discord') || t.includes('discord') || t.includes('słuchawk')) return 'Lore gry: Nieuczesana gra w słuchawkach z kolegami na Discordzie, którzy podpowiadają jej zaklęcia.';
+        return 'slopowy placeholder (tekst pomocniczy wygenerowany na potrzeby gry)';
     }
 
     function getStateFullTip(st) {
@@ -1264,9 +1378,11 @@
         const seqs = PRESET_SEQUENCES.filter((sq) => sq.steps.some((step) => step.stateId === st.id)).map((sq) => sq.name);
         const chainIds = [...(STATE_CHAIN_PREFIX[st.id] || []), st.id];
         const chainNames = chainIds.filter((id) => id !== 's_clean').map((id) => STATE_MAP[id]?.label || id);
+        const memeNote = MEME_EXPLANATIONS_STATE[st.id] || 'brak opisu mema';
         let tip = `${st.desc}\n• W grze: ${how}`;
         if (chainNames.length > 1) tip += `\n• Sekwencja 🎬: ${chainNames.join(' → ')}`;
         if (seqs.length > 0) tip += `\n• W scenariuszach: ${seqs.join(', ')}`;
+        tip += `\n\n• Mem/lore: ${memeNote}`;
         return tip;
     }
 
@@ -1426,6 +1542,7 @@
                     { text: 'NIE MA DOWODU, ŻE FEMINISTKI SĄ KOBIETAMI!!', meta: 'Kontra na foto (skok na drabinę)' },
                     { text: 'CO?! BZDURA!! ARGH!!', meta: 'Trafiony lewacką brednią' },
                     { text: 'Dziękuję! Świetne zdjęcie! +85 HP!', meta: 'Miłe foto (bez bredni)' },
+                    { text: 'Zawsze się trochę...', meta: 'Kontra Korwina w fazie POSE (udaremnia brednię, -45 HP)' },
                     { text: 'Time is money!', meta: 'Odmowa drugiego foto (na cooldownie)' }
                 ]
             },
@@ -1521,7 +1638,7 @@
                 if (photoEvent.nieu === w) {
                     add('Atak Lewacką Brednią (-55 HP + stun)', w.getKeyLabel('atk1'), 'mod', `Okno ataku: ${photoEvent.timer.toFixed(2)}s (brak kliku = Miłe Foto!)`);
                 } else {
-                    add('Pozowanie do Polaroida ❤️', '—', 'blk', `Faza pose (${photoEvent.timer.toFixed(2)}s)`);
+                    add('Kontra „Zawsze się trochę...” (-45 HP)', w.getKeyLabel('atk1'), 'mod', `Okno kontry w fazie POSE (${photoEvent.timer.toFixed(2)}s) — udaremnia brednię!`);
                 }
             }
             return rows;
@@ -2246,7 +2363,8 @@
             if (this.freezeTimers) {
                 const f = this.freezeFlags;
                 if (f.cast && pre.castTimer > 0 && w.castTimer < pre.castTimer) w.castTimer = pre.castTimer;
-                if (f.castBroken && pre.castBrokenDownTimer > 0 && w.castBrokenDownTimer < pre.castBrokenDownTimer) w.castBrokenDownTimer = pre.castBrokenDownTimer;
+                const berkWrapping = typeof berkowiczHelper !== 'undefined' && berkowiczHelper && berkowiczHelper.owner === w && (berkowiczHelper.phase === 'run_in' || berkowiczHelper.phase === 'wrap');
+                if (f.castBroken && !berkWrapping && pre.castBrokenDownTimer > 0 && w.castBrokenDownTimer < pre.castBrokenDownTimer) w.castBrokenDownTimer = pre.castBrokenDownTimer;
                 if (f.confused && pre.confusedTimer > 0 && w.confusedTimer < pre.confusedTimer) w.confusedTimer = pre.confusedTimer;
                 if (f.stun && pre.stunTimer > 0 && w.stunTimer < pre.stunTimer) w.stunTimer = pre.stunTimer;
                 if (f.tumble && pre.tumbleTimer > 0 && w.tumbleTimer < pre.tumbleTimer) w.tumbleTimer = pre.tumbleTimer;
@@ -2370,6 +2488,7 @@
         invokeState(stateId, customTarget, record = true) {
             const st = STATE_MAP[stateId];
             if (!st) return;
+            ensurePlaying();
             const tgt = customTarget || this.targetMode;
             const fighters = getFightersFor(tgt, st.char);
 
@@ -2541,6 +2660,30 @@
             this.stateLoop.active = false;
             this.stateLoop.stateId = null;
             this.renderLeftPanel();
+        },
+
+        resetStateAction(stateId, targetModeOverride = null) {
+            ensurePlaying();
+            if (this.seqRunner.running) {
+                this.seqRunner.running = false;
+                this.renderSequencesContent();
+            }
+            if (this.stateLoop.active && (!stateId || this.stateLoop.stateId === stateId)) {
+                this.stateLoop.active = false;
+                this.stateLoop.stateId = null;
+            }
+            if (typeof berkowiczHelper !== 'undefined') berkowiczHelper = null;
+            if (typeof droppedPan !== 'undefined') droppedPan = null;
+            photoEvent = null;
+            polaroidBanner = null;
+            droppedHeadphones = null;
+            projectiles = [];
+            ladders = [];
+            this.invokeState('s_clean', targetModeOverride || 'both', false);
+            const label = stateId && STATE_MAP[stateId] ? STATE_MAP[stateId].label : 'Akcja';
+            if (p1) addFloatingText(WORLD_W * 0.5, 118, `↺ RESET: ${label}`, '#93c5fd', 13);
+            this.renderLeftPanel();
+            this._updateLiveBar();
         },
 
         advancePhotoPhase() {
@@ -2967,6 +3110,7 @@
             const sub = document.getElementById('devLeftSubbar');
             const body = document.getElementById('devLeftBody');
             if (!sub || !body) return;
+            const prevScroll = body.scrollTop;
             const comboCount = this.selectedStates.size;
 
             sub.innerHTML = `
@@ -2988,11 +3132,12 @@
                     <div id="devRepeatLabel" style="font-size:10.5px;color:#cbd5e1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;"></div>
                     <button class="dev-btn xs primary" id="devRepeatBtn" title="Powtórz ostatni stan, kombinację lub sekwencję (skrót F4)">🔁 F4</button>
                 </div>
-                ${this.stateLoop.active ? `
-                <div class="dev-row-between" style="background:rgba(234,179,8,0.14);border:1px solid rgba(250,204,21,0.45);border-radius:6px;padding:3px 6px;">
-                    <span style="font-size:10.5px;color:#fde047;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">♾️ Pętla: ${this._esc(STATE_MAP[this.stateLoop.stateId]?.label || this.stateLoop.stateId)}</span>
-                    <button class="dev-btn xs danger" id="devStopLoopBtn" title="Zatrzymaj zapętlone wywoływanie stanu">⏹ Stop</button>
-                </div>` : ''}
+                <div class="dev-row-between dev-loop-slot ${this.stateLoop.active ? 'active' : ''}">
+                    <span class="dev-loop-slot-label">${this.stateLoop.active
+                        ? `♾️ Pętla: ${this._esc(STATE_MAP[this.stateLoop.stateId]?.label || this.stateLoop.stateId)}`
+                        : '♾️ Pętla: wyłączona'}</span>
+                    <button class="dev-btn xs ${this.stateLoop.active ? 'danger' : ''}" id="devStopLoopBtn" ${this.stateLoop.active ? '' : 'disabled'} title="Zatrzymaj zapętlone wywoływanie stanu">⏹ Stop</button>
+                </div>
                 <div class="dev-row-between">
                     <span style="color:#fde047;font-weight:800;font-size:10.5px;">Kombo (${comboCount})</span>
                     <div class="dev-row">
@@ -3024,6 +3169,7 @@
                             <div class="dev-state-item ${checked ? 'checked' : ''}" data-dev-tip="${this._esc(fullTip)}">
                                 <input type="checkbox" data-chk="${st.id}" ${checked ? 'checked' : ''} title="Zaznacz do kombinacji">
                                 <button class="dev-state-trigger" data-run="${st.id}">${this._esc(st.label)}</button>
+                                <button class="dev-btn xs" data-reset-state="${st.id}" title="Zatrzymaj sekwencję / pętlę i zresetuj tę akcję do czystego stanu">↺</button>
                                 <button class="dev-btn xs" data-chain="${st.id}" title="Odtwórz całą grową sekwencję prowadzącą do tej akcji + samą akcję na końcu">🎬</button>
                                 <button class="dev-btn xs ${isLooping ? 'active-gold' : ''}" data-loop="${st.id}" title="Zapętl ten stan (wywołuje co 1.8s; klik ponownie zatrzymuje)">♾️</button>
                             </div>
@@ -3086,9 +3232,16 @@
                     this.toggleStateLoop(btn.dataset.loop);
                 });
             });
+            body.querySelectorAll('[data-reset-state]').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.resetStateAction(btn.dataset.resetState, this.targetMode);
+                });
+            });
 
             this.renderHistoryList();
             if (this.globalSearch.trim()) this.applyGlobalSearch();
+            body.scrollTop = prevScroll;
         },
 
         renderHistoryList() {
@@ -3186,7 +3339,7 @@
                     ['HP', `${w.hp}/${MAX_HP}`, w.hp < 300],
                     ['Pos (x,y)', `${Math.round(w.x)}, ${Math.round(w.y)}`, false],
                     ['onGround', w.onGround ? 'TAK' : 'LOT', !w.onGround],
-                    ['castTimer', w.castTimer > 0 ? `${w.castTimer.toFixed(1)}s${w.patchedCast ? '🩹' : ''}` : '0', w.castTimer > 0],
+                    ['castTimer', w.castTimer > 0 ? `${w.castTimer.toFixed(1)}s${w.berkowiczCast ? '🩹B' : (w.patchedCast ? '🩹' : '')}` : '0', w.castTimer > 0],
                     ['castBroken', w.castBrokenDownTimer > 0 ? `${w.castBrokenDownTimer.toFixed(1)}s` : '0', w.castBrokenDownTimer > 0],
                     ['onLadder', w.onLadder ? w.onLadder.state : 'NIE', Boolean(w.onLadder)],
                     ['droppedStaff', w.droppedStaff ? (w.droppedStaff.onGround ? 'ziemia' : 'w locie!') : 'brak', Boolean(w.droppedStaff)],
@@ -3202,20 +3355,71 @@
             if (!this.sectionCollapsed.live_actions) {
                 const actions = evaluateActions(w, foe);
                 const badgeLabel = { ok: '✅ OK', mod: '⚠️ ZM.', blk: '🚫 BLK' };
-                actBox.innerHTML = `
+                const mapActionToStateId = (name) => {
+                    const n = name.toLowerCase();
+                    if (n.includes('zawsze się trochę')) return 's_photo_korwin_counter';
+                    if (n.includes('bredni')) return 's_photo_brednia';
+                    if (n.includes('kontra na drabin')) return 's_photo_ladder_counter';
+                    if (n.includes('wyczarowanie drabiny') || n.includes('wybicie z drabiny')) return 'k_on_ladder';
+                    if (n.includes('chwycenie laski')) return 'k_dropped_staff_air';
+                    if (n.includes('wybicie o laskę')) return 'k_cast_vault';
+                    if (n.includes('sklejanie gipsu')) return 'k_cast_broken';
+                    if (n.includes('powietrzne fajajajj')) return 'k_air_fajajaj_fire';
+                    if (n.includes('fajajajj')) return 'k_fajajaj';
+                    if (n.includes('proszę pan')) return 'k_prosze_pana';
+                    if (n.includes('ajsem')) return 'k_fire_charged';
+                    if (n.includes('tarcza')) return 'k_shield_on';
+                    if (n.includes('pochylenie')) return 'n_crouch';
+                    if (n.includes('unik') || n.includes('szybki skok')) return 'n_fast_jump';
+                    if (n.includes('słowotok')) return 'n_burst_3';
+                    if (n.includes('wyrzut emocji')) return 'n_emotion_fire';
+                    if (n.includes('kontra foto')) return 's_photo_counter';
+                    if (n.includes('foto')) return 's_photo_request';
+                    return null;
+                };
+                const nextHtml = `
                     <table class="dev-action-table">
-                        <thead><tr><th>Akcja</th><th>Stan</th><th>Powód / Efekt</th></tr></thead>
+                        <thead><tr><th>Akcja</th><th>Stan</th><th>Powód / Efekt</th><th></th></tr></thead>
                         <tbody>
-                            ${actions.map((a) => `
-                                <tr>
-                                    <td style="font-weight:700;color:#f8fafc;">${this._esc(a.action)}</td>
-                                    <td><span class="dev-badge ${a.status}">${badgeLabel[a.status]}</span></td>
-                                    <td style="color:#cbd5e1;">${this._esc(a.note)}</td>
-                                </tr>
-                            `).join('')}
+                            ${actions.map((a) => {
+                                const sid = mapActionToStateId(a.action);
+                                const st = sid ? STATE_MAP[sid] : null;
+                                const btns = st
+                                    ? `<button class="dev-btn xs" data-act-reset="${sid}" title="Zatrzymaj sekwencję / pętlę i zresetuj tę akcję do czystego stanu">↺</button><button class="dev-btn xs" data-act-chain="${sid}" title="Odtwórz całą grową sekwencję prowadzącą do tej akcji + samą akcję na końcu">🎬</button>`
+                                    : `<button class="dev-btn xs" disabled title="Podstawowy ruch / opis blokady — brak osobnej sekwencji do odtworzenia">🎬</button>`;
+                                return `
+                                    <tr>
+                                        <td style="font-weight:700;color:#f8fafc;">${this._esc(a.action)}</td>
+                                        <td><span class="dev-badge ${a.status}">${badgeLabel[a.status]}</span></td>
+                                        <td style="color:#cbd5e1;">${this._esc(a.note)}</td>
+                                        <td style="white-space:nowrap;">${btns}</td>
+                                    </tr>
+                                `;
+                            }).join('')}
                         </tbody>
                     </table>
                 `;
+                if (!actBox.dataset.delegated) {
+                    actBox.dataset.delegated = '1';
+                    actBox.addEventListener('click', (e) => {
+                        const chainBtn = e.target.closest('[data-act-chain]');
+                        if (chainBtn) {
+                            const st = STATE_MAP[chainBtn.dataset.actChain];
+                            if (!st) return;
+                            const steps = getChainStepsForState(st, this.actionsViewTarget);
+                            this.playSequence(steps, `Ścieżka → ${st.label}`, false, true);
+                            return;
+                        }
+                        const resetBtn = e.target.closest('[data-act-reset]');
+                        if (resetBtn) {
+                            this.resetStateAction(resetBtn.dataset.actReset, this.actionsViewTarget);
+                        }
+                    });
+                }
+                if (this._lastLiveActionsHtml !== nextHtml) {
+                    this._lastLiveActionsHtml = nextHtml;
+                    actBox.innerHTML = nextHtml;
+                }
             }
             if (this.globalSearch.trim()) this._filterContainerByQuery(inspBox, this.globalSearch.trim().toLowerCase());
             if (this.globalSearch.trim()) this._filterContainerByQuery(actBox, this.globalSearch.trim().toLowerCase());
@@ -3240,8 +3444,11 @@
                 if (items.length === 0) return '';
                 return `
                     <div style="font-weight:800;font-size:10px;color:#fde047;margin-top:4px;">${this._esc(cat.category)} (${items.length})</div>
-                    ${items.map((it) => `
-                        <div class="dev-text-row">
+                    ${items.map((it) => {
+                        const memeTip = getTextMemeExplanation(it.text, it.meta);
+                        const rowTip = `${it.meta}\n\n• Mem/lore: ${memeTip}`;
+                        return `
+                        <div class="dev-text-row" data-dev-tip="${this._esc(rowTip)}">
                             <div style="flex:1;min-width:0;">
                                 <div class="dev-text-quote">${this._esc(it.text)}</div>
                                 <div class="dev-text-meta">${this._esc(it.meta)}</div>
@@ -3251,7 +3458,8 @@
                                 <button class="dev-btn xs" data-flt="${this._esc(it.text)}" data-schar="${cat.char}" title="Wyświetl jako unoszący się napis na arenie">✨</button>
                             </div>
                         </div>
-                    `).join('')}
+                    `;
+                    }).join('')}
                 `;
             }).join('');
 
@@ -3350,16 +3558,21 @@
                 <div class="dev-bottom-grid">
                     <div class="dev-list">
                         <div style="font-weight:800;font-size:10.5px;color:#94a3b8;">Gotowe scenariusze</div>
-                        ${PRESET_SEQUENCES.map((seq, i) => `
-                            <div class="dev-list-row" data-dev-tip="${this._esc('Kroki: ' + seq.steps.map((s) => STATE_MAP[s.stateId]?.label || s.stateId).join(' → '))}">
+                        ${PRESET_SEQUENCES.map((seq, i) => {
+                            const memeNotes = [...new Set(seq.steps.map((s) => MEME_EXPLANATIONS_STATE[s.stateId]).filter(Boolean))];
+                            const seqTip = `Kroki: ${seq.steps.map((s) => STATE_MAP[s.stateId]?.label || s.stateId).join(' → ')}\n\n• Mem/lore: ${memeNotes.length > 0 ? memeNotes.join(' ') : 'brak opisu mema'}`;
+                            return `
+                            <div class="dev-list-row" data-dev-tip="${this._esc(seqTip)}">
                                 <span style="flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${this._esc(seq.name)}</span>
                                 <div class="dev-row" style="flex-shrink:0;">
                                     <button class="dev-btn xs primary" data-pseq="${i}" title="Odtwórz tę sekwencję raz">▶</button>
                                     <button class="dev-btn xs" data-pseq-loop="${i}" title="Odtwarzaj tę sekwencję w pętli">♾️</button>
                                     <button class="dev-btn xs" data-pseq-load="${i}" title="Załaduj kroki tej sekwencji do kreatora do edycji">✏️</button>
+                                    <button class="dev-btn xs" data-pseq-reset="${i}" title="Zatrzymaj i zresetuj tę sekwencję do czystego stanu">↺</button>
                                 </div>
                             </div>
-                        `).join('')}
+                        `;
+                        }).join('')}
                     </div>
 
                     <div class="dev-list">
@@ -3421,6 +3634,13 @@
                     const seq = PRESET_SEQUENCES[Number(b.dataset.pseqLoad)];
                     this.customSequence = seq.steps.map((s) => ({ ...s }));
                     this.renderSequencesContent();
+                });
+            });
+            box.querySelectorAll('[data-pseq-reset]').forEach((b) => {
+                b.addEventListener('click', () => {
+                    const seq = PRESET_SEQUENCES[Number(b.dataset.pseqReset)];
+                    this.resetStateAction(null, 'both');
+                    if (seq && p1) addFloatingText(WORLD_W * 0.5, 118, `↺ RESET: ${seq.name}`, '#93c5fd', 13);
                 });
             });
 
