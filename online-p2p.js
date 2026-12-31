@@ -1496,11 +1496,16 @@
             if (this.role === 'host' && !this.p2GuestId) {
                 if (gameState === 'playing') {
                     gameState = 'paused';
+                    document.body.classList.add('game-paused');
                     document.getElementById('pauseOverlay').classList.remove('hidden');
+                    if (typeof initPauseNav === 'function') initPauseNav();
                 } else if (gameState === 'paused') {
                     gameState = 'playing';
+                    document.body.classList.remove('game-paused');
                     document.getElementById('pauseOverlay').classList.add('hidden');
+                    if (typeof clearKbNavHighlight === 'function') clearKbNavHighlight();
                 }
+                if (typeof syncPauseBtnLabel === 'function') syncPauseBtnLabel();
                 return;
             }
             if (gameState === 'playing') {
