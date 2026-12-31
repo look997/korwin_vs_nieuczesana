@@ -96,28 +96,41 @@ body.dev-mode-open #devBottom {
 
 body.dev-mode-open #devLeft {
     position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: clamp(240px, calc((100vw - 1120px) / 2 - 8px), 340px);
+    top: 10px;
+    bottom: 10px;
+    right: calc(50% + 560px + 12px);
+    left: auto;
+    width: clamp(270px, calc(50vw - 560px - 24px), 430px);
     z-index: 45;
-    border-top: none;
-    border-bottom: none;
-    border-left: none;
-    box-shadow: 6px 0 24px rgba(0, 0, 0, 0.45);
+    border-radius: 14px;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.48);
 }
 
 body.dev-mode-open #devRight {
     position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: clamp(240px, calc((100vw - 1120px) / 2 - 8px), 340px);
+    top: 10px;
+    bottom: 10px;
+    left: calc(50% + 560px + 12px);
+    right: auto;
+    width: clamp(270px, calc(50vw - 560px - 24px), 430px);
     z-index: 45;
-    border-top: none;
-    border-bottom: none;
-    border-right: none;
-    box-shadow: -6px 0 24px rgba(0, 0, 0, 0.45);
+    border-radius: 14px;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.48);
+}
+
+/* Na węższych ekranach (< 1680px), gdzie boczny panel nie zmieści się cały w marginesie, bezpiecznie trzymamy go od 8px krawędzi */
+@media (max-width: 1680px) {
+    body.dev-mode-open #devLeft {
+        right: auto;
+        left: 8px;
+        width: clamp(250px, calc(50vw - 560px - 20px), 360px);
+    }
+
+    body.dev-mode-open #devRight {
+        left: auto;
+        right: 8px;
+        width: clamp(250px, calc(50vw - 560px - 20px), 360px);
+    }
 }
 
 body.dev-mode-open.dev-left-collapsed #devLeft {

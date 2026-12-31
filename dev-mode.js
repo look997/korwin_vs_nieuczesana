@@ -88,6 +88,7 @@
         w.heldHeadphones = false;
         w.raisingHeadphones = false;
         w.raiseHeadphonesHoldTimer = 0;
+        w.staffHpHop = null;
         w.headphonesMissing = false;
         w.wobbleAirTimer = 0;
         w.scoopAnim = 0;

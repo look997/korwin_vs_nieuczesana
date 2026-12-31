@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="color-scheme" content="dark">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha 19:11 31-12-2026)</title>
+    <title>Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha 19:24 31-12-2026)</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="manifest" href="manifest.webmanifest">
@@ -780,7 +780,7 @@
                 <span class="game-logo-genre">✦ Pojedynki Czarodziejów ✦</span>
                 <div class="game-logo-main">KORWIN i NIEUCZESANA</div>
                 <div class="game-logo-sub">Zaklęcia i Spele</div>
-                <span class="game-version-pill">Early Access v0.1 Alpha • 19:11 31-12-2026</span>
+                <span class="game-version-pill">Early Access v0.1 Alpha • 19:24 31-12-2026</span>
             </div>
         </div>
         <div class="boot-loader-bar"><div class="boot-loader-fill"></div></div>
@@ -852,7 +852,7 @@
         <!-- Główna arena 2D Canvas -->
         <div class="arena-wrap" id="arenaWrap">
             <canvas id="gameCanvas"></canvas>
-            <div class="arena-version-badge">Early Access v0.1 Alpha • 19:11 31-12-2026</div>
+            <div class="arena-version-badge">Early Access v0.1 Alpha • 19:24 31-12-2026</div>
 
             <!-- Menu Główne -->
             <div id="menuOverlay" class="overlay-screen">
@@ -880,7 +880,7 @@
                         <span class="game-logo-genre">✦ Pojedynki Czarodziejów ✦</span>
                         <h1 class="game-logo-main">KORWIN i NIEUCZESANA</h1>
                         <div class="game-logo-sub">Zaklęcia i Spele</div>
-                        <span class="game-version-pill">Early Access v0.1 Alpha • 19:11 31-12-2026</span>
+                        <span class="game-version-pill">Early Access v0.1 Alpha • 19:24 31-12-2026</span>
                     </div>
                 </div>
                 <p class="subtitle-text">Aluminiowa drabina, gips i laska, logiczne argumenty, porcje zaklęć _-^ oraz pamiątkowe foto!</p>
@@ -1276,13 +1276,23 @@
         let screenShake = 0;
         let cameraFlash = 0;
 
+        function createAIBrain() {
+            return {
+                moveDir: 0,
+                moveTimer: 0.45,
+                decisionCd: 0.4,
+                reactTimer: 0,
+                reactAction: null,
+                reactHoldTimer: 0,
+                activePlan: null,
+                lastTapAt: -10,
+                photoPhaseKey: null
+            };
+        }
+
         const aiState = {
-            p1Timer: 0,
-            p1MoveTimer: 0,
-            p1Dir: 0,
-            p2Timer: 0,
-            p2MoveTimer: 0,
-            p2Dir: 0
+            1: createAIBrain(),
+            2: createAIBrain()
         };
 
         // =========================================================================
@@ -1629,6 +1639,7 @@
                 this.heldHeadphones = false;     // Czy Korwin ma słuchawki Nieuczesanej na czubku laski
                 this.raisingHeadphones = false;  // Czy Korwin podnosi laskę ze słuchawkami wysoko nad głowę (S / ↓)
                 this.raiseHeadphonesHoldTimer = 0; // Podtrzymanie uniesionej laski (np. w podglądzie DevMode)
+                this.staffHpHop = null;          // Podskok słuchawek na czubku laski od siły AJSEM/TIBITI/OOOOO!!
                 this.headphonesMissing = false;  // Czy Nieuczesanej zabrano słuchawki
                 this.wobbleAirTimer = 0;         // Zachwianie skoku z laską w górze po trafieniu
                 this.scoopAnim = 0;              // Animacja podnoszenia słuchawek laską z ziemi
@@ -1835,6 +1846,29 @@
                 if (this.shieldPushCd > 0) this.shieldPushCd = Math.max(0, this.shieldPushCd - dt);
                 if (this.shieldHoldTimer > 0) this.shieldHoldTimer = Math.max(0, this.shieldHoldTimer - dt);
                 if (this.raiseHeadphonesHoldTimer > 0) this.raiseHeadphonesHoldTimer = Math.max(0, this.raiseHeadphonesHoldTimer - dt);
+
+                // Podskok i powrót słuchawek na czubek laski po sile zaklęcia AJSEM/TIBITI/OOOOO!!
+                if (this.staffHpHop) {
+                    if (!this.heldHeadphones) {
+                        this.staffHpHop = null;
+                    } else {
+                        const hop = this.staffHpHop;
+                        hop.vy += GRAVITY * 0.92 * dt;
+                        hop.dy += hop.vy * dt;
+                        hop.rot += hop.vrot * dt;
+                        if (hop.dy >= 0) {
+                            hop.dy = 0;
+                            if (Math.abs(hop.vy) > 130) {
+                                hop.vy = -hop.vy * 0.26;
+                                hop.vrot *= 0.3;
+                                sound.tone(480, 620, 0.04, 'triangle', 0.04);
+                                spawnParticles(this.x + this.facing * 20, this.y - 96, '#f472b6', 4, 80, 75);
+                            } else {
+                                this.staffHpHop = null;
+                            }
+                        }
+                    }
+                }
                 if (this.knockbackTimer > 0) this.knockbackTimer = Math.max(0, this.knockbackTimer - dt);
                 if (this.wobbleAirTimer > 0) this.wobbleAirTimer = Math.max(0, this.wobbleAirTimer - dt);
                 if (this.scoopAnim > 0) this.scoopAnim = Math.max(0, this.scoopAnim - dt);
@@ -2735,6 +2769,13 @@
                 if (stage >= 1) {
                     this.ajsemHits = 0;
                 }
+                // Jeśli Korwin ma słuchawki Nieuczesanej na lasce -> siła AJSEM/TIBITI/OOOOO!! podrzuca je w górę, po czym spadają z powrotem na czubek laski!
+                if (this.heldHeadphones) {
+                    const hopVy = stage === 2 ? -420 : (stage === 1 ? -310 : -210);
+                    const hopVrot = stage === 2 ? 15 : (stage === 1 ? 10 : 6);
+                    this.staffHpHop = { dy: -2, vy: hopVy, rot: 0, vrot: hopVrot };
+                    spawnParticles(this.x + this.facing * 22, this.y - 96, '#f472b6', 6 + stage * 4, 130, 120);
+                }
                 this.charging = false;
                 this.chargeTime = 0;
                 this.ajsemStep = 0;
@@ -3538,10 +3579,9 @@
                 korwin.y += (GROUND_Y - korwin.y) * Math.min(1, dt * 10);
                 nieu.y += (GROUND_Y - nieu.y) * Math.min(1, dt * 10);
 
-                // KONTRA KORWINA: sam skok (W / ↑) bez dodatkowego wciskania S!
+                // KONTRA KORWINA: sam skok (W / ↑) bez dodatkowego wciskania S (identycznie dla gracza i AI!)
                 const korwinJumpNow = korwinInp.jump && !korwin.prevJump;
-                const aiCounter = korwin.controlType === 'ai' && photoEvent.timer < 0.45 && Math.random() < 0.045;
-                if ((korwinJumpNow || aiCounter) && korwin.castTimer <= 0 && !korwin.hatDropped) {
+                if (korwinJumpNow && korwin.castTimer <= 0 && !korwin.hatDropped) {
                     photoEvent = null;
                     korwin.y = GROUND_Y - 145;
                     korwin.conjureLadderInAir(true);
@@ -3584,9 +3624,8 @@
                     return;
                 }
 
-                // Atak lewacką brednią wymaga wyraźnego naciśnięcia Num1 / L!
-                const aiAttackNow = nieu.controlType === 'ai' && photoEvent.timer < 0.55 && Math.random() < 0.08;
-                if ((nieuInp.atk1Taps > 0 || aiAttackNow) && !photoEvent.attackTriggered) {
+                // Atak lewacką brednią wymaga wyraźnego naciśnięcia Num1 / L (identycznie dla gracza i AI!)
+                if (nieuInp.atk1Taps > 0 && !photoEvent.attackTriggered) {
                     photoEvent.attackTriggered = true;
                     const brednia = NIEU_BREDNIE[Math.floor(Math.random() * NIEU_BREDNIE.length)];
                     nieu.say(brednia, 2.0);
@@ -3718,172 +3757,355 @@
         // =========================================================================
         // SZTUCZNA INTELIGENCJA (AI)
         // =========================================================================
+        // UCZCIWE AI (WIRTUALNA KLAWIATURA CZŁOWIEKA — ZERO CZITÓW I ZERO LUK!)
+        // - Wyłącznie jawne akcje dostępne graczowi, przez identyczne wejścia klawiszy.
+        // - Maks. 1 fizyczne tapnięcie na klatkę i min. 0.16s odstępu między klikami.
+        // - Ludzki czas reakcji (0.22–0.34s) na pociski, foto, upadek i łapanie laski.
+        // - Przytrzymania (Proszę Pana / Foto) trzymane realnie przez >= 0.34s.
+        // =========================================================================
         function getAIInput(me, foe, dt) {
             const inp = { left: false, right: false, jump: false, down: false, atk1Held: false, atk1Taps: 0, atk2: false, atk2Taps: 0, def: false };
+            const brain = aiState[me.slot] || (aiState[me.slot] = createAIBrain());
+            const MIN_HUMAN_TAP_GAP = 0.165;
+            const canTapNow = () => (worldTime - brain.lastTapAt) >= MIN_HUMAN_TAP_GAP;
+            const doAtk1Tap = () => {
+                if (!canTapNow()) return false;
+                inp.atk1Taps = 1;
+                brain.lastTapAt = worldTime;
+                return true;
+            };
+            const doAtk2Tap = () => {
+                if (!canTapNow()) return false;
+                inp.atk2 = true;
+                inp.atk2Taps = 1;
+                brain.lastTapAt = worldTime;
+                return true;
+            };
+
+            brain.decisionCd = Math.max(0, brain.decisionCd - dt);
+            brain.moveTimer = Math.max(0, brain.moveTimer - dt);
+
+            // 1) REAKCJA PODCZAS WSPÓLNEGO FOTO (przez normalne klawisze, z ludzkim opóźnieniem reakcji!)
+            if (photoEvent) {
+                brain.activePlan = null;
+                const phaseKey = `${photoEvent.phase}_${photoEvent.korwin === me ? 'k' : 'n'}`;
+                if (brain.photoPhaseKey !== phaseKey) {
+                    brain.photoPhaseKey = phaseKey;
+                    brain.reactAction = null;
+                    brain.reactTimer = 0.24 + Math.random() * 0.26;
+                    if (photoEvent.phase === 'request' && photoEvent.korwin === me && me.castTimer <= 0 && !me.hatDropped) {
+                        if (Math.random() < 0.42) brain.reactAction = 'photo_ladder';
+                    } else if (photoEvent.phase === 'pose' && photoEvent.korwin === me) {
+                        if (Math.random() < 0.35) brain.reactAction = 'photo_korwin_counter';
+                    } else if (photoEvent.phase === 'pose' && photoEvent.nieu === me) {
+                        if (Math.random() < 0.58) brain.reactAction = 'photo_brednia';
+                    }
+                }
+                if (brain.reactAction) {
+                    brain.reactTimer -= dt;
+                    if (brain.reactTimer <= 0) {
+                        if (brain.reactAction === 'photo_ladder') inp.jump = true;
+                        else if (brain.reactAction === 'photo_korwin_counter' || brain.reactAction === 'photo_brednia') doAtk1Tap();
+                        brain.reactAction = null;
+                    }
+                }
+                return inp;
+            }
+            brain.photoPhaseKey = null;
+
             const dx = foe.x - me.x;
             const absDx = Math.abs(dx);
             const incoming = projectiles.find((pr) =>
-                pr.owner !== me && Math.abs(pr.x - me.x) < 220 && Math.sign(pr.vx) === Math.sign(me.x - pr.x)
+                pr.owner !== me && Math.abs(pr.x - me.x) < 235 && Math.sign(pr.vx) === Math.sign(me.x - pr.x)
             );
 
-            if (me.isKorwin) {
-                aiState.p1Timer -= dt;
-                aiState.p1MoveTimer -= dt;
+            // 2) REALIZACJA AKTYWNEGO PLANU SEKWENCJI KLAWISZY (np. 1-3 kliknięcia FAJAJAJJ / porcji / AJSEM lub przytrzymanie 0.36s!)
+            if (brain.activePlan) {
+                const pl = brain.activePlan;
+                if (pl.type === 'hold_atk1') {
+                    inp.atk1Held = true;
+                    pl.holdTimer -= dt;
+                    if (pl.holdTimer <= 0) {
+                        brain.activePlan = null;
+                        brain.decisionCd = 0.42 + Math.random() * 0.25;
+                    }
+                    return inp;
+                }
+                if (pl.type === 'tap_atk1_seq') {
+                    pl.tapTimer -= dt;
+                    if (pl.tapTimer <= 0) {
+                        if (doAtk1Tap()) {
+                            pl.tapsLeft--;
+                            pl.tapTimer = pl.tapInterval;
+                            if (pl.tapsLeft <= 0) {
+                                brain.activePlan = null;
+                                brain.decisionCd = pl.postCd;
+                            }
+                        }
+                    }
+                    return inp;
+                }
+                if (pl.type === 'tap_atk2_seq') {
+                    // Trzyma ; w trakcie sekwencji AJSEM -> TIBITI -> OOOOO!! i klika po kolei z ludzkim odstępem!
+                    inp.atk2 = true;
+                    pl.tapTimer -= dt;
+                    if (pl.tapTimer <= 0) {
+                        if (doAtk2Tap()) {
+                            pl.tapsLeft--;
+                            pl.tapTimer = pl.tapInterval;
+                            if (pl.tapsLeft <= 0) {
+                                brain.activePlan = null;
+                                brain.decisionCd = 0.52 + Math.random() * 0.2; // Puść ; aby wystrzelić!
+                            }
+                        }
+                    }
+                    return inp;
+                }
+            }
 
-                // Jeśli leży po rozbiciu gipsu -> czasem sam czaruje sklejenie, a czasem czeka na posła Konrada Berkowicza!
+            // 3) REALIZACJA LUDZKIEJ REAKCJI OBRONNEJ (po upływie czasu reakcji 0.22–0.34s!)
+            if (brain.reactAction) {
+                if (brain.reactTimer > 0) {
+                    brain.reactTimer -= dt;
+                } else {
+                    if (brain.reactAction === 'shield') {
+                        inp.def = true;
+                    } else if (brain.reactAction === 'crouch') {
+                        inp.down = true;
+                    } else if (brain.reactAction === 'jump') {
+                        inp.jump = true;
+                    } else if (brain.reactAction === 'fast_jump') {
+                        inp.jump = true;
+                        inp.def = true;
+                    } else if (brain.reactAction === 'down_action') {
+                        inp.down = true;
+                    }
+                    brain.reactHoldTimer -= dt;
+                    if (brain.reactHoldTimer <= 0) {
+                        brain.reactAction = null;
+                    }
+                    return inp;
+                }
+            }
+
+            if (me.isKorwin) {
+                // Leżenie po rozbiciu gipsu -> albo sam klika sklejanie ludzkim rytmem (co 0.26s), albo czeka na Berkowicza!
                 if (me.castBrokenDownTimer > 0) {
-                    if (me.castBrokenDownTimer > me.castBrokenMaxTimer - 0.15) {
+                    if (me.castBrokenDownTimer > me.castBrokenMaxTimer - 0.15 && me.castBrokenIdleTimer < 0.2) {
                         me._aiWaitForBerkowicz = Math.random() < 0.45;
                     }
-                    if (!me._aiWaitForBerkowicz && aiState.p1Timer <= 0) {
-                        inp.atk1Taps = 1;
-                        aiState.p1Timer = 0.24;
+                    if (!me._aiWaitForBerkowicz && brain.decisionCd <= 0) {
+                        if (doAtk1Tap()) brain.decisionCd = 0.24 + Math.random() * 0.10;
                     }
                     return inp;
                 }
 
-                // Jeśli spadając zgubił laskę -> próbuje ją złapać klawiszem S (↓)
-                if (me.droppedStaff && !me.droppedStaff.caught && !me.onGround && me.vy > 40) {
-                    if (Math.random() < 0.16) {
-                        inp.down = true;
-                        return inp;
+                // Upadek do tyłu po dashu Nieuczesanej -> ludzka reakcja na fikołek z laską (S)
+                if (me.backfallTimer > 0 && !brain.reactAction) {
+                    if (Math.random() < 0.65) {
+                        brain.reactAction = 'down_action';
+                        brain.reactTimer = 0.20 + Math.random() * 0.12;
+                        brain.reactHoldTimer = 0.12;
                     }
+                    return inp;
                 }
 
-                // Jeśli stoi opuszczona drabina blisko, podejdź ją zebrać
+                // Spadanie bez laski -> ludzka próba złapania laski klawiszem S
+                if (me.droppedStaff && !me.droppedStaff.caught && !me.onGround && me.vy > 40 && !brain.reactAction) {
+                    brain.reactAction = 'down_action';
+                    brain.reactTimer = 0.18 + Math.random() * 0.14;
+                    brain.reactHoldTimer = 0.12;
+                    return inp;
+                }
+
+                // Zbieranie strąconego kapelusza (cylinder)
+                if (me.hatDropped && me.hatDropped.onGround && me.onGround && !me.charging) {
+                    inp.left = me.hatDropped.x < me.x - 10;
+                    inp.right = me.hatDropped.x > me.x + 10;
+                    return inp;
+                }
+
+                // Zbieranie opuszczonej drabiny
                 const abandonedLad = ladders.find((l) => l.state === 'standing' && l.owner === me && l.abandoned);
-                if (abandonedLad && me.onGround && !me.charging && Math.abs(abandonedLad.x - me.x) < 240) {
+                if (abandonedLad && me.onGround && !me.charging && Math.abs(abandonedLad.x - me.x) < 220) {
                     inp.left = abandonedLad.x < me.x - 10;
                     inp.right = abandonedLad.x > me.x + 10;
                     return inp;
                 }
 
-                // Zeskocz z drabiny jeśli leci na nią pocisk lub zbliża się Nieuczesana
+                // Na drabinie: strzela FAJAJAJJ ludzkimi klikami albo zeskakuje po czasie reakcji
                 if (me.onLadder) {
-                    if (incoming || absDx < 150) {
-                        inp.jump = true;
-                        return inp;
-                    }
-                    if (aiState.p1Timer <= 0) {
-                        inp.atk1Taps = 1;
-                        aiState.p1Timer = 0.22;
+                    if ((incoming || absDx < 150) && !brain.reactAction) {
+                        brain.reactAction = 'jump';
+                        brain.reactTimer = 0.22 + Math.random() * 0.10;
+                        brain.reactHoldTimer = 0.08;
+                    } else if (brain.decisionCd <= 0 && me.fajajajCd <= 0) {
+                        const tier = 1 + Math.floor(Math.random() * 3);
+                        brain.activePlan = {
+                            type: 'tap_atk1_seq',
+                            tapsLeft: tier,
+                            tapInterval: 0.18 + Math.random() * 0.04,
+                            tapTimer: 0,
+                            postCd: 0.65 + Math.random() * 0.30
+                        };
                     }
                     return inp;
                 }
 
-                // Obrona tarczą przed lecącymi pociskami
-                if (incoming && me.shieldEnergy > 0.7 && !me.charging && Math.abs(incoming.x - me.x) < 130) {
-                    inp.def = true;
+                // Jeśli trzyma słuchawki Nieuczesanej na lasce i rywalka jest blisko -> podnosi laskę w górę (S)
+                if (me.heldHeadphones && absDx < 140 && !me.shieldActive) {
+                    inp.down = true;
+                    if (!foe.onGround && me.onGround && !brain.reactAction) {
+                        brain.reactAction = 'jump';
+                        brain.reactTimer = 0.24 + Math.random() * 0.10;
+                        brain.reactHoldTimer = 0.08;
+                    }
                     return inp;
                 }
 
-                // PROSZĘ PANA / PANI gdy przeciwnik jest w zasięgu
-                if (absDx < PROSZE_PANA_RANGE - 30 && me.proszepanaCd <= 0 && !me.charging && Math.random() < 0.025) {
-                    inp.atk1Held = true;
-                    return inp;
+                // Zauważenie nadlatującego pocisku -> zaplanowanie ludzkiej reakcji (tarcza lub skok po 0.22–0.34s!)
+                if (incoming && !brain.reactAction && !me.charging) {
+                    if (me.shieldEnergy > 0.7 && Math.abs(incoming.x - me.x) < 190 && Math.random() < 0.65) {
+                        brain.reactAction = 'shield';
+                        brain.reactTimer = 0.20 + Math.random() * 0.12;
+                        brain.reactHoldTimer = 0.34 + Math.random() * 0.22;
+                    } else if (me.onGround && incoming.y > GROUND_Y - 85 && Math.random() < 0.55) {
+                        brain.reactAction = 'jump';
+                        brain.reactTimer = 0.22 + Math.random() * 0.12;
+                        brain.reactHoldTimer = 0.08;
+                    }
                 }
 
                 // Ruch pozycyjny (w gipsie zatrzymuje się przed rzucaniem zaklęć)
-                if (aiState.p1MoveTimer <= 0) {
-                    if (absDx > 480) aiState.p1Dir = Math.sign(dx);
-                    else if (absDx < 200) aiState.p1Dir = -Math.sign(dx);
-                    else aiState.p1Dir = (Math.random() < 0.45 ? 0 : (Math.random() < 0.5 ? 1 : -1));
-                    aiState.p1MoveTimer = 0.45 + Math.random() * 0.55;
+                if (brain.moveTimer <= 0) {
+                    if (absDx > 480) brain.moveDir = Math.sign(dx);
+                    else if (absDx < 190) brain.moveDir = -Math.sign(dx);
+                    else brain.moveDir = (Math.random() < 0.45 ? 0 : (Math.random() < 0.5 ? 1 : -1));
+                    brain.moveTimer = 0.50 + Math.random() * 0.55;
+                }
+                if (!me.charging && !(me.castTimer > 0 && brain.decisionCd < 0.2)) {
+                    if (brain.moveDir < 0) inp.left = true;
+                    if (brain.moveDir > 0) inp.right = true;
                 }
 
-                if (!me.charging && !(me.castTimer > 0 && aiState.p1Timer < 0.15)) {
-                    if (aiState.p1Dir < 0) inp.left = true;
-                    if (aiState.p1Dir > 0) inp.right = true;
-                }
-
-                // Skok nad pociskiem + czasem wyczarowanie drabiny w locie
-                if (incoming && me.onGround && Math.abs(incoming.x - me.x) < 155 && incoming.y > GROUND_Y - 85) {
-                    inp.jump = true;
-                }
-                if (!me.onGround && me.y < GROUND_Y - 105 && me.castTimer <= 0 && Math.random() < 0.03) {
+                // Wyczarowanie drabiny w locie (S w szczycie skoku)
+                if (!me.onGround && me.y < GROUND_Y - 105 && me.castTimer <= 0 && !me.hatDropped && !me.heldHeadphones && me.ladderCooldown <= 0 && Math.random() < 0.025) {
                     inp.down = true;
                 }
 
-                // Ładowanie AJSEM / TIBITI / OOOOO (po 3 trafieniach, na ;) lub FAJAJAJJ!! (1-3 stopnie, na L)
-                if (aiState.p1Timer <= 0) {
-                    if (me.ajsemHits >= 3 && me.chargeTime < 1.15) {
-                        inp.atk2 = true;
-                        inp.atk2Taps = 1;
-                        aiState.p1Timer = 0.17 + Math.random() * 0.1;
-                    } else if (me.charging) {
-                        aiState.p1Timer = 0.45; // Puść ; aby wystrzelić AJSEM/TIBITI/OOOOO!!
+                // Świadome decyzje ofensywne (w ludzkim tempie!)
+                if (brain.decisionCd <= 0 && !me.charging && me.onGround) {
+                    const roll = Math.random();
+                    if (absDx <= CLOSE_MELEE_RANGE && me.meleeCd <= 0 && roll < 0.45) {
+                        // Pacnięcie laską w pupę (krótki klik L) lub kradzież słuchawek (klik ;)
+                        if (!foe.isKorwin && !foe.headphonesMissing && !me.heldHeadphones && !droppedHeadphones && Math.random() < 0.45) {
+                            if (doAtk2Tap()) brain.decisionCd = 0.55;
+                        } else {
+                            if (doAtk1Tap()) brain.decisionCd = 0.55;
+                        }
+                    } else if (absDx < PROSZE_PANA_RANGE - 25 && me.proszepanaCd <= 0 && !me.hatDropped && roll < 0.30) {
+                        // PROSZĘ PANA / PANI — realne przytrzymanie L przez 0.36s jak człowiek!
+                        brain.activePlan = { type: 'hold_atk1', holdTimer: 0.36 };
+                    } else if (me.ajsemHits >= 3 && roll < 0.65) {
+                        // Pełna sekwencja AJSEM -> TIBITI -> OOOOO!! (3 oddzielne kliknięcia ; co ~0.21s!)
+                        brain.activePlan = {
+                            type: 'tap_atk2_seq',
+                            tapsLeft: 2 + Math.floor(Math.random() * 2), // 2 (TIBITI) lub 3 (OOOOO!!)
+                            tapInterval: 0.20 + Math.random() * 0.05,
+                            tapTimer: 0
+                        };
                     } else if (me.fajajajCd <= 0) {
-                        inp.atk1Taps = 1 + Math.floor(Math.random() * 3);
-                        aiState.p1Timer = 0.55 + Math.random() * 0.25;
+                        // FAJAJAJJ!! (1, 2 lub 3 stopnie — każde kliknięcie osobno co 0.18–0.22s!)
+                        const tier = 1 + Math.floor(Math.random() * 3);
+                        brain.activePlan = {
+                            type: 'tap_atk1_seq',
+                            tapsLeft: tier,
+                            tapInterval: 0.18 + Math.random() * 0.04,
+                            tapTimer: 0,
+                            postCd: 0.62 + Math.random() * 0.35
+                        };
+                    } else {
+                        brain.decisionCd = 0.28 + Math.random() * 0.20;
                     }
                 }
                 return inp;
             } else {
-                // AI NIEUCZESANEJ
-                aiState.p2Timer -= dt;
-                aiState.p2MoveTimer -= dt;
-
-                // Kontra Foto na PROSZĘ PANA!
-                if (foe.isKorwin && foe.proszepanaActiveTimer > 0 && absDx < PROSZE_PANA_RANGE && me.fotoCd <= 0) {
-                    inp.atk1Held = true;
+                // UCZCIWE AI NIEUCZESANEJ
+                // 1) Jeśli brakuje jej słuchawek i leżą na ziemi -> podbiega po nie!
+                if (me.headphonesMissing && droppedHeadphones && droppedHeadphones.onGround && me.onGround) {
+                    inp.left = droppedHeadphones.x < me.x - 8;
+                    inp.right = droppedHeadphones.x > me.x + 8;
                     return inp;
                 }
 
-                // Pochylenie przed wysokim AJSEM Korwina!
-                if (incoming && incoming.isKorwin && incoming.fromHigh && incoming.y < GROUND_Y - 62 && me.onGround) {
-                    inp.down = true;
+                // 2) Kontra Foto na PROSZĘ PANA! (realne przytrzymanie Num1 0.36s po ludzkim czasie reakcji!)
+                if (foe.isKorwin && foe.proszepanaActiveTimer > 0 && absDx < PROSZE_PANA_RANGE && me.fotoCd <= 0 && brain.decisionCd <= 0) {
+                    brain.activePlan = { type: 'hold_atk1', holdTimer: 0.36 };
                     return inp;
                 }
 
-                // Wbiegnij i popchnij stojącą drabinę Korwina jeśli blisko!
-                const korwinLad = ladders.find((l) => l.state === 'standing' && l.owner === foe);
-                if (korwinLad && Math.abs(korwinLad.x - me.x) < 220 && me.onGround) {
-                    inp.left = korwinLad.x < me.x;
-                    inp.right = korwinLad.x > me.x;
-                    if (Math.abs(korwinLad.x - me.x) < 130 && me.dashCd <= 0) {
-                        inp.def = true;
-                    }
-                    return inp;
-                }
-
-                // Unik przed dużym OOOOO!!
-                if (incoming && incoming.stage >= 1 && Math.abs(incoming.x - me.x) < 165) {
-                    if (me.dashCd <= 0) {
-                        inp.def = true;
-                        inp.jump = true;
-                        return inp;
-                    }
-                    if (me.onGround) {
-                        inp.jump = true;
+                // 3) Zauważenie nadlatującego pocisku -> ludzka reakcja po 0.22–0.34s!
+                if (incoming && !brain.reactAction) {
+                    if (incoming.isKorwin && incoming.fromHigh && incoming.y < GROUND_Y - 62 && me.onGround) {
+                        brain.reactAction = 'crouch';
+                        brain.reactTimer = 0.22 + Math.random() * 0.11;
+                        brain.reactHoldTimer = 0.42;
+                    } else if (incoming.stage >= 1 && Math.abs(incoming.x - me.x) < 195 && me.dashCd <= 0) {
+                        brain.reactAction = 'fast_jump';
+                        brain.reactTimer = 0.22 + Math.random() * 0.12;
+                        brain.reactHoldTimer = 0.10;
+                    } else if (me.onGround && Math.abs(incoming.x - me.x) < 170 && Math.random() < 0.45) {
+                        brain.reactAction = 'jump';
+                        brain.reactTimer = 0.23 + Math.random() * 0.12;
+                        brain.reactHoldTimer = 0.08;
                     }
                 }
 
-                // Ruch
-                if (aiState.p2MoveTimer <= 0) {
-                    if (absDx > 430) aiState.p2Dir = Math.sign(dx);
-                    else if (absDx < 160) aiState.p2Dir = -Math.sign(dx);
-                    else aiState.p2Dir = Math.random() < 0.5 ? 1 : -1;
-                    aiState.p2MoveTimer = 0.35 + Math.random() * 0.45;
-                }
-                if (aiState.p2Dir < 0) inp.left = true;
-                if (aiState.p2Dir > 0) inp.right = true;
-
-                // Wyrzut Emocji po 3 trafieniach
-                if (me.emotionHits >= 3 && absDx < 520 && Math.random() < 0.08) {
-                    inp.atk2 = true;
+                // 4) Jeśli Korwin ma słuchawki na podniesionej lasce blisko -> próba szybkiego skoku (↑+Num3)!
+                if (me.headphonesMissing && foe.isKorwin && foe.heldHeadphones && absDx < 95 && me.dashCd <= 0 && me.onGround && brain.decisionCd <= 0) {
+                    brain.reactAction = 'fast_jump';
+                    brain.reactTimer = 0.18 + Math.random() * 0.12;
+                    brain.reactHoldTimer = 0.10;
+                    brain.decisionCd = 0.85;
                     return inp;
                 }
 
-                // Prośba o foto z bliska
-                if (absDx < CLOSE_FOTO_RANGE - 10 && me.fotoCd <= 0 && Math.random() < 0.03) {
-                    inp.atk1Held = true;
-                    return inp;
+                // 5) Ruch pozycyjny
+                if (brain.moveTimer <= 0) {
+                    if (absDx > 430) brain.moveDir = Math.sign(dx);
+                    else if (absDx < 155) brain.moveDir = -Math.sign(dx);
+                    else brain.moveDir = (Math.random() < 0.3 ? 0 : (Math.random() < 0.5 ? 1 : -1));
+                    brain.moveTimer = 0.42 + Math.random() * 0.48;
                 }
+                if (brain.moveDir < 0) inp.left = true;
+                if (brain.moveDir > 0) inp.right = true;
 
-                // Klikanie porcji _-^
-                if (aiState.p2Timer <= 0) {
-                    inp.atk1Taps = 1;
-                    aiState.p2Timer = 0.14 + Math.random() * 0.14;
+                // 6) Świadome decyzje ofensywne (w ludzkim tempie, realne porcje 1-3 klików!)
+                if (brain.decisionCd <= 0) {
+                    const roll = Math.random();
+                    if (me.emotionHits >= 3 && !me.headphonesMissing && absDx < 520 && roll < 0.38) {
+                        // Wyrzut Emocji (klik Num2)
+                        if (doAtk2Tap()) brain.decisionCd = 0.65 + Math.random() * 0.25;
+                    } else if (absDx <= CLOSE_MELEE_RANGE && foe.isKorwin && me.meleeCd <= 0 && roll < 0.40) {
+                        // Z bliska: strącenie kapelusza (klik Num1), głupkowaty śmiech (Num2) albo prośba o Foto (trzymaj Num1 0.36s)
+                        if (me.fotoCd <= 0 && Math.random() < 0.32) {
+                            brain.activePlan = { type: 'hold_atk1', holdTimer: 0.36 };
+                        } else if (foe.facing === -1 && me.laughCd <= 0 && Math.random() < 0.45) {
+                            if (doAtk2Tap()) brain.decisionCd = 0.55;
+                        } else {
+                            if (doAtk1Tap()) brain.decisionCd = 0.55;
+                        }
+                    } else {
+                        // Normalna porcja _-^ (1, 2 lub 3 fizyczne kliknięcia co 0.17–0.22s + ludzka pauza po serii!)
+                        const burstCount = 1 + Math.floor(Math.random() * 3);
+                        brain.activePlan = {
+                            type: 'tap_atk1_seq',
+                            tapsLeft: burstCount,
+                            tapInterval: 0.17 + Math.random() * 0.05,
+                            tapTimer: 0,
+                            postCd: 0.44 + Math.random() * 0.36
+                        };
+                    }
                 }
                 return inp;
             }
@@ -4467,12 +4689,19 @@
                 addFloatingText(kFighter.x, kFighter.y - 108, `🌀 WCIŚNIJ ${kFighter.getKeyLabel('down')} — FIKOŁEK I WYSKOK LASKĄ!`, '#fde047', 13);
             }
 
-            // Interakcja ze słuchawkami na lasce Korwina (odbieranie szybkim skokiem lub z bliska)
+            // Interakcja ze słuchawkami na lasce Korwina (odbieranie szybkim skokiem, z bliska lub z odłożonej laski przy FAJAJAJJ!)
             if (kFighter && nFighter && kFighter.heldHeadphones) {
-                const tipX = kFighter.x + kFighter.facing * (kFighter.raisingHeadphones ? 8 : 26);
-                const tipY = kFighter.y - (kFighter.raisingHeadphones ? 148 : 88);
+                let tipX, tipY;
+                if (kFighter.fajajajStaff) {
+                    const st = kFighter.fajajajStaff;
+                    tipX = st.x + Math.cos(st.rot || 0) * 36 * st.facing;
+                    tipY = st.y + Math.sin(st.rot || 0) * 36 * st.facing;
+                } else {
+                    tipX = kFighter.x + kFighter.facing * (kFighter.raisingHeadphones ? 8 : 26);
+                    tipY = kFighter.y - (kFighter.raisingHeadphones ? 148 : 88);
+                }
                 const nReachX = nFighter.x + nFighter.facing * 10;
-                const nReachY = nFighter.y - 68;
+                const nReachY = kFighter.fajajajStaff ? (nFighter.y - 26) : (nFighter.y - 68);
                 const grabDist = Math.hypot(nReachX - tipX, nReachY - tipY);
                 if (grabDist < 42 && kFighter.meleeCd <= 0.35) {
                     kFighter.heldHeadphones = false;
@@ -5230,6 +5459,10 @@
                 ctx.beginPath();
                 ctx.arc(34, -2, 3, 0, Math.PI * 2);
                 ctx.fill();
+                // Jeśli Korwin ma na lasce słuchawki Nieuczesanej -> odkłada laskę RAZEM ze słuchawkami!
+                if (w.heldHeadphones) {
+                    drawHeadphonesProp(36, 0, Math.PI * 0.5, 0.85);
+                }
                 ctx.restore();
             }
 
@@ -5829,8 +6062,10 @@
                 ctx.beginPath();
                 ctx.arc(0, -56, 8.5, 0, Math.PI * 2);
                 ctx.fill();
-                // Dyndające słuchawki na samym czubku wysoko w górze!
-                drawHeadphonesProp(0, -56, Math.sin(worldTime * 14) * 0.16, 0.88);
+                // Dyndające słuchawki na samym czubku wysoko w górze (+ podskok po AJSEM/TIBITI/OOOOO!!)!
+                const hopDyUp = w.staffHpHop ? w.staffHpHop.dy : 0;
+                const hopRotUp = w.staffHpHop ? w.staffHpHop.rot : Math.sin(worldTime * 14) * 0.16;
+                drawHeadphonesProp(0, -56 + hopDyUp, hopRotUp, 0.88);
                 ctx.restore();
             } else if (w.fajajajStaff) {
                 // Magiczne przyciąganie laski z powrotem do ręki (wyciągnięta dłoń z poświatą!)
@@ -5961,7 +6196,9 @@
                 ctx.arc(13, -50, 3.2, 0, Math.PI * 2);
                 ctx.fill();
                 if (w.heldHeadphones) {
-                    drawHeadphonesProp(15, -48, Math.sin(worldTime * 12) * 0.15, 0.85);
+                    const hopDy = w.staffHpHop ? w.staffHpHop.dy : 0;
+                    const hopRot = w.staffHpHop ? w.staffHpHop.rot : Math.sin(worldTime * 12) * 0.15;
+                    drawHeadphonesProp(15, -48 + hopDy, hopRot, 0.85);
                 }
                 ctx.restore();
             }
@@ -6457,8 +6694,14 @@
                 } else {
                     const holder = (p1 && p1.heldHeadphones) ? p1 : ((p2 && p2.heldHeadphones) ? p2 : null);
                     if (holder) {
-                        hx = holder.x + holder.facing * (holder.raisingHeadphones ? 10 : 26);
-                        hy = holder.y - (holder.raisingHeadphones ? 166 : 106);
+                        if (holder.fajajajStaff) {
+                            const st = holder.fajajajStaff;
+                            hx = st.x + Math.cos(st.rot || 0) * 36 * st.facing;
+                            hy = st.y + Math.sin(st.rot || 0) * 36 * st.facing - 22;
+                        } else {
+                            hx = holder.x + holder.facing * (holder.raisingHeadphones ? 10 : 26);
+                            hy = holder.y - (holder.raisingHeadphones ? 166 : 106);
+                        }
                     }
                 }
                 if (hx !== null && hy !== null) {
@@ -6707,6 +6950,8 @@
             polaroidBanner = null;
             berkowiczHelper = null;
             droppedPan = null;
+            aiState[1] = createAIBrain();
+            aiState[2] = createAIBrain();
             matchElapsed = 0;
             screenShake = 0;
             cameraFlash = 0;
