@@ -1,4 +1,4 @@
-# ⚔️ Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha • 19:32 31-12-2026) ⚔️
+# ⚔️ Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha • 20:10 31-12-2026) ⚔️
 
 Z okazji powrotu Berkowicza do Korwina, wywajbowałem w **Neon Rozszerzony** w około godzinę gierkę: pojedynek z rzucania zaklęć przez Korwina i taką streamerkę Nieuczesaną, co też słynie z rzucania speli.
 

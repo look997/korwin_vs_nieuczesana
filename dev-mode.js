@@ -607,8 +607,8 @@
             id: 'k_fajajaj',
             group: 'korwin_magic',
             char: 'korwin',
-            label: '🟠 FAJAJAJJ!! (stopień 3 — L ×3)',
-            desc: 'Pełne falujące FAJAJAJJ!! (74 dmg, clash 10, CD 1.35s)',
+            label: '🟠 FAJAJAJAJ!! (stopień 3 — L ×3)',
+            desc: 'Pełne falujące FAJAJAJAJ!! (74 dmg, clash 10, CD 1.35s)',
             apply(w) {
                 if (!w.isKorwin) return;
                 w.fajajajCd = 0;
@@ -1740,8 +1740,8 @@
                     { text: 'AJSEM!', meta: 'Korwin etap 0 (55 dmg, clash 6)' },
                     { text: 'TIBITI!!', meta: 'Korwin etap 1 (135 dmg, clash 14)' },
                     { text: 'OOOOO!!', meta: 'Korwin etap 2 (240 dmg, clash 35)' },
-                    { text: 'FAJAJAJJ!!', meta: 'Korwin falujące (68 dmg, clash 8)' },
-                    { text: 'FAJAJAJJ?! ⚡', meta: 'Korwin niestabilne w gipsie (76 dmg, clash 9)' },
+                    { text: 'FAJAJAJAJ!!', meta: 'Korwin falujące stopień 3 (74 dmg, clash 10)' },
+                    { text: 'FAJAJAJAJ?! ⚡', meta: 'Korwin niestabilne w gipsie (76 dmg, clash 9)' },
                     { text: 'yyy...?', meta: 'Zdezorientowany pocisk (Korwin 18 / Nieu 8)' },
                     { text: 'NIEEEE!! / BOŻE!! / SERIO?! / EMOCJE!! / AAAAA!!', meta: 'Wyrzut Emocji (5 pocisków × 24 dmg)' }
                 ]
@@ -2027,6 +2027,235 @@
     }
 
     // ---------------------------------------------------------------------
+    // KATALOG AKCJI KLAWISZOWYCH W KONTEKŚCIE (do szukania po klawiszu, sposobie wciśnięcia i nazwie zaklęcia)
+    // ---------------------------------------------------------------------
+    const KEY_ACTION_CATALOG = [
+        // KORWIN
+        {
+            id: 'ka_k_l_close',
+            char: 'korwin',
+            keys: 'L (krótki klik z bliska)',
+            label: 'Pac laską w pupę',
+            ctx: 'l num1 klik z bliska pac pupa laska melee uderzenie korwin',
+            tip: 'Klawisz: L (lub Num1) — krótki klik z bliska (≤119px).\n• Co robi: Korwin macha laską po łuku od dołu w pupę Nieuczesanej (-28 HP, -1 pkt Wyrzutu). Z bliska ZAWSZE pac — nigdy nie wysmykuje się FAJAJAJAJ!!',
+            chainStateId: 'k_melee_spank',
+            sim: { kind: 'taps', field: 'atk1Taps', count: 1, interval: 0.18 }
+        },
+        {
+            id: 'ka_k_l_1',
+            char: 'korwin',
+            keys: 'L (1× klik z dystansu)',
+            label: 'FAJ! (1. stopień FAJAJAJAJ)',
+            ctx: 'l num1 klik 1x raz z dystansu faj fajajaj fajajajaj zaklecie korwin',
+            tip: 'Klawisz: L (lub Num1) — pojedynczy klik z dystansu.\n• Co robi: 1. stopień FAJAJAJAJ!! (FAJ!, 28 dmg) z jednym machnięciem dłońmi.',
+            chainStateId: 'k_fajajaj_1',
+            sim: { kind: 'taps', field: 'atk1Taps', count: 1, interval: 0.18 }
+        },
+        {
+            id: 'ka_k_l_2',
+            char: 'korwin',
+            keys: 'L (2× szybki klik z dystansu)',
+            label: 'FAJAJ!! (2. stopień FAJAJAJAJ)',
+            ctx: 'l num1 klik 2x dwa razy z dystansu faj fajaj fajajajaj zaklecie korwin',
+            tip: 'Klawisz: L (lub Num1) — 2 szybkie kliki z dystansu.\n• Co robi: 2. stopień FAJAJAJAJ!! (FAJAJ!!, 50 dmg) z ponownym machnięciem dłońmi.',
+            chainStateId: 'k_fajajaj_2',
+            sim: { kind: 'taps', field: 'atk1Taps', count: 2, interval: 0.17 }
+        },
+        {
+            id: 'ka_k_l_3',
+            char: 'korwin',
+            keys: 'L (3× szybki klik z dystansu)',
+            label: 'FAJAJAJAJ!! (3. stopień — pełne)',
+            ctx: 'l num1 klik 3x trzy razy z dystansu faj fajaj fajajajaj zaklecie laska spada korwin',
+            tip: 'Klawisz: L (lub Num1) — 3 szybkie kliki z dystansu.\n• Co robi: Pełne FAJAJAJAJ!! (74 dmg), 3 machnięcia dłońmi, laska spada (razem ze słuchawkami) i magicznie wraca do dłoni.',
+            chainStateId: 'k_fajajaj',
+            sim: { kind: 'taps', field: 'atk1Taps', count: 3, interval: 0.17 }
+        },
+        {
+            id: 'ka_k_l_hold',
+            char: 'korwin',
+            keys: 'L (przytrzymaj ≥0.30s)',
+            label: 'PROSZĘ PANA / PANI!',
+            ctx: 'l num1 przytrzymaj hold prosze pana prosze pani dezorientacja fala banki niewyraznie korwin',
+            tip: 'Klawisz: L (lub Num1) — przytrzymaj ≥0.30s (wymaga kapelusza).\n• Co robi: Zawsze puszcza pełną falę z bańkami. Gdy gotowe i w zasięgu → dezorientuje; gdy na CD → niewyraźne mamrotanie kursywą.',
+            chainStateId: 'k_prosze_pana',
+            sim: { kind: 'hold', field: 'atk1Held', duration: 0.36 }
+        },
+        {
+            id: 'ka_k_l_pose',
+            char: 'korwin',
+            keys: 'L (klik w fazie POSE foto)',
+            label: 'Kontra Foto: „Zawsze się trochę...”',
+            ctx: 'l num1 klik foto pose kontra zawsze sie troche brednia korwin',
+            tip: 'Klawisz: L (lub Num1) — klik w fazie POSE wspólnego foto.\n• Co robi: Rzuca „Zawsze się trochę...”, zadaje -45 HP, oszałamia Nieuczesaną i udaremnia jej brednię.',
+            chainStateId: 's_photo_korwin_counter',
+            sim: { kind: 'taps', field: 'atk1Taps', count: 1, interval: 0.18 }
+        },
+        {
+            id: 'ka_k_semi_1',
+            char: 'korwin',
+            keys: '; (1× klik z dystansu)',
+            label: 'Małe AJSEM! (dostępne zawsze)',
+            ctx: '; srednik num2 klik 1x raz ajsem tibiti ooo ooooo korwin',
+            tip: 'Klawisz: ; (lub Num2) — pojedynczy klik z dystansu.\n• Co robi: Zawsze odpala małe AJSEM! (55 dmg) i nie zeruje licznika 3 trafień.',
+            chainStateId: 'k_charge_ajsem',
+            sim: { kind: 'taps', field: 'atk2Taps', holdAlso: 'atk2', count: 1, interval: 0.18 }
+        },
+        {
+            id: 'ka_k_semi_3',
+            char: 'korwin',
+            keys: '; (klikaj 3× przy 3/3 trafień)',
+            label: 'AJSEM → TIBITI!! → OOOOO!!',
+            ctx: '; srednik num2 klikaj 2x 3x mash ajsem tibiti ooo ooooo 3/3 super korwin',
+            tip: 'Klawisz: ; (lub Num2) — klikaj po kolei 1→2→3 przy odblokowanych 3 trafieniach.\n• Co robi: Kolejno ładuje AJSEM → TIBITI!! → OOOOO!! (każde słowo po kolei bez pomijania) i strzela po puszczeniu.',
+            chainStateId: 'k_fire_charged',
+            sim: { kind: 'taps', field: 'atk2Taps', holdAlso: 'atk2', count: 3, interval: 0.21 }
+        },
+        {
+            id: 'ka_k_semi_hold',
+            char: 'korwin',
+            keys: '; (przytrzymaj bez klikania)',
+            label: 'Podtrzymanie ładowania AJSEM (brak osobnej akcji)',
+            ctx: '; srednik num2 przytrzymaj hold ajsem tibiti ooo ooooo korwin',
+            tip: 'Klawisz: ; (lub Num2) — samo przytrzymanie.\n• Co robi: Brak osobnej akcji — przytrzymanie jedynie podtrzymuje bieżący etap ładowania AJSEM/TIBITI/OOOOO przed wypuszczeniem (strzał następuje po puszczeniu).',
+            chainStateId: 'k_charge_ajsem',
+            sim: { kind: 'hold', field: 'atk2', tapFirst: 'atk2Taps', duration: 0.55 }
+        },
+        {
+            id: 'ka_k_semi_close',
+            char: 'korwin',
+            keys: '; (klik z bliska)',
+            label: 'Zabranie słuchawek na laskę',
+            ctx: '; srednik num2 klik z bliska sluchawki discord zabranie kradziez korwin ajsem',
+            tip: 'Klawisz: ; (lub Num2) — klik z bliska (≤105px) przy Nieuczesanej ze słuchawkami.\n• Co robi: Zabiera jej słuchawki na czubek laski (odcina ją od podpowiedzi z Discorda).',
+            chainStateId: 'k_steal_headphones',
+            sim: { kind: 'taps', field: 'atk2Taps', count: 1, interval: 0.18 }
+        },
+        {
+            id: 'ka_k_s_hold',
+            char: 'korwin',
+            keys: 'S (trzymaj ze słuchawkami)',
+            label: 'Uniesienie laski ze słuchawkami w górę',
+            ctx: 's dol strzalka przytrzymaj hold sluchawki laska w gore korwin',
+            tip: 'Klawisz: S (lub ↓) — przytrzymaj mając słuchawki Nieuczesanej na lasce.\n• Co robi: Podnosi laskę ze słuchawkami wysoko nad głowę (Nieuczesana musi użyć szybkiego skoku ↑+Num3).',
+            chainStateId: 'k_raise_headphones',
+            sim: { kind: 'hold', field: 'down', duration: 0.9 }
+        },
+        {
+            id: 'ka_k_s_air',
+            char: 'korwin',
+            keys: 'S (w locie / w upadku)',
+            label: 'Drabina (W+S) / Chwyć laskę / Fikołek',
+            ctx: 's dol strzalka w locie drabina zlap laske fikolek dash korwin',
+            tip: 'Klawisz: S (lub ↓) w powietrzu lub w upadku.\n• Co robi: W locie wyczarowuje drabinę (lub łapie upuszczoną laskę w gipsie); w upadku do tyłu po dashu robi fikołek i wyskok laską.',
+            chainStateId: 'k_on_ladder',
+            sim: { kind: 'hold', field: 'down', duration: 0.18 }
+        },
+        {
+            id: 'ka_k_quote_hold',
+            char: 'korwin',
+            keys: "' (przytrzymaj — tarcza)",
+            label: 'Tarcza Logiki (z bliska: odepchnięcie)',
+            ctx: "' apostrof num3 przytrzymaj hold tarcza logika argumenty rurkowce odepchniecie korwin",
+            tip: "Klawisz: ' (lub Num3) — przytrzymaj.\n• Co robi: Aktywuje tarczę Logiki (argumenty wyskakują przy zwarciu z atakiem); użyta z bliska (≤96px) odpycha rywala kosztem 50% tarczy.",
+            chainStateId: 'k_shield_block',
+            sim: { kind: 'hold', field: 'def', duration: 0.7 }
+        },
+        {
+            id: 'ka_k_w_foto',
+            char: 'korwin',
+            keys: 'W (skok w fazie REQUEST foto)',
+            label: 'Kontra Foto: ucieczka na drabinę',
+            ctx: 'w gora skok foto request kontra drabina nie ma dowodu korwin',
+            tip: 'Klawisz: W (lub ↑) w fazie REQUEST wspólnego foto (bez gipsu i z kapeluszem).\n• Co robi: Korwin ucieka na drabinę („NIE MA DOWODU...”) i przerywa prośbę o zdjęcie.',
+            chainStateId: 's_photo_ladder_counter',
+            sim: { kind: 'hold', field: 'jump', duration: 0.12 }
+        },
+        // NIEUCZESANA
+        {
+            id: 'ka_n_num1_close',
+            char: 'nieu',
+            keys: 'Num1 (krótki klik z bliska)',
+            label: 'Strącenie kapelusza Korwina',
+            ctx: 'num1 l krotki klik z bliska kapelusz cylinder stracenie nieuczesana',
+            tip: 'Klawisz: Num1 (lub L) — krótki klik i puszczenie z bliska (≤105px).\n• Co robi: Strąca cylinder Korwina (traci moc Proszę Pana, drabinę i 1 pkt AJSEM dopóki nie podniesie kapelusza).',
+            chainStateId: 'n_steal_hat',
+            sim: { kind: 'taps', field: 'atk1Taps', count: 1, interval: 0.18 }
+        },
+        {
+            id: 'ka_n_num1_dist',
+            char: 'nieu',
+            keys: 'Num1 (1–3× klik z dystansu)',
+            label: 'Porcje zaklęć _-^ (1–3 spele)',
+            ctx: 'num1 l klik 1x 2x 3x porcje spele slowotok drabina nieuczesana',
+            tip: 'Klawisz: Num1 (lub L) — 1 do 3 kliknięć z dystansu.\n• Co robi: Wysyła porcję speli _-^ (1=chwieje drabinę, 2=łamie drabinę, 3=wywrotka i gips!).',
+            chainStateId: 'n_burst_3',
+            sim: { kind: 'taps', field: 'atk1Taps', count: 3, interval: 0.17 }
+        },
+        {
+            id: 'ka_n_num1_hold',
+            char: 'nieu',
+            keys: 'Num1 (przytrzymaj ≥0.30s)',
+            label: 'Wspólne Foto / Kontra na Proszę Pana',
+            ctx: 'num1 l przytrzymaj hold foto zdjecie kontra prosze pana nieuczesana',
+            tip: 'Klawisz: Num1 (lub L) — przytrzymaj ≥0.30s z bliska (≤130px) lub w oknie Proszę Pana.\n• Co robi: Rozpoczyna wspólne Foto (jeśli Korwin jest na drabinie, schodzi do zdjęcia).',
+            chainStateId: 's_photo_request',
+            sim: { kind: 'hold', field: 'atk1Held', duration: 0.36 }
+        },
+        {
+            id: 'ka_n_num2_close',
+            char: 'nieu',
+            keys: 'Num2 (klik z bliska)',
+            label: 'Głupkowaty śmiech w twarz',
+            ctx: 'num2 ; klik z bliska smiech ucho lewe prawe gluche nieuczesana',
+            tip: 'Klawisz: Num2 (lub ;) — klik z bliska (≤125px).\n• Co robi: Śmiech w twarz Korwina — na lewe ucho (twarz w lewo) odskakuje łapiąc się za uszy; na prawe (głuche) odpowiada, że i tak nie słyszy.',
+            chainStateId: 'n_crazy_laugh_left',
+            sim: { kind: 'taps', field: 'atk2Taps', holdAlso: 'atk2', count: 1, interval: 0.18 }
+        },
+        {
+            id: 'ka_n_num2_dist',
+            char: 'nieu',
+            keys: 'Num2 (klik przy 3/3 trafień)',
+            label: 'Wyrzut Emocji (5 pocisków)',
+            ctx: 'num2 ; klik 3/3 wyrzut emocji super nieuczesana',
+            tip: 'Klawisz: Num2 (lub ;) z dystansu przy 3/3 trafień (wymaga słuchawek).\n• Co robi: Wystrzeliwuje wachlarz 5 fioletowych pocisków Wyrzutu Emocji.',
+            chainStateId: 'n_emotion_fire',
+            sim: { kind: 'taps', field: 'atk2Taps', holdAlso: 'atk2', count: 1, interval: 0.18 }
+        },
+        {
+            id: 'ka_n_fast_jump',
+            char: 'nieu',
+            keys: '↑ + Num3 (szybki skok w górę)',
+            label: 'Szybki skok (sięga słuchawek w górze!)',
+            ctx: 'gora strzalka w num3 apostrof szybki skok super skok sluchawki laska nieuczesana',
+            tip: 'Klawisze: ↑ + Num3 (lub W + \').\n• Co robi: Szybszy, wyższy skok w górę (vy=-900) — pozwala dosięgnąć słuchawek na wysoko podniesionej lasce Korwina.',
+            chainStateId: 'n_reclaim_headphones_fast_jump',
+            sim: { kind: 'hold2', f1: 'jump', f2: 'def', duration: 0.14 }
+        },
+        {
+            id: 'ka_n_dash',
+            char: 'nieu',
+            keys: 'Num3 (unik poziomy)',
+            label: 'Unik / przeskok przez Korwina',
+            ctx: 'num3 apostrof unik dash przeskok przez korwina fikolek nieuczesana',
+            tip: 'Klawisz: Num3 (lub \') bez skoku.\n• Co robi: Szybki dash poziomy — przeskoczenie po ziemi przez Korwina wywraca go do tyłu (musi nacisnąć S!).',
+            chainStateId: 'n_dash',
+            sim: { kind: 'hold', field: 'def', duration: 0.14 }
+        },
+        {
+            id: 'ka_n_crouch',
+            char: 'nieu',
+            keys: '↓ (przytrzymaj na ziemi)',
+            label: 'Pochylenie (unik wysokiego AJSEM)',
+            ctx: 'dol s strzalka przytrzymaj hold pochylenie crouch unik ajsem nieuczesana',
+            tip: 'Klawisz: ↓ (lub S) na ziemi.\n• Co robi: Obniża hitbox do 44px — pozwala przejść bez obrażeń pod wysokim AJSEM z powietrza/drabiny.',
+            chainStateId: 'n_crouch',
+            sim: { kind: 'hold', field: 'down', duration: 0.7 }
+        }
+    ];
+    const KEY_ACTION_MAP = Object.fromEntries(KEY_ACTION_CATALOG.map((k) => [k.id, k]));
+
+    // ---------------------------------------------------------------------
     // GŁÓWNY OBIEKT DevMode
     // ---------------------------------------------------------------------
     const DEFAULT_COLLAPSED = {
@@ -2039,6 +2268,7 @@
         nieu: false,
         shared: false,
         live_actions: false,
+        key_actions: false,
         live_inspector: false,
         sequences: false
     };
@@ -2055,6 +2285,7 @@
         history: 'Ostatnie 12 wywołań (stany, kombinacje, sekwencje). Klik ▶ powtarza dokładnie ten wpis bez zmiany bieżącego celu.',
         live_inspector: 'Surowe pola obiektu Wizard aktualizowane na bieżąco. Złote podświetlenie oznacza aktywny stan lub timer wpływający na zachowanie postaci.',
         live_actions: 'Wylicza 1:1 z logiki gry, które akcje są teraz dozwolone, zmienione albo zablokowane — wraz z dokładnym powodem blokady z kodu.',
+        key_actions: 'Pełna mapa akcji klawiszowych w kontekście (klik, przytrzymanie, z bliska, w locie, w foto). Klik i pętla ♾️ symulują prawdziwe wciskanie klawisza (respektując aktualną sytuację gry), a 🎬 odtwarza sekwencję prowadzącą do tej sytuacji.',
         texts: 'Wszystkie dialogi i napisy z gry. 💬 pokazuje tekst jako dymek nad postacią, ✨ jako unoszący się napis — do sprawdzenia czytelności na Canvasie.',
         mechanics: 'Ściągawka aktualnych liczb z silnika (obrażenia, clashHP, zasięgi, cooldowny i czasy trwania) bez szukania w kodzie.',
         sequences: 'Odtwarzasz wieloetapowe scenariusze z opóźnieniami, krokujesz je ręcznie (⏭ Krok) albo puszczasz w pętli (♾️), by wielokrotnie sprawdzać przejścia między stanami.',
@@ -2105,10 +2336,12 @@
         freezeAI: false,
         showOverlay: false,
 
-        // Kombinator, powtarzanie i zapętlanie dowolnego stanu
+        // Kombinator, powtarzanie, zapętlanie stanów i symulacja akcji klawiszowych
         selectedStates: new Set(),
         lastAction: null,
         history: [],
+        keyActionLoop: { active: false, keyId: null, intervalMs: 1350, nextAt: 0 },
+        _simTasks: [],
         stateLoop: {
             active: false,
             stateId: null,
@@ -2668,6 +2901,14 @@
                 }
             }
 
+            if (this.keyActionLoop.active && this.keyActionLoop.keyId) {
+                const now = performance.now();
+                if (now >= this.keyActionLoop.nextAt) {
+                    this.triggerKeyAction(this.keyActionLoop.keyId);
+                    this.keyActionLoop.nextAt = now + this.keyActionLoop.intervalMs;
+                }
+            }
+
             this._uiRefreshAcc++;
             if (this._uiRefreshAcc >= 7) {
                 this._uiRefreshAcc = 0;
@@ -2911,6 +3152,78 @@
             this.renderLeftPanel();
         },
 
+        applySimulatedInputs(dt, inp1, inp2) {
+            if (!this._simTasks || this._simTasks.length === 0) return;
+            for (let i = this._simTasks.length - 1; i >= 0; i--) {
+                const task = this._simTasks[i];
+                const targetInp = task.slot === 2 ? inp2 : inp1;
+                if (!targetInp) {
+                    this._simTasks.splice(i, 1);
+                    continue;
+                }
+                if (task.kind === 'hold') {
+                    if (task.tapFirst && !task.tappedFirst) {
+                        targetInp[task.tapFirst] = (targetInp[task.tapFirst] || 0) + 1;
+                        task.tappedFirst = true;
+                    }
+                    targetInp[task.field] = true;
+                    task.remaining -= dt;
+                    if (task.remaining <= 0) this._simTasks.splice(i, 1);
+                } else if (task.kind === 'hold2') {
+                    targetInp[task.f1] = true;
+                    targetInp[task.f2] = true;
+                    task.remaining -= dt;
+                    if (task.remaining <= 0) this._simTasks.splice(i, 1);
+                } else if (task.kind === 'taps') {
+                    if (task.holdAlso) targetInp[task.holdAlso] = true;
+                    task.nextTapIn -= dt;
+                    if (task.nextTapIn <= 0 && task.tapsLeft > 0) {
+                        targetInp[task.field] = (targetInp[task.field] || 0) + 1;
+                        task.tapsLeft--;
+                        task.nextTapIn = task.interval;
+                    }
+                    if (task.tapsLeft <= 0) {
+                        this._simTasks.splice(i, 1);
+                    }
+                }
+            }
+        },
+
+        triggerKeyAction(keyId) {
+            const item = KEY_ACTION_MAP[keyId];
+            if (!item) return;
+            ensurePlaying();
+            const [w] = getFightersFor(this.targetMode, item.char);
+            if (!w) return;
+            const slot = w.slot;
+            const s = item.sim;
+            if (s.kind === 'hold') {
+                this._simTasks.push({ slot, kind: 'hold', field: s.field, tapFirst: s.tapFirst || null, tappedFirst: false, remaining: s.duration });
+            } else if (s.kind === 'hold2') {
+                this._simTasks.push({ slot, kind: 'hold2', f1: s.f1, f2: s.f2, remaining: s.duration });
+            } else if (s.kind === 'taps') {
+                this._simTasks.push({ slot, kind: 'taps', field: s.field, holdAlso: s.holdAlso || null, tapsLeft: s.count, interval: s.interval, nextTapIn: 0 });
+            }
+        },
+
+        toggleKeyActionLoop(keyId) {
+            if (this.keyActionLoop.active && this.keyActionLoop.keyId === keyId) {
+                this.keyActionLoop.active = false;
+                this.keyActionLoop.keyId = null;
+                this._renderKeyActionsList();
+                return;
+            }
+            this.keyActionLoop = {
+                active: true,
+                keyId,
+                intervalMs: 1350,
+                nextAt: performance.now()
+            };
+            this.triggerKeyAction(keyId);
+            this.keyActionLoop.nextAt = performance.now() + this.keyActionLoop.intervalMs;
+            this._renderKeyActionsList();
+        },
+
         resetStateAction(stateId, targetModeOverride = null) {
             ensurePlaying();
             if (this.seqRunner.running) {
@@ -2921,6 +3234,9 @@
                 this.stateLoop.active = false;
                 this.stateLoop.stateId = null;
             }
+            this.keyActionLoop.active = false;
+            this.keyActionLoop.keyId = null;
+            this._simTasks = [];
             if (typeof berkowiczHelper !== 'undefined') berkowiczHelper = null;
             if (typeof droppedPan !== 'undefined') droppedPan = null;
             photoEvent = null;
@@ -3254,7 +3570,7 @@
             }
 
             let totalMatches = 0;
-            const itemSelector = '.dev-state-item, .dev-list-row, .dev-text-row, tbody tr, .dev-kv, .dev-check, [data-preset], .dev-mech-note';
+            const itemSelector = '.dev-state-item, .dev-key-item, .dev-list-row, .dev-text-row, tbody tr, .dev-kv, .dev-check, [data-preset], .dev-mech-note';
 
             roots.forEach((root) => {
                 root.querySelectorAll('.dev-section').forEach((sec) => {
@@ -3263,8 +3579,13 @@
                     let secMatches = 0;
 
                     items.forEach((it) => {
-                        // Nie ukrywaj wierszy będących kontenerami innych dopasowanych elementów
-                        const hay = ((it.textContent || '') + ' ' + (it.getAttribute('title') || '')).toLowerCase();
+                        // Przeszukuj treść, tooltip ORAZ słowa kontekstowe (np. klawisz, rodzaj akcji, powiązane zaklęcia)
+                        const hay = (
+                            (it.textContent || '') + ' ' +
+                            (it.getAttribute('title') || '') + ' ' +
+                            (it.getAttribute('data-dev-tip') || '') + ' ' +
+                            (it.getAttribute('data-search-ctx') || '')
+                        ).toLowerCase();
                         const hit = hay.includes(q);
                         it.classList.toggle('dev-search-hidden', !hit);
                         if (hit) secMatches++;
@@ -3553,6 +3874,7 @@
                     <div id="devLiveInspectorContent"></div>
                 `) +
                 this._sectionHtml('live_actions', '⚡ Dostępne akcje (Live)', 'gold', `<div id="devLiveActionsContent"></div>`) +
+                this._sectionHtml('key_actions', '⌨️ Klawisze i akcje (w kontekście)', '', `<div id="devKeyActionsList" class="dev-state-list"></div>`) +
                 this._sectionHtml('texts', '📝 Katalog Tekstów', 'pink', `
                     <div class="dev-row">
                         <input class="dev-input" id="devTextSearch" type="text" placeholder="Szukaj tekstu..." value="${this._esc(this.textSearch)}" style="flex:1;min-width:0;">
@@ -3578,7 +3900,59 @@
             });
 
             this._refreshLiveRight();
+            this._renderKeyActionsList();
             this._renderTextsList();
+        },
+
+        _renderKeyActionsList() {
+            const box = document.getElementById('devKeyActionsList');
+            if (!box) return;
+            box.innerHTML = KEY_ACTION_CATALOG.map((ka) => {
+                const isLooping = this.keyActionLoop.active && this.keyActionLoop.keyId === ka.id;
+                const st = ka.chainStateId ? STATE_MAP[ka.chainStateId] : null;
+                const meme = st ? (MEME_EXPLANATIONS_STATE[st.id] || 'brak opisu mema') : 'brak opisu mema';
+                const fullTip = `${ka.tip}\n\n• Mem/lore: ${meme}`;
+                const badgeCol = ka.char === 'korwin' ? '#38bdf8' : '#f472b6';
+                return `
+                    <div class="dev-state-item dev-key-item" data-dev-tip="${this._esc(fullTip)}" data-search-ctx="${this._esc(ka.ctx)}">
+                        <button class="dev-state-trigger" data-ka-run="${ka.id}">
+                            <span style="color:${badgeCol};font-family:monospace;font-weight:900;">${this._esc(ka.keys)}</span> → ${this._esc(ka.label)}
+                        </button>
+                        <button class="dev-btn xs" data-ka-reset="${ka.id}" data-dev-tip="Zatrzymaj pętlę klawisza / sekwencję i zresetuj stan areny">↺</button>
+                        <button class="dev-btn xs" data-ka-chain="${ka.id}" ${st ? '' : 'disabled'} data-dev-tip="Odtwórz sekwencję prowadzącą do tej sytuacji + wykonaj tę akcję klawiszową">🎬</button>
+                        <button class="dev-btn xs ${isLooping ? 'active-gold' : ''}" data-ka-loop="${ka.id}" data-dev-tip="Powtarzaj naciskanie tego klawisza co 1.35s w bieżącej sytuacji gry (respektuje warunki i cooldowny)">♾️</button>
+                    </div>
+                `;
+            }).join('');
+
+            box.querySelectorAll('[data-ka-run]').forEach((b) => {
+                b.addEventListener('click', () => this.triggerKeyAction(b.dataset.kaRun));
+            });
+            box.querySelectorAll('[data-ka-reset]').forEach((b) => {
+                b.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const ka = KEY_ACTION_MAP[b.dataset.kaReset];
+                    this.resetStateAction(ka?.chainStateId || null, 'both');
+                    this._renderKeyActionsList();
+                });
+            });
+            box.querySelectorAll('[data-ka-chain]').forEach((b) => {
+                b.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const ka = KEY_ACTION_MAP[b.dataset.kaChain];
+                    const st = ka && ka.chainStateId ? STATE_MAP[ka.chainStateId] : null;
+                    if (!st) return;
+                    const steps = getChainStepsForState(st, this.targetMode);
+                    this.playSequence(steps, `Klawisz → ${ka.label}`, false, true);
+                });
+            });
+            box.querySelectorAll('[data-ka-loop]').forEach((b) => {
+                b.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.toggleKeyActionLoop(b.dataset.kaLoop);
+                });
+            });
+            if (this.globalSearch.trim()) this.applyGlobalSearch();
         },
 
         _refreshLiveRight() {
