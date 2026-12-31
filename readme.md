@@ -1,0 +1,62 @@
+# ⚔️ Pojedynek Czarodziejów 2D: Korwin vs Nieuczesana ⚔️
+
+Z okazji powrotu Berkowicza do Korwina, wywajbowałem w **Neon Rozszerzony** w około godzinę gierkę: pojedynek z rzucania zaklęć przez Korwina i taką streamerkę Nieuczesaną, co też słynie z rzucania speli.
+
+Gra jest niewyważona, niedopracowana, a gracz AI bezczelnie czituje, więc na razie jej nie udostępniam (chyba że ktoś serio chce), ale ma kilka absurdalnie śmiesznych mechanik nawiązujących do Korwina i internetowego lore — więc pokazuję! Nie chce mi się jej dalej dłubać, ale może ktoś przejmie pochodnię i pobiegnie wajbować dalej? 🔥
+
+---
+
+## 🎯 O co chodzi w grze i jaki jest cel?
+
+To klasyczna **dwuwymiarowa bijatyka czarodziejów z widokiem z boku (2D)** w stylu starych gier zręcznościowych. Dwie postacie stają naprzeciwko siebie na nocnej arenie debat (każda ma po **1000 HP**), a pojedynek toczy się **bez limitu czasu — aż jedna ze stron padnie** (stoper na górze tylko odmierza, jak długo trwała ta „merytoryczna dyskusja”).
+
+Do wyboru jest 5 trybów (z domyślnym **2 Graczy na jednej klawiaturze**, walkami przeciwko oszukującemu AI, trybem pokazowym AI vs AI oraz ukrytym memicznym trybem **Korwin vs Korwin**).
+
+**Główny cel:** wykorzystać kompletnie asymetryczne style walki obu postaci — unikać pocisków, przełamywać zaklęcia przeciwnika w powietrzu, kontrować specjalne zagrywki i zbić pasek zdrowia rywala do zera.
+
+---
+
+## 🤔 Skąd w ogóle pomysł, że to akurat ONI i zaklęcia?
+
+Połączenie tych dwóch postaci wzięło się z czystej memiczności polskiego internetu — oboje mają w sieci status „czarodziejów mowy” i oboje potrafią mieć z siebie dystans:
+
+* **Arcymag Korwin** – legenda polskich debat, którego ekspresyjne, gardłowe i często kompletnie niezrozumiałe okrzyki z wywiadów (słynne *„AJSEM TIBITI OOOOO!!”* czy *„FAJAJAJJ!!”*) internet od lat przerabia na potężne zaklęcia magiczne. W grze jego styl to **ciężki mag ładowania**: zbiera moc przez klikanie i wypuszcza wielkie, powolne, ale miażdżące kule, które potrafią przebić się przez słabsze pociski przeciwnika.
+* **Nieuczesana** – streamerka znana z niesamowitej ekspresji, wysokich emocji i chwilowego, błyskawicznego słowotoku, przy którym człowiek słyszy tylko serię niewyraźnych, naładowanych emocjami „speli” (*„nienoalejakto!”*, *„czekajczekaj!”*, *„blablabla!”*, *„tyleemocji!”*). W grze jest całkowitym przeciwieństwem Korwina: **szybkim, zwinnym spamerem**, który zasypuje arenę gradem drobnych, ale irytujących pocisków rzucanych z każdym niewyraźnym słowem.
+
+---
+
+## 🪄 Memiczne zaklęcia i absurdalne mechaniki
+
+Najwięcej frajdy w tym godzinnym „wajb-kodowaniu” dało upchnięcie jak największej liczby smaczków i nawiązań do klasycznego lore Korwina:
+
+### 🎩 Arsenał i lore Arcymaga Korwina
+* **Ładowane `AJSEM → TIBITI → OOOOO!!`** – wymaga szybkiego mashowania klawisza i leci ściśle poziomo dopiero po puszczeniu. Ma ogromną wytrzymałość w zderzeniach z czarami Nieuczesanej, więc jej małe spele po prostu rozbijają się o *OOOOO!!* w deszcz iskier.
+* **Falujące `FAJAJAJJ!!`** – osobne, lekkie, naprowadzające się na przeciwnika zaklęcie. Żeby je rzucić, Korwin **odkłada laskę na ziemię**, unosi obie ręce przed siebie i szybko macha dłońmi góra-dół.
+* **Rozbrajające „PROSZĘ PANA!” / „PROSZĘ PANI!”** – mechanizm odwrócenia płci działający z niedużej odległości. Gdy Korwin walczy z Nieuczesaną (kobietą), rzuca *„PROSZĘ PANA!!”*; gdy w trybie lustrzanym walczy z drugim Korwinem (mężczyzną), krzyczy *„PROSZĘ PANI!!”*. Lecące czary przeciwnika **pryskają wtedy jak tęczowe bańki mydlane**, a zdezorientowany rywal przez chwilę potrafi tylko wolno mamrotać zdziwione *„yyy...?”*.
+* **Tarcza „Logika i Argumenty”** – używana w kawałkach (działa, dopóki trzymasz klawisz, i odbudowuje się skokowo w 4 etapach). Tylko podczas trzymania tarczy wokół Korwina krążą jego żelazne argumenty logiczne — w tym słynne **„RURKOWCE!”**, *„Paróweczki na wolnym rynku!”* czy *„Chcącemu nie dzieje się krzywda!”*.
+* **Aluminiowa drabina remontowa (klasyk!)** – Korwin może wyczarować ją **wyłącznie w locie**, żeby stanąć nad ścianą małych speli i się z niej wybić. Drabina zostaje na arenie, dopóki po zejściu nie przejdzie obok niej, żeby ją zebrać... albo dopóki Nieuczesana jej nie załatwi:
+  * **1 spell** tylko chwieje drabiną,
+  * **2 spele** łamią ją na pół (ale Korwin zdąża zeskoczyć bez krzywdy),
+  * **3 spele ALBO wbiegnięcie w drabinę i jej popchnięcie** przewraca ją razem z Korwinem!
+* **Stopa w gipsie, chodzenie o lasce i połatany gips** – po wywrotce z drabiny Korwin dostaje **nogę w gipsie**:
+  * podczas chodzenia **podpiera się laską**, więc w marszu nie może rzucać zaklęć,
+  * skacząc, **wybija się wyraźnie o laskę** (co przerywa ładowanie),
+  * w locie może rzucić tylko śmieszne, niestabilne, iskrzące *FAJAJAJJ!!*, machając laską w jednej ręce — przy czym **laska wypada mu z ręki**!
+  * spadając, musi nacisnąć klawisz, żeby **złapać laskę w locie**. Jeśli jej nie chwyci, przy lądowaniu **gips rozbija się na kawałki**, a Korwin leży na ziemi — może jednak przyspieszyć wstawanie, czarując posklejanie go z powrotem w **połatany, połamany gips** (z pęknięciami i taśmą).
+
+### ⚡ Arsenał i zagrywki Nieuczesanej
+* **Słowotok w porcjach `_-^`** – wymaga energicznego klikania (mashowania). Nawet w przerwie między seriami zbiera kliknięcia i dalej „rzuca spele” dźwiękowo, żeby zachować efekt nieprzerwanego potoku słów, ale pociski wylatują porcjami możliwymi do przeskoczenia (choć pojedynczy spell ma o połowę krótszy odstęp, żeby utrudnić Korwinowi wyczucie skoku).
+* **Wyrzut Emocji** – odblokowywany dopiero po **3 celnych trafieniach** w Korwina; wypuszcza potężny wachlarz 5 emocjonalnych pocisków.
+* **Pochylenie i szybki super-skok** – może się pochylić, by uniknąć wysokiego *AJSEM* z drabiny, albo połączyć unik ze skokiem w górę.
+* **📸 Atak z bliska: „Prośba o wspólne foto” + Lewacka Brednia** – Nieuczesana może poprosić Korwina o zdjęcie (z bliska, a nawet z większego dystansu jako **kontra na „Proszę pana!”**). Korwin zawsze mięknie (nad głową pojawia mu się **serduszko ❤️**), obejmuje ją ramieniem i opiera o nią głowę, a aparat robi pamiątkowego Polaroida z błyskiem flesza:
+  * jeśli podczas pozowania Nieuczesana wciśnie klawisz ataku, szepcze mu **lewacką brednię** (*„Parytety i podatek 90% rozwiążą wszystko!”*), zadając obrażenia i kompletnie oszałamiając Korwina;
+  * jeśli **nie wciśnie** ataku — robi się z tego po prostu miłe, rozczulające zdjęcie z fanką, po którym Korwin **leczy sobie HP, zdejmuje gips, odzyskuje drabinę i ładuje tarczę na 100%**!
+  * Korwin ma tylko jedną kontrę na samą prośbę o foto: natychmiastowy skok, który automatycznie katapultuje go na wyczarowaną drabinę z okrzykiem: **„NIE MA DOWODU, ŻE FEMINISTKI SĄ KOBIETAMI!!”**.
+
+---
+
+## 🔦 Kto przejmuje pochodnię?
+
+Całość powstała w czystym HTML5 Canvas + Web Audio API w jednym pliku, więc aż się prosi, żeby ktoś to dopieścił: zbalansował obrażenia, oduczył AI oszukiwania, dorzucił jakieś nowe postacie (może powracającego Berkowicza jako postać grywalną albo summon? 😄), efekty dźwiękowe z prawdziwych cytatów czy tryb online.
+
+Jak ktoś ma ochotę pobiec z tą pochodnią dalej — śmiało!

@@ -1,0 +1,4461 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pojedynek Czarodziejów 2D: Korwin vs Nieuczesana</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="dev-mode.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            background: radial-gradient(circle at top, #1e1b4b 0%, #090d1f 65%, #020617 100%);
+            color: #f8fafc;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            overflow-x: hidden;
+        }
+
+        .game-shell {
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 12px 14px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 10px;
+        }
+
+        /* Górny pasek HUD */
+        .hud-bar {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 12px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 16px;
+            padding: 10px 14px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        }
+
+        .hud-fighter {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+        }
+
+        .hud-fighter.right {
+            align-items: flex-end;
+            text-align: right;
+        }
+
+        .hud-name-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            gap: 8px;
+            font-weight: 800;
+            font-size: 0.92rem;
+            letter-spacing: 0.01em;
+        }
+
+        .hud-fighter.right .hud-name-row {
+            flex-direction: row-reverse;
+        }
+
+        .hp-track {
+            width: 100%;
+            height: 16px;
+            background: rgba(2, 6, 23, 0.85);
+            border-radius: 999px;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .hp-fill {
+            height: 100%;
+            width: 100%;
+            border-radius: 999px;
+            transition: width 0.12s ease-out;
+        }
+
+        .hp-fill.p1 {
+            background: linear-gradient(90deg, #0284c7, #38bdf8, #7dd3fc);
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+        }
+
+        .hp-fill.p2 {
+            margin-left: auto;
+            background: linear-gradient(270deg, #db2777, #f472b6, #c084fc);
+            box-shadow: 0 0 12px rgba(244, 114, 182, 0.55);
+        }
+
+        .hp-fill.p2-alt {
+            margin-left: auto;
+            background: linear-gradient(270deg, #b91c1c, #fb7185, #fde047);
+            box-shadow: 0 0 12px rgba(251, 113, 133, 0.55);
+        }
+
+        .sub-track {
+            width: 100%;
+            height: 8px;
+            background: rgba(2, 6, 23, 0.85);
+            border-radius: 999px;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .sub-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            transition: width 0.06s linear;
+        }
+
+        .status-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #cbd5e1;
+            min-height: 18px;
+        }
+
+        .hud-fighter.right .status-strip {
+            justify-content: flex-end;
+        }
+
+        .hud-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            min-width: 96px;
+        }
+
+        .timer-pill {
+            font-variant-numeric: tabular-nums;
+            font-size: 1.35rem;
+            font-weight: 900;
+            padding: 4px 12px;
+            border-radius: 12px;
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(250, 204, 21, 0.45);
+            color: #fde047;
+            box-shadow: 0 0 14px rgba(250, 204, 21, 0.2);
+        }
+
+        .hud-mini-btns {
+            display: flex;
+            gap: 6px;
+        }
+
+        .mini-btn {
+            background: rgba(30, 41, 59, 0.92);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            color: #e2e8f0;
+            border-radius: 8px;
+            padding: 3px 8px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.15s;
+        }
+
+        .mini-btn:hover {
+            background: rgba(51, 65, 85, 0.95);
+            transform: translateY(-1px);
+        }
+
+        /* Kontener areny Canvas */
+        .arena-wrap {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            max-height: 560px;
+            position: relative;
+            border-radius: 18px;
+            overflow: hidden;
+            border: 2px solid rgba(56, 189, 248, 0.32);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), inset 0 0 30px rgba(56, 189, 248, 0.08);
+            background: #0b1026;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #0b1026;
+        }
+
+        /* Nakładki: Menu, Pauza, Koniec Gry */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(5, 9, 24, 0.86);
+            backdrop-filter: blur(6px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            z-index: 20;
+            text-align: center;
+        }
+
+        .overlay-screen.hidden {
+            display: none;
+        }
+
+        .title-gradient {
+            font-size: clamp(1.35rem, 3.2vw, 2.25rem);
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            background: linear-gradient(90deg, #38bdf8, #fde047, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 0 0 4px;
+        }
+
+        .subtitle-text {
+            color: #cbd5e1;
+            font-size: clamp(0.76rem, 1.4vw, 0.92rem);
+            margin: 0 0 14px;
+            max-width: 680px;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            width: 100%;
+            max-width: 610px;
+            margin-bottom: 14px;
+        }
+
+        .menu-btn {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 58px;
+            padding: 13px 20px 13px 32px;
+            border-radius: 14px;
+            border: 1.5px solid rgba(255, 255, 255, 0.28);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: clamp(0.84rem, 1.45vw, 0.98rem);
+            text-align: center;
+            line-height: 1.25;
+            cursor: pointer;
+            transition: filter 0.15s, box-shadow 0.15s;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
+        }
+
+        /* Kolorowe gradienty 5 trybów z poprzedniej wersji */
+        .menu-btn.mode-2p {
+            background: linear-gradient(135deg, #ea580c 0%, #f59e0b 55%, #eab308 100%);
+            border-color: rgba(254, 240, 138, 0.65);
+            color: #0f172a;
+        }
+
+        .menu-btn.mode-korwin {
+            background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%);
+            border-color: rgba(125, 211, 252, 0.55);
+            color: #ffffff;
+        }
+
+        .menu-btn.mode-nieu {
+            background: linear-gradient(135deg, #c026d3 0%, #e11d78 100%);
+            border-color: rgba(249, 168, 212, 0.6);
+            color: #ffffff;
+        }
+
+        .menu-btn.mode-ai {
+            background: linear-gradient(135deg, #475569 0%, #334155 100%);
+            border-color: rgba(148, 163, 184, 0.55);
+            color: #f8fafc;
+        }
+
+        .menu-btn.mode-korwins {
+            background: linear-gradient(90deg, #0369a1 0%, #3f3c5c 50%, #991b1b 100%);
+            border-color: rgba(148, 163, 184, 0.5);
+            color: #ffffff;
+            min-height: 50px;
+        }
+
+        .menu-btn.wide {
+            grid-column: span 2;
+        }
+
+        .menu-btn:hover {
+            filter: brightness(1.08);
+        }
+
+        .menu-btn.selected {
+            outline: 3px solid #fde047;
+            outline-offset: 3px;
+            box-shadow: 0 0 22px rgba(250, 204, 21, 0.55);
+        }
+
+        .menu-arrow {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #fde047;
+            font-size: 0.92rem;
+            opacity: 0;
+            pointer-events: none;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+        }
+
+        .menu-btn.mode-2p .menu-arrow {
+            color: #0f172a;
+            text-shadow: none;
+        }
+
+        .menu-btn.selected .menu-arrow {
+            opacity: 1;
+        }
+
+        .action-btn {
+            padding: 11px 22px;
+            border-radius: 13px;
+            border: 2px solid rgba(250, 204, 21, 0.7);
+            background: linear-gradient(135deg, #0284c7, #7c3aed);
+            color: #ffffff;
+            font-weight: 900;
+            font-size: 0.95rem;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(56, 189, 248, 0.35);
+            transition: transform 0.12s, filter 0.15s;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+
+        .action-btn.secondary {
+            border-color: rgba(148, 163, 184, 0.45);
+            background: rgba(30, 41, 59, 0.92);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        }
+
+        .hint-line {
+            font-size: 0.76rem;
+            color: #94a3b8;
+            font-weight: 600;
+            margin-top: 6px;
+        }
+
+        /* Usztywniony panel sterowania — ZERO layout shift */
+        .controls-panel {
+            width: 100%;
+            height: 215px;
+            background: rgba(15, 23, 42, 0.84);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 16px;
+            padding: 12px 16px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            overflow: hidden;
+        }
+
+        .ctrl-col {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .ctrl-title {
+            font-weight: 900;
+            font-size: 0.86rem;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .ctrl-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 0.75rem;
+            line-height: 1.3;
+            color: #cbd5e1;
+        }
+
+        .kbd {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 6px;
+            background: rgba(30, 41, 59, 0.95);
+            border: 1px solid rgba(148, 163, 184, 0.45);
+            color: #fde047;
+            font-weight: 800;
+            font-size: 0.72rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        /* Panel przycisków dotykowych (mobile) */
+        .touch-bar {
+            width: 100%;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 16px;
+            padding: 10px;
+        }
+
+        .touch-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .touch-btn {
+            min-width: 52px;
+            min-height: 52px;
+            padding: 8px 12px;
+            border-radius: 14px;
+            border: 2px solid rgba(56, 189, 248, 0.45);
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.95));
+            color: #f8fafc;
+            font-weight: 800;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        .touch-btn:active {
+            transform: scale(0.94);
+            border-color: #fde047;
+            background: rgba(56, 189, 248, 0.35);
+        }
+
+        @media (max-width: 780px) {
+            .controls-panel {
+                height: 365px;
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            .menu-grid {
+                grid-template-columns: 1fr;
+            }
+            .menu-btn.wide {
+                grid-column: span 1;
+            }
+            .touch-bar {
+                display: flex;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-shell">
+        <!-- Górny pasek stanu walki -->
+        <div class="hud-bar">
+            <div class="hud-fighter">
+                <div class="hud-name-row">
+                    <span id="p1Name" class="text-sky-300">🎩 ARCYMAG KORWIN</span>
+                    <span id="p1HpText" class="text-sky-200 font-mono">1000 / 1000</span>
+                </div>
+                <div class="hp-track">
+                    <div id="p1HpFill" class="hp-fill p1"></div>
+                </div>
+                <div class="sub-track">
+                    <div id="p1SubFill" class="sub-fill bg-sky-400"></div>
+                </div>
+                <div class="status-strip">
+                    <span id="p1StatusA">🛡️ 100% (4/4)</span>
+                    <span id="ladderStatusP1">🪜 DRABINA (W+S w locie)</span>
+                    <span id="p1StatusC">🎩 PROSZĘ PANA GOTOWE</span>
+                </div>
+            </div>
+
+            <div class="hud-center">
+                <div id="timerDisplay" class="timer-pill">00:00</div>
+                <div class="hud-mini-btns">
+                    <button id="soundToggleBtn" class="mini-btn" title="Włącz/wyłącz dźwięk">🔊</button>
+                    <button id="pauseBtn" class="mini-btn" title="Pauza (Esc)">⏸ Esc</button>
+                    <button id="menuBtn" class="mini-btn" title="Menu główne">📋 Menu</button>
+                    <button id="devModeBtn" class="mini-btn" title="Tryb developerski (F2)">🛠️ Dev</button>
+                </div>
+            </div>
+
+            <div class="hud-fighter right">
+                <div class="hud-name-row">
+                    <span id="p2Name" class="text-pink-300">⚡ NIEUCZESANA</span>
+                    <span id="p2HpText" class="text-pink-200 font-mono">1000 / 1000</span>
+                </div>
+                <div class="hp-track">
+                    <div id="p2HpFill" class="hp-fill p2"></div>
+                </div>
+                <div class="sub-track">
+                    <div id="p2SubFill" class="sub-fill bg-fuchsia-400"></div>
+                </div>
+                <div class="status-strip">
+                    <span id="p2StatusA">⚡ WYRZUT: 0/3</span>
+                    <span id="p2StatusB">📸 TRZYMAJ Num1 (FOTO)</span>
+                    <span id="p2StatusC">💨 UNIK GOTOWY</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Główna arena 2D Canvas -->
+        <div class="arena-wrap" id="arenaWrap">
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- Menu Główne -->
+            <div id="menuOverlay" class="overlay-screen">
+                <h1 class="title-gradient">⚔️ KORWIN vs NIEUCZESANA ⚔️</h1>
+                <p class="subtitle-text">Pojedynek Czarodziejów 2D — aluminiowa drabina, gips i laska, logiczne argumenty, porcje zaklęć _-^ oraz pamiątkowe foto!</p>
+
+                <div class="menu-grid" id="menuGrid">
+                    <button class="menu-btn mode-2p selected" data-index="0" onclick="startModeByIndex(0)">
+                        <span class="menu-arrow">▶</span>
+                        <span>1. ⚔️ 2 Graczy (1 Klawiatura)</span>
+                    </button>
+                    <button class="menu-btn mode-korwin" data-index="1" onclick="startModeByIndex(1)">
+                        <span class="menu-arrow">▶</span>
+                        <span>2. 🎩 Korwin (vs AI)</span>
+                    </button>
+                    <button class="menu-btn mode-nieu" data-index="2" onclick="startModeByIndex(2)">
+                        <span class="menu-arrow">▶</span>
+                        <span>3. 🎧 Nieuczesana (vs AI)</span>
+                    </button>
+                    <button class="menu-btn mode-ai" data-index="3" onclick="startModeByIndex(3)">
+                        <span class="menu-arrow">▶</span>
+                        <span>4. 🤖 Tryb Pokazowy (AI vs AI)</span>
+                    </button>
+                    <button class="menu-btn mode-korwins wide" data-index="4" onclick="startModeByIndex(4)">
+                        <span class="menu-arrow">▶</span>
+                        <span>5. 🎩⚔️🎩 Korwin vs Korwin (2P — „Proszę Pani!”)</span>
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap gap-3 justify-center">
+                    <button class="action-btn" onclick="startSelectedMenuMode()">▶ START (Spacja)</button>
+                </div>
+                <p class="hint-line">Nawigacja: Strzałki lub WASD • Klawisze 1–5: szybki start • Esc: pauza • Enter: restart walki</p>
+            </div>
+
+            <!-- Ekran Pauzy -->
+            <div id="pauseOverlay" class="overlay-screen hidden">
+                <h2 class="title-gradient">⏸ PAUZA</h2>
+                <p class="subtitle-text">Debata chwilowo wstrzymana. Wróć na arenę lub powtórz pojedynek!</p>
+                <div class="flex flex-wrap gap-3 justify-center">
+                    <button class="action-btn" onclick="togglePause()">▶ Wznów (Esc / Spacja)</button>
+                    <button class="action-btn secondary" onclick="restartCurrentMatch()">🔄 Restart (Enter)</button>
+                    <button class="action-btn secondary" onclick="openMenu()">📋 Menu główne</button>
+                </div>
+            </div>
+
+            <!-- Ekran Końca Gry -->
+            <div id="gameOverOverlay" class="overlay-screen hidden">
+                <h2 id="winnerTitle" class="title-gradient">🏆 ZWYCIĘSTWO!</h2>
+                <p id="winnerQuote" class="subtitle-text"></p>
+                <p id="fightDurationText" class="text-amber-300 font-bold text-sm mb-4"></p>
+                <div class="flex flex-wrap gap-3 justify-center">
+                    <button class="action-btn" onclick="restartCurrentMatch()">🔄 Rewanż (Spacja / Enter)</button>
+                    <button id="swapBtn" class="action-btn secondary hidden" onclick="swapCharacterAndPlay()">🔁 Zagraj drugą postacią</button>
+                    <button class="action-btn secondary" onclick="openMenu()">📋 Menu wyboru (Esc)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Usztywniony panel spisu klawiszy (bez layout shift, dopasowany do wybranego trybu) -->
+        <div class="controls-panel" id="controlsPanel">
+            <div class="ctrl-col" id="ctrlLeftCol"></div>
+            <div class="ctrl-col" id="ctrlRightCol"></div>
+        </div>
+
+        <!-- Sterowanie dotykowe dla urządzeń mobilnych (1P) -->
+        <div class="touch-bar" id="touchBar">
+            <div class="touch-group">
+                <button class="touch-btn" id="tLeft">◀</button>
+                <button class="touch-btn" id="tDown">▼</button>
+                <button class="touch-btn" id="tJump">▲</button>
+                <button class="touch-btn" id="tRight">▶</button>
+            </div>
+            <div class="touch-group">
+                <button class="touch-btn" id="tAtk1">L</button>
+                <button class="touch-btn" id="tAtk2">;</button>
+                <button class="touch-btn" id="tDef">'</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // POJEDYNEK CZARODZIEJÓW 2D: KORWIN vs NIEUCZESANA
+        // Kompletna gra 2D HTML5 Canvas + Web Audio API (100% samodzielny plik)
+        // =========================================================================
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Logiczne wymiary świata areny (stały stosunek 16:9, płynne skalowanie)
+        const WORLD_W = 1040;
+        const WORLD_H = 585;
+        const GROUND_Y = 505;
+        const GRAVITY = 1750;
+        const MAX_HP = 1000;
+
+        // Zasięgi zaklęć i interakcji
+        const PROSZE_PANA_RANGE = 265;
+        const CLOSE_FOTO_RANGE = 130;
+
+        // Listy tekstów i memów
+        const KORWIN_LOGICAL_ARGUMENTS = [
+            "RURKOWCE!",
+            "CHCĄCEMU NIE DZIEJE SIĘ KRZYWDA!",
+            "PARÓWECZKI NA WOLNYM RYNKU!",
+            "PODATKI TO KRADZIEŻ!",
+            "GDZIE TU JEST DOWÓD?!",
+            "TO JEST LOGICZNA BZDURA!",
+            "NIEWIDZIALNA RĘKA RYNKU!",
+            "A KTO ZA TO ZAPŁACI?!"
+        ];
+
+        const NIEU_FAST_WORDS = [
+            "blablabla!",
+            "nienoalejakto!",
+            "czekajczekaj!",
+            "jezuuuu!",
+            "nieeeeno!",
+            "coooooty!",
+            "zarazzaraz!",
+            "ejnieno!",
+            "mówięci!",
+            "seriooo?!",
+            "ojeeeju!",
+            "tyleemocji!"
+        ];
+
+        const NIEU_BREDNIE = [
+            "„Parytety i podatek 90% rozwiążą wszystko!”",
+            "„Państwo powinno dawać każdemu darmowe paróweczki!”",
+            "„Uregulujmy ustawą pogodę i grawitację!”",
+            "„Wolny rynek to wymysł kapitalistycznych czarodziejów!”"
+        ];
+
+        // Konfiguracja 5 trybów menu (index 0 = 2P domyślny)
+        const MENU_MODES = [
+            { id: '2p',          p1Control: 'human1', p2Control: 'human2', p1Char: 'korwin', p2Char: 'nieu',   label: '2P: Korwin vs Nieuczesana' },
+            { id: '1p_korwin',   p1Control: 'human1', p2Control: 'ai',     p1Char: 'korwin', p2Char: 'nieu',   label: '1P: Korwin vs AI' },
+            { id: '1p_nieu',     p1Control: 'ai',     p2Control: 'human1', p1Char: 'korwin', p2Char: 'nieu',   label: '1P: Nieuczesana vs AI' },
+            { id: 'ai_vs_ai',    p1Control: 'ai',     p2Control: 'ai',     p1Char: 'korwin', p2Char: 'nieu',   label: 'AI vs AI' },
+            { id: '2p_korwins',  p1Control: 'human1', p2Control: 'human2', p1Char: 'korwin', p2Char: 'korwin', label: '2P: Korwin vs Korwin' }
+        ];
+
+        // =========================================================================
+        // SILNIK DŹWIĘKOWY (Web Audio API — bez zewnętrznych plików)
+        // =========================================================================
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+
+            init() {
+                if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+                    try {
+                        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    } catch (e) {
+                        this.ctx = null;
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+            }
+
+            tone(freqStart, freqEnd, duration, type = 'sine', gainVal = 0.1) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(Math.max(30, freqStart), now);
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(30, freqEnd), now + duration);
+                    gain.gain.setValueAtTime(gainVal, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration + 0.01);
+                } catch (e) {}
+            }
+
+            playMashTick(pct) {
+                const base = 240 + pct * 340;
+                this.tone(base, base * 1.18, 0.06, 'triangle', 0.07);
+            }
+
+            playKorwinCast(stage) {
+                if (stage === 0) {
+                    this.tone(260, 170, 0.16, 'sawtooth', 0.1);
+                } else if (stage === 1) {
+                    this.tone(320, 150, 0.24, 'sawtooth', 0.13);
+                    setTimeout(() => this.tone(420, 210, 0.18, 'triangle', 0.09), 50);
+                } else {
+                    this.tone(180, 75, 0.42, 'sawtooth', 0.16);
+                    this.tone(360, 120, 0.36, 'square', 0.09);
+                }
+            }
+
+            playFajajaj() {
+                this.tone(330, 560, 0.11, 'triangle', 0.09);
+                setTimeout(() => this.tone(540, 310, 0.11, 'triangle', 0.09), 75);
+                setTimeout(() => this.tone(350, 620, 0.14, 'sine', 0.09), 150);
+            }
+
+            playProszePana() {
+                this.tone(280, 440, 0.14, 'triangle', 0.12);
+                setTimeout(() => this.tone(440, 260, 0.22, 'sawtooth', 0.11), 95);
+            }
+
+            playBubblePop() {
+                this.tone(560 + Math.random() * 240, 1180, 0.06, 'sine', 0.06);
+            }
+
+            playNieuChatter(pitchBoost = 0) {
+                const f = 520 + Math.random() * 260 + pitchBoost;
+                this.tone(f, f * 1.28, 0.055, 'triangle', 0.065);
+            }
+
+            playNieuBurst() {
+                [560, 720, 880, 1020].forEach((f, idx) => {
+                    setTimeout(() => this.tone(f, f * 0.85, 0.09, 'sawtooth', 0.075), idx * 45);
+                });
+            }
+
+            playDash() {
+                this.tone(220, 480, 0.1, 'sine', 0.075);
+            }
+
+            playFastJump() {
+                this.tone(340, 860, 0.14, 'triangle', 0.1);
+            }
+
+            playShieldBlock() {
+                this.tone(680, 420, 0.08, 'square', 0.07);
+            }
+
+            playShieldStageUp() {
+                this.tone(520, 780, 0.1, 'sine', 0.07);
+            }
+
+            playHit(heavy = false) {
+                if (heavy) {
+                    this.tone(160, 45, 0.28, 'sawtooth', 0.16);
+                } else {
+                    this.tone(260, 110, 0.09, 'triangle', 0.08);
+                }
+            }
+
+            playClash() {
+                this.tone(740, 320, 0.07, 'square', 0.055);
+            }
+
+            playLadderDeploy() {
+                // Metaliczny dźwięk rozkładania aluminiowej drabiny
+                this.tone(780, 1120, 0.07, 'triangle', 0.09);
+                setTimeout(() => this.tone(940, 620, 0.09, 'square', 0.06), 45);
+            }
+
+            playLadderWobble() {
+                this.tone(540, 420, 0.08, 'triangle', 0.08);
+                setTimeout(() => this.tone(420, 560, 0.09, 'triangle', 0.07), 65);
+            }
+
+            playLadderFall() {
+                // Aluminiowy łomot i pęknięcie
+                this.tone(620, 140, 0.18, 'sawtooth', 0.13);
+                setTimeout(() => this.tone(880, 260, 0.14, 'square', 0.08), 55);
+                setTimeout(() => this.tone(340, 95, 0.2, 'triangle', 0.11), 120);
+            }
+
+            playCameraShutter() {
+                this.tone(1400, 320, 0.05, 'square', 0.12);
+                setTimeout(() => this.tone(950, 220, 0.06, 'triangle', 0.09), 55);
+            }
+
+            playCounterYell() {
+                this.tone(290, 580, 0.15, 'sawtooth', 0.12);
+                setTimeout(() => this.tone(580, 410, 0.18, 'triangle', 0.11), 90);
+            }
+
+            playHeal() {
+                this.tone(440, 660, 0.14, 'sine', 0.1);
+                setTimeout(() => this.tone(660, 880, 0.18, 'triangle', 0.1), 90);
+            }
+
+            playCaneVault() {
+                // Wyraźne stuknięcie laski o podłoże i sprężyste wybicie
+                this.tone(240, 110, 0.07, 'square', 0.11);
+                setTimeout(() => this.tone(290, 680, 0.14, 'triangle', 0.11), 35);
+            }
+
+            playCastShatter() {
+                // Chrupnięcie i rozbicie gipsu na kawałki przy twardym lądowaniu
+                this.tone(420, 95, 0.18, 'sawtooth', 0.16);
+                setTimeout(() => this.tone(680, 160, 0.14, 'square', 0.11), 40);
+                setTimeout(() => this.tone(190, 65, 0.22, 'triangle', 0.14), 95);
+            }
+
+            playCastPatch() {
+                // Magiczne sklejanie połamanego gipsu
+                this.tone(480 + Math.random() * 140, 820 + Math.random() * 160, 0.09, 'sine', 0.09);
+            }
+
+            playVictory() {
+                [392, 493.88, 587.33, 783.99].forEach((n, idx) => {
+                    setTimeout(() => this.tone(n, n * 1.01, 0.24, 'triangle', 0.12), idx * 110);
+                });
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        // =========================================================================
+        // STAN GRY I ŚWIATA
+        // =========================================================================
+        let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'gameover'
+        let selectedMenuIndex = 0; // Domyślnie tryb 2 Graczy na 1. miejscu!
+        let currentMode = MENU_MODES[0];
+
+        let p1 = null;
+        let p2 = null;
+        let projectiles = [];
+        let particles = [];
+        let bubbles = [];
+        let shockwaves = [];
+        let jumpRings = [];
+        let floatingTexts = [];
+        let ladders = [];
+        let photoEvent = null;
+        let polaroidBanner = null;
+
+        let worldTime = 0;
+        let matchElapsed = 0;
+        let screenShake = 0;
+        let cameraFlash = 0;
+
+        const aiState = {
+            p1Timer: 0,
+            p1MoveTimer: 0,
+            p1Dir: 0,
+            p2Timer: 0,
+            p2MoveTimer: 0,
+            p2Dir: 0
+        };
+
+        // =========================================================================
+        // SYSTEM WEJŚCIA (KLAWIATURA + DOTYK)
+        // =========================================================================
+        const keysDown = new Set();
+        const tapCounters = {
+            h1Atk1: 0,
+            h2Atk1: 0
+        };
+        const touchState = {
+            left: false,
+            right: false,
+            jump: false,
+            down: false,
+            atk1Held: false,
+            atk2: false,
+            def: false
+        };
+
+        function isH1Atk1Code(code) {
+            return code === 'KeyL';
+        }
+        function isH2Atk1Code(code) {
+            return code === 'Numpad1' || code === 'Comma';
+        }
+
+        window.addEventListener('keydown', (e) => {
+            const code = e.code;
+
+            if (code === 'F2' && !e.repeat) {
+                e.preventDefault();
+                if (window.DevMode) window.DevMode.toggle();
+                return;
+            }
+            if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) {
+                return;
+            }
+            if (window.DevMode && window.DevMode.handleKeydown(e)) {
+                return;
+            }
+
+            // Blokuj domyślne przewijanie strony klawiszami gry
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+                e.preventDefault();
+            }
+
+            if (e.repeat) return;
+
+            // Globalne skróty menu / pauza / restart
+            if (gameState === 'menu') {
+                if (code === 'ArrowUp' || code === 'KeyW') {
+                    selectMenuIndex((selectedMenuIndex - 1 + MENU_MODES.length) % MENU_MODES.length);
+                    return;
+                }
+                if (code === 'ArrowDown' || code === 'KeyS') {
+                    selectMenuIndex((selectedMenuIndex + 1) % MENU_MODES.length);
+                    return;
+                }
+                if (code === 'ArrowLeft' || code === 'KeyA') {
+                    selectMenuIndex((selectedMenuIndex - 1 + MENU_MODES.length) % MENU_MODES.length);
+                    return;
+                }
+                if (code === 'ArrowRight' || code === 'KeyD') {
+                    selectMenuIndex((selectedMenuIndex + 1) % MENU_MODES.length);
+                    return;
+                }
+                if (code === 'Space' || code === 'Enter') {
+                    startSelectedMenuMode();
+                    return;
+                }
+                if (code === 'Digit1' || code === 'Numpad1') { startModeByIndex(0); return; }
+                if (code === 'Digit2' || code === 'Numpad2') { startModeByIndex(1); return; }
+                if (code === 'Digit3' || code === 'Numpad3') { startModeByIndex(2); return; }
+                if (code === 'Digit4' || code === 'Numpad4') { startModeByIndex(3); return; }
+                if (code === 'Digit5' || code === 'Numpad5') { startModeByIndex(4); return; }
+                return;
+            }
+
+            if (gameState === 'playing') {
+                if (code === 'Escape') {
+                    togglePause();
+                    return;
+                }
+                if (code === 'Enter') {
+                    restartCurrentMatch();
+                    return;
+                }
+            } else if (gameState === 'paused') {
+                if (code === 'Escape' || code === 'Space') {
+                    togglePause();
+                    return;
+                }
+                if (code === 'Enter') {
+                    restartCurrentMatch();
+                    return;
+                }
+                return;
+            } else if (gameState === 'gameover') {
+                if (code === 'Space' || code === 'Enter') {
+                    restartCurrentMatch();
+                    return;
+                }
+                if (code === 'Escape') {
+                    openMenu();
+                    return;
+                }
+                return;
+            }
+
+            keysDown.add(code);
+            if (isH1Atk1Code(code)) tapCounters.h1Atk1++;
+            if (isH2Atk1Code(code)) tapCounters.h2Atk1++;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keysDown.delete(e.code);
+        });
+
+        window.addEventListener('blur', () => {
+            keysDown.clear();
+        });
+
+        function bindTouchButton(id, field, isTapAtk1 = false) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const onStart = (ev) => {
+                ev.preventDefault();
+                touchState[field] = true;
+                if (isTapAtk1) tapCounters.h1Atk1++;
+            };
+            const onEnd = (ev) => {
+                ev.preventDefault();
+                touchState[field] = false;
+            };
+            el.addEventListener('touchstart', onStart, { passive: false });
+            el.addEventListener('touchend', onEnd, { passive: false });
+            el.addEventListener('touchcancel', onEnd, { passive: false });
+            el.addEventListener('mousedown', onStart);
+            el.addEventListener('mouseup', onEnd);
+            el.addEventListener('mouseleave', onEnd);
+        }
+
+        bindTouchButton('tLeft', 'left');
+        bindTouchButton('tRight', 'right');
+        bindTouchButton('tJump', 'jump');
+        bindTouchButton('tDown', 'down');
+        bindTouchButton('tAtk1', 'atk1Held', true);
+        bindTouchButton('tAtk2', 'atk2');
+        bindTouchButton('tDef', 'def');
+
+        function getHumanInput(controlType) {
+            if (controlType === 'human1') {
+                const taps = tapCounters.h1Atk1;
+                tapCounters.h1Atk1 = 0;
+                return {
+                    left: keysDown.has('KeyA') || touchState.left,
+                    right: keysDown.has('KeyD') || touchState.right,
+                    jump: keysDown.has('KeyW') || touchState.jump,
+                    down: keysDown.has('KeyS') || touchState.down,
+                    atk1Held: keysDown.has('KeyL') || touchState.atk1Held,
+                    atk1Taps: taps,
+                    atk2: keysDown.has('Semicolon') || touchState.atk2,
+                    def: keysDown.has('Quote') || touchState.def
+                };
+            }
+            if (controlType === 'human2') {
+                const taps = tapCounters.h2Atk1;
+                tapCounters.h2Atk1 = 0;
+                return {
+                    left: keysDown.has('ArrowLeft'),
+                    right: keysDown.has('ArrowRight'),
+                    jump: keysDown.has('ArrowUp'),
+                    down: keysDown.has('ArrowDown'),
+                    atk1Held: keysDown.has('Numpad1') || keysDown.has('Comma'),
+                    atk1Taps: taps,
+                    atk2: keysDown.has('Numpad2') || keysDown.has('Period'),
+                    def: keysDown.has('Numpad3') || keysDown.has('Slash')
+                };
+            }
+            return { left: false, right: false, jump: false, down: false, atk1Held: false, atk1Taps: 0, atk2: false, def: false };
+        }
+
+        // =========================================================================
+        // KLASA CZARODZIEJA (KORWIN / NIEUCZESANA)
+        // =========================================================================
+        class Wizard {
+            constructor(slot, charType, controlType) {
+                this.slot = slot; // 1 = lewy, 2 = prawy
+                this.charType = charType; // 'korwin' | 'nieu'
+                this.isKorwin = charType === 'korwin';
+                this.gender = this.isKorwin ? 'male' : 'female';
+                this.controlType = controlType;
+
+                this.x = slot === 1 ? 185 : WORLD_W - 185;
+                this.y = GROUND_Y;
+                this.vx = 0;
+                this.vy = 0;
+                this.facing = slot === 1 ? 1 : -1;
+                this.onGround = true;
+
+                this.hp = MAX_HP;
+                this.hitFlash = 0;
+                this.invulnTimer = 0;
+                this.animTime = 0;
+                this.castAnim = 0;
+                this.speech = '';
+                this.speechTimer = 0;
+                this.stunTimer = 0;
+                this.tumbleTimer = 0;
+
+                // Ładowanie Korwina (mashowanie L / Num1)
+                this.charging = false;
+                this.chargeTime = 0;
+                this.maxCharge = 1.65;
+                this.mashWindow = 0;
+                this.atk1HeldTime = 0;
+                this.atk1WasHeld = false;
+                this.proszePanaTriggeredOnHold = false;
+                this.proszepanaCd = 0;
+                this.proszepanaActiveTimer = 0;
+
+                // Osobne falujące FAJAJAJJ!!
+                this.fajajajCd = 0;
+                this.fajajajAnim = 0;
+                this.fajajajStaff = null;
+
+                // Tarcza Korwina w kawałkach + skokowa odbudowa w 4 etapach
+                this.shieldMaxEnergy = 2.6;
+                this.shieldStageEnergy = this.shieldMaxEnergy / 4;
+                this.shieldEnergy = this.shieldMaxEnergy;
+                this.shieldActive = false;
+                this.shieldDepleted = false;
+                this.shieldRechargeTimer = 0;
+                this.shieldStageDuration = 1.3; // 4 etapy = 5.2s
+                this.shieldArgText = KORWIN_LOGICAL_ARGUMENTS[0];
+                this.shieldArgTimer = 0;
+
+                // Aluminiowa drabina i stopa w gipsie
+                this.onLadder = null;
+                this.ladderCooldown = 0;
+                this.ladderFreeHop = false;
+                this.castTimer = 0;
+                this.patchedCast = false;        // Połatany, połamany gips po rozbiciu i sklejeniu
+                this.isWalkingInCast = false;    // Czy podpiera się laską podczas chodzenia
+                this.caneVaultAnim = 0;          // Animacja wyraźnego wybicia się o laskę w gipsie
+                this.airCaneWindup = 0;          // Śmieszne machanie laską w jednej ręce przy powietrznym FAJAJAJJ!!
+                this.droppedStaff = null;        // Wypadnięta laska w locie / na ziemi
+                this.castBrokenDownTimer = 0;    // Chwila leżenia po rozbiciu gipsu (przyspieszana czarowaniem)
+                this.castBrokenMaxTimer = 2.9;
+                this.castPatchAnim = 0;          // Iskry i animacja czarowania sklejania gipsu
+                this.castWarnCd = 0;
+
+                // Mechaniki Nieuczesanej
+                this.crouching = false;
+                this.dashCd = 0;
+                this.dashTimer = 0;
+                this.burstQueued = 0;
+                this.burstGapTimer = 0;
+                this.burstReleaseTimer = 0;
+                this.burstFiringRemaining = 0;
+                this.burstFiringTotal = 0;
+                this.burstFiringIndex = 0;
+                this.burstFiringSubTimer = 0;
+                this.burstCounter = 0;
+                this.lastBurstWasSingle = false;
+                this.emotionHits = 0; // Wyrzut Emocji dostępny po 3 trafieniach w Korwina!
+                this.fotoTriggeredOnHold = false;
+                this.fotoCd = 0;
+
+                // Dezorientacja po „PROSZĘ PANA!” / „PROSZĘ PANI!”
+                this.confusedTimer = 0;
+                this.confusedCastCd = 0;
+
+                this.prevJump = false;
+                this.prevDown = false;
+                this.prevAtk2 = false;
+                this.prevDef = false;
+            }
+
+            getKeyLabel(action) {
+                const isH1 = this.controlType === 'human1' || (this.controlType === 'ai' && this.slot === 1);
+                if (action === 'atk1') return isH1 ? 'L' : 'Num1';
+                if (action === 'atk2') return isH1 ? ';' : 'Num2';
+                if (action === 'def')  return isH1 ? "'" : 'Num3';
+                if (action === 'jump') return isH1 ? 'W' : '↑';
+                if (action === 'down') return isH1 ? 'S' : '↓';
+                return '';
+            }
+
+            getGenderFlipPhrase(foe) {
+                return foe && foe.gender === 'male' ? 'PROSZĘ PANI!!' : 'PROSZĘ PANA!!';
+            }
+
+            say(text, duration = 1.2) {
+                this.speech = text;
+                this.speechTimer = duration;
+            }
+
+            takeDamage(amount, knockX = 0, heavy = false) {
+                if (this.invulnTimer > 0) return false;
+
+                // Tarcza Korwina blokuje ataki z przodu (lub większość trafień)
+                if (this.isKorwin && this.shieldActive) {
+                    const drain = Math.max(0.22, amount * 0.0085);
+                    this.shieldEnergy = Math.max(0, this.shieldEnergy - drain);
+                    this.shieldRechargeTimer = 0;
+                    const arg = KORWIN_LOGICAL_ARGUMENTS[Math.floor(Math.random() * KORWIN_LOGICAL_ARGUMENTS.length)];
+                    this.shieldArgText = arg;
+                    sound.playShieldBlock();
+                    spawnParticles(this.x + this.facing * 24, this.y - 48, '#fde047', 10, 160, 140);
+                    addFloatingText(this.x, this.y - 104, `🛡️ ${arg}`, '#fde047', 12);
+
+                    if (this.shieldEnergy <= 0.03) {
+                        this.shieldEnergy = 0;
+                        this.shieldActive = false;
+                        this.shieldDepleted = true;
+                        addFloatingText(this.x, this.y - 122, '🛡️ TARCZA WYCZERPANA!', '#fb7185', 13);
+                    }
+                    return false;
+                }
+
+                this.hp = Math.max(0, Math.round(this.hp - amount));
+                this.hitFlash = 0.14;
+                if (!this.onLadder) {
+                    this.vx += knockX;
+                }
+                if (heavy) {
+                    screenShake = Math.max(screenShake, 7);
+                }
+                sound.playHit(heavy);
+                spawnParticles(this.x, this.y - 46, this.isKorwin ? '#38bdf8' : '#f472b6', heavy ? 16 : 8, 170, 160);
+                addFloatingText(this.x, this.y - 84, `-${Math.round(amount)}`, heavy ? '#fde047' : '#fb7185', heavy ? 16 : 13);
+                return true;
+            }
+
+            update(dt, inp, foe) {
+                this.animTime += dt;
+                if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt);
+                if (this.castAnim > 0) this.castAnim = Math.max(0, this.castAnim - dt);
+                if (this.caneVaultAnim > 0) this.caneVaultAnim = Math.max(0, this.caneVaultAnim - dt);
+                if (this.castPatchAnim > 0) this.castPatchAnim = Math.max(0, this.castPatchAnim - dt);
+                if (this.castWarnCd > 0) this.castWarnCd = Math.max(0, this.castWarnCd - dt);
+                if (this.fajajajAnim > 0) {
+                    this.fajajajAnim = Math.max(0, this.fajajajAnim - dt);
+                    if (this.fajajajAnim <= 0) this.fajajajStaff = null;
+                }
+                if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+                if (this.speechTimer > 0) {
+                    this.speechTimer -= dt;
+                    if (this.speechTimer <= 0) this.speech = '';
+                }
+                if (this.proszepanaCd > 0) this.proszepanaCd = Math.max(0, this.proszepanaCd - dt);
+                if (this.proszepanaActiveTimer > 0) this.proszepanaActiveTimer = Math.max(0, this.proszepanaActiveTimer - dt);
+                if (this.fajajajCd > 0) this.fajajajCd = Math.max(0, this.fajajajCd - dt);
+                if (this.dashCd > 0) this.dashCd = Math.max(0, this.dashCd - dt);
+                if (this.dashTimer > 0) this.dashTimer = Math.max(0, this.dashTimer - dt);
+                if (this.fotoCd > 0) this.fotoCd = Math.max(0, this.fotoCd - dt);
+                if (this.confusedTimer > 0) this.confusedTimer = Math.max(0, this.confusedTimer - dt);
+                if (this.confusedCastCd > 0) this.confusedCastCd = Math.max(0, this.confusedCastCd - dt);
+                if (this.ladderCooldown > 0) this.ladderCooldown = Math.max(0, this.ladderCooldown - dt);
+
+                // Fizyka wypadniętej z ręki laski (po powietrznym niestabilnym FAJAJAJJ!! w gipsie)
+                if (this.droppedStaff) {
+                    const ds = this.droppedStaff;
+                    if (!ds.onGround) {
+                        ds.vy += GRAVITY * 0.62 * dt;
+                        ds.x += ds.vx * dt;
+                        ds.y += ds.vy * dt;
+                        ds.rot += ds.vrot * dt;
+                        ds.x = Math.max(40, Math.min(WORLD_W - 40, ds.x));
+                        if (ds.y >= GROUND_Y - 6) {
+                            ds.y = GROUND_Y - 6;
+                            ds.vx *= 0.25;
+                            ds.vy = 0;
+                            ds.vrot = 0;
+                            ds.rot = -0.14 * this.facing;
+                            ds.onGround = true;
+                            sound.tone(260, 120, 0.08, 'triangle', 0.07);
+                        }
+                    }
+                }
+
+                // Odliczanie gipsu (czas gipsu nie spada w trakcie leżenia z rozbitym gipsem)
+                if (this.castTimer > 0 && this.castBrokenDownTimer <= 0) {
+                    this.castTimer = Math.max(0, this.castTimer - dt);
+                    if (this.castTimer === 0) {
+                        this.patchedCast = false;
+                        addFloatingText(this.x, this.y - 96, '✅ GIPS ZDJĘTY! DRABINA GOTOWA', '#4ade80', 13);
+                    }
+                }
+
+                // Zawsze patrz na przeciwnika (chyba że w trakcie koziołka lub leżenia)
+                if (foe && this.tumbleTimer <= 0 && this.castBrokenDownTimer <= 0 && Math.abs(foe.x - this.x) > 8) {
+                    this.facing = foe.x >= this.x ? 1 : -1;
+                }
+
+                // Stan koziołka (np. po wywrotce z drabiny)
+                if (this.tumbleTimer > 0) {
+                    this.tumbleTimer = Math.max(0, this.tumbleTimer - dt);
+                    this.charging = false;
+                    this.chargeTime = 0;
+                    this.shieldActive = false;
+                    this.vy += GRAVITY * dt;
+                    this.x += this.vx * dt;
+                    this.y += this.vy * dt;
+                    if (this.y >= GROUND_Y) {
+                        this.y = GROUND_Y;
+                        this.vy = 0;
+                        this.vx *= 0.6;
+                        this.onGround = true;
+                    }
+                    this.x = Math.max(46, Math.min(WORLD_W - 46, this.x));
+                    this.prevJump = inp.jump;
+                    this.prevDown = inp.down;
+                    this.prevAtk2 = inp.atk2;
+                    this.prevDef = inp.def;
+                    return;
+                }
+
+                // Leżenie po rozbiciu gipsu (niechwycona laska) — można przyspieszyć wstawanie czarując zakładanie połatanego gipsu!
+                if (this.castBrokenDownTimer > 0) {
+                    this.charging = false;
+                    this.chargeTime = 0;
+                    this.shieldActive = false;
+                    this.isWalkingInCast = false;
+                    this.vx *= Math.pow(0.04, dt);
+                    this.x = Math.max(46, Math.min(WORLD_W - 46, this.x + this.vx * dt));
+                    this.y = GROUND_Y;
+                    this.vy = 0;
+                    this.onGround = true;
+
+                    this.castBrokenDownTimer -= dt;
+                    const atk2PressedNow = inp.atk2 && !this.prevAtk2;
+                    const castSpeedupCount = (inp.atk1Taps || 0) + (atk2PressedNow ? 1 : 0);
+                    if (castSpeedupCount > 0) {
+                        this.castBrokenDownTimer -= castSpeedupCount * 0.52;
+                        this.castPatchAnim = 0.28;
+                        sound.playCastPatch();
+                        spawnParticles(this.x + this.facing * 20, GROUND_Y - 14, '#f8fafc', 7, 130, 120);
+                        spawnParticles(this.x + this.facing * 20, GROUND_Y - 14, '#38bdf8', 7, 150, 140);
+                        addFloatingText(this.x, this.y - 78, '✨ SKLEJANIE GIPSU!', '#7dd3fc', 13);
+                    }
+
+                    if (this.castBrokenDownTimer <= 0) {
+                        this.castBrokenDownTimer = 0;
+                        this.patchedCast = true;
+                        this.castTimer = Math.max(this.castTimer, 5.2);
+                        this.droppedStaff = null;
+                        sound.playHeal();
+                        spawnParticles(this.x, GROUND_Y - 26, '#e2e8f0', 14, 150, 140);
+                        this.say("Posklejany! Na połatany gips!", 1.35);
+                        addFloatingText(this.x, this.y - 98, '🩹 WSTAŁ! POŁATANY GIPS!', '#fde047', 14);
+                    }
+
+                    this.prevJump = inp.jump;
+                    this.prevDown = inp.down;
+                    this.prevAtk2 = inp.atk2;
+                    this.prevDef = inp.def;
+                    return;
+                }
+
+                // Oszołomienie (np. po lewackiej bredni podczas foto)
+                if (this.stunTimer > 0) {
+                    this.stunTimer = Math.max(0, this.stunTimer - dt);
+                    this.charging = false;
+                    this.chargeTime = 0;
+                    this.shieldActive = false;
+                    this.vx *= Math.pow(0.05, dt);
+                    if (!this.onGround) {
+                        this.vy += GRAVITY * dt;
+                        this.y += this.vy * dt;
+                        if (this.y >= GROUND_Y) {
+                            this.y = GROUND_Y;
+                            this.vy = 0;
+                            this.onGround = true;
+                        }
+                    }
+                    this.x = Math.max(46, Math.min(WORLD_W - 46, this.x + this.vx * dt));
+                    this.prevJump = inp.jump;
+                    this.prevDown = inp.down;
+                    this.prevAtk2 = inp.atk2;
+                    this.prevDef = inp.def;
+                    return;
+                }
+
+                // Zamrożenie podczas eventu zdjęcia
+                if (photoEvent) {
+                    this.prevJump = inp.jump;
+                    this.prevDown = inp.down;
+                    this.prevAtk2 = inp.atk2;
+                    this.prevDef = inp.def;
+                    return;
+                }
+
+                if (this.isKorwin) {
+                    this.updateKorwin(dt, inp, foe);
+                } else {
+                    this.updateNieu(dt, inp, foe);
+                }
+
+                // Granice areny
+                this.x = Math.max(46, Math.min(WORLD_W - 46, this.x));
+
+                this.prevJump = inp.jump;
+                this.prevDown = inp.down;
+                this.prevAtk2 = inp.atk2;
+                this.prevDef = inp.def;
+            }
+
+            // -----------------------------------------------------------------
+            // LOGIKA ARCYMAGA KORWINA
+            // -----------------------------------------------------------------
+            updateKorwin(dt, inp, foe) {
+                const moveDir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+                const jumpPressed = inp.jump && !this.prevJump;
+                const downPressed = inp.down && !this.prevDown;
+                const atk2Pressed = inp.atk2 && !this.prevAtk2;
+                const inCast = this.castTimer > 0;
+                const castDownKey = this.getKeyLabel('down');
+                const castSpellKey = this.getKeyLabel('atk1');
+
+                // ---------------------------------------------------------
+                // TARCZA W KAWAŁKACH + ODBUDOWA SKOKOWA W 4 ETAPACH
+                // ---------------------------------------------------------
+                const wantsShield = inp.def && !this.charging && this.fajajajAnim <= 0 && this.airCaneWindup <= 0;
+                if (wantsShield && !this.shieldDepleted && this.shieldEnergy > 0.04) {
+                    if (!this.shieldActive) {
+                        this.shieldActive = true;
+                        this.shieldRechargeTimer = 0; // Zeruje nieukończony etap regeneracji!
+                        this.shieldArgText = KORWIN_LOGICAL_ARGUMENTS[Math.floor(Math.random() * KORWIN_LOGICAL_ARGUMENTS.length)];
+                        this.shieldArgTimer = 0.85;
+                        this.say("LOGIKA I ARGUMENTY CHROŃCIE!", 1.1);
+                    }
+                    this.shieldEnergy = Math.max(0, this.shieldEnergy - dt * 0.95);
+                    this.shieldArgTimer -= dt;
+                    if (this.shieldArgTimer <= 0) {
+                        this.shieldArgTimer = 0.72;
+                        this.shieldArgText = KORWIN_LOGICAL_ARGUMENTS[Math.floor(Math.random() * KORWIN_LOGICAL_ARGUMENTS.length)];
+                    }
+                    if (this.shieldEnergy <= 0.02) {
+                        this.shieldEnergy = 0;
+                        this.shieldActive = false;
+                        this.shieldDepleted = true;
+                        addFloatingText(this.x, this.y - 104, '🛡️ TARCZA WYCZERPANA!', '#fb7185', 13);
+                    }
+                } else {
+                    this.shieldActive = false;
+                    // Odbudowa SKOKOWA w 4 równych etapach (po 25%)
+                    if (this.shieldEnergy < this.shieldMaxEnergy) {
+                        this.shieldRechargeTimer += dt;
+                        if (this.shieldRechargeTimer >= this.shieldStageDuration) {
+                            this.shieldRechargeTimer -= this.shieldStageDuration;
+                            const nextStage = Math.min(4, Math.floor(this.shieldEnergy / this.shieldStageEnergy + 0.001) + 1);
+                            this.shieldEnergy = Math.min(this.shieldMaxEnergy, nextStage * this.shieldStageEnergy);
+                            this.shieldDepleted = false;
+                            sound.playShieldStageUp();
+                            addFloatingText(this.x, this.y - 98, `🛡️ +25% (${nextStage}/4)`, '#fde047', 11);
+                        }
+                    } else {
+                        this.shieldRechargeTimer = 0;
+                        this.shieldDepleted = false;
+                    }
+                }
+
+                // ---------------------------------------------------------
+                // RUCH, DRABINA I FIZYKA SKOKÓW
+                // ---------------------------------------------------------
+                const baseSpeed = inCast ? 205 : 295;
+                const moveSpeed = this.shieldActive ? baseSpeed * 0.45 : baseSpeed;
+
+                if (this.onLadder) {
+                    const lad = this.onLadder;
+                    if (lad.state !== 'standing') {
+                        this.onLadder = null;
+                    } else {
+                        const swayOffset = Math.sin(lad.wobblePhase) * lad.wobbleAmp * 26;
+                        this.x = lad.x + swayOffset;
+                        this.y = lad.topY;
+                        this.vx = 0;
+                        this.vy = 0;
+                        this.onGround = false;
+
+                        // Z drabiny można zejść TYLKO strzałkami w bok (A/D) lub zeskoczyć (W) — NIGDY przez S!
+                        if (jumpPressed) {
+                            lad.abandoned = true;
+                            this.onLadder = null;
+                            this.ladderCooldown = 0.25;
+                            this.vy = -760; // Mocne wybicie z drabiny!
+                            if (moveDir !== 0) {
+                                this.vx = moveDir * 355;
+                                this.ladderFreeHop = false;
+                            } else {
+                                // Podskok z drabiny BEZ strzałek w boki -> ląduje ciut za daleko od drabiny (~68px),
+                                // więc nie zbierze jej automatycznie przy wylądowaniu i musi podejść krok!
+                                const hopDir = (this.x > WORLD_W - 140) ? -1 : (this.x < 140 ? 1 : this.facing);
+                                this.vx = hopDir * 72;
+                                this.ladderFreeHop = true;
+                            }
+                            sound.playDash();
+                            jumpRings.push({ x: lad.x, y: lad.topY, r: 16, life: 0.28, maxLife: 0.28 });
+                        } else if (moveDir !== 0) {
+                            lad.abandoned = true;
+                            this.onLadder = null;
+                            this.ladderCooldown = 0.22;
+                            this.x = lad.x + moveDir * 44;
+                            this.vx = moveDir * 230;
+                            this.vy = -120;
+                        }
+                    }
+                } else {
+                    if (this.onGround) {
+                        this.vx = moveDir * moveSpeed;
+                        this.ladderFreeHop = false;
+                    } else if (this.ladderFreeHop) {
+                        // Jeśli gracz przejmie sterowanie w locie, wyłącz tryb wolnego zeskoku
+                        if (moveDir !== 0) {
+                            this.ladderFreeHop = false;
+                            this.vx += moveDir * 850 * dt;
+                            this.vx = Math.max(-360, Math.min(360, this.vx));
+                        }
+                    } else {
+                        if (moveDir !== 0) {
+                            this.vx += moveDir * 980 * dt;
+                            this.vx = Math.max(-350, Math.min(350, this.vx));
+                        } else {
+                            this.vx *= Math.pow(0.18, dt);
+                        }
+                    }
+
+                    // Zwykły skok z ziemi (lub WYRAŹNE WYBICIE O LASKĘ w gipsie!)
+                    if (jumpPressed && this.onGround) {
+                        if (inCast) {
+                            // Wybicie o laskę przerywa każde zaklęcie i ładowanie
+                            this.charging = false;
+                            this.chargeTime = 0;
+                            this.mashWindow = 0;
+                            this.fajajajAnim = 0;
+                            this.fajajajStaff = null;
+                            this.caneVaultAnim = 0.36;
+                            this.vy = -685;
+                            if (moveDir !== 0) this.vx = moveDir * 285;
+                            this.onGround = false;
+                            sound.playCaneVault();
+                            spawnParticles(this.x + this.facing * 20, GROUND_Y - 4, '#38bdf8', 10, 120, 110);
+                            jumpRings.push({ x: this.x + this.facing * 18, y: GROUND_Y, r: 14, life: 0.28, maxLife: 0.28 });
+                            addFloatingText(this.x, this.y - 98, '🦯 WYBICIE O LASKĘ!', '#7dd3fc', 12);
+                        } else {
+                            this.vy = -670;
+                            this.onGround = false;
+                            sound.playDash();
+                        }
+                    }
+
+                    // W locie: łapanie wypadniętej laski (S / ↓) albo wyczarowanie aluminiowej drabiny (W + S)
+                    const hasStandingLadder = ladders.some((l) => l.state === 'standing' && l.owner === this);
+                    if (downPressed && !this.onGround) {
+                        if (this.droppedStaff && !this.droppedStaff.caught) {
+                            const ds = this.droppedStaff;
+                            const distToStaff = Math.hypot(ds.x - this.x, ds.y - (this.y - 45));
+                            if (!ds.onGround || distToStaff < 175) {
+                                this.droppedStaff = null;
+                                sound.playLadderDeploy();
+                                spawnParticles(this.x + this.facing * 20, this.y - 48, '#4ade80', 14, 150, 140);
+                                this.say("Złapałem laskę!", 0.95);
+                                addFloatingText(this.x, this.y - 102, '🦯 CHWYCONA LASKA!', '#4ade80', 14);
+                            }
+                        } else if (this.y < GROUND_Y - 35 && this.ladderCooldown <= 0) {
+                            if (inCast) {
+                                addFloatingText(this.x, this.y - 105, '🦴 STOPA W GIPSIE! BRAK DRABINY', '#f87171', 13);
+                            } else if (hasStandingLadder) {
+                                addFloatingText(this.x, this.y - 105, '🪜 ZBIERZ STARĄ DRABINĘ!', '#cbd5e1', 13);
+                            } else {
+                                this.conjureLadderInAir(false);
+                            }
+                        }
+                    }
+
+                    // Śmieszny zamach laską w jednej ręce w locie przed wyrzuceniem niestabilnego FAJAJAJJ!!
+                    if (this.airCaneWindup > 0) {
+                        this.airCaneWindup -= dt;
+                        if (this.vy > 80) this.vy *= Math.pow(0.28, dt);
+                        if (Math.random() < 0.75) {
+                            spawnParticles(
+                                this.x + this.facing * 28,
+                                this.y - 72 + Math.sin(worldTime * 45) * 14,
+                                Math.random() < 0.5 ? '#facc15' : '#fb923c',
+                                2,
+                                140,
+                                140
+                            );
+                        }
+                        if (this.airCaneWindup <= 0) {
+                            this.airCaneWindup = 0;
+                            this.fireUnstableAirFajajaj();
+                        }
+                    }
+
+                    if (!this.onLadder) {
+                        this.vy += GRAVITY * dt;
+                        this.x += this.vx * dt;
+                        this.y += this.vy * dt;
+
+                        if (this.y >= GROUND_Y) {
+                            this.y = GROUND_Y;
+                            this.vy = 0;
+                            this.onGround = true;
+                            this.ladderFreeHop = false;
+
+                            if (this.airCaneWindup > 0) {
+                                this.airCaneWindup = 0;
+                            }
+
+                            // Lądowanie w gipsie BEZ chwycenia wypadniętej laski -> ROZBICIE I SPADNIĘCIE GIPSU!
+                            if (inCast && this.droppedStaff && !this.droppedStaff.caught) {
+                                this.castBrokenDownTimer = this.castBrokenMaxTimer;
+                                this.charging = false;
+                                this.chargeTime = 0;
+                                this.mashWindow = 0;
+                                this.shieldActive = false;
+                                this.vx *= 0.25;
+                                sound.playCastShatter();
+                                spawnParticles(this.x + this.facing * 10, GROUND_Y - 10, '#f8fafc', 26, 230, 210);
+                                spawnParticles(this.x + this.facing * 10, GROUND_Y - 10, '#ef4444', 8, 170, 150);
+                                screenShake = Math.max(screenShake, 8);
+                                this.say("O NIE!! GIPS SIĘ ROZBIŁ!!", 1.85);
+                                addFloatingText(
+                                    this.x,
+                                    this.y - 105,
+                                    `💥 GIPS ROZBITY! KLIKAJ ${castSpellKey} — SKLEJ!`,
+                                    '#fb7185',
+                                    14
+                                );
+                            }
+                        }
+                    }
+                }
+
+                // ---------------------------------------------------------
+                // KLAWISZ L (lub Num1): MASH AJSEM->TIBITI->OOOOO | PRZYTRZYMANIE: PROSZĘ PANA/PANI!
+                // W gipsie: podczas chodzenia (podpiera się laską) oraz w locie NIE MOŻNA ładować ani rzucać AJSEM!
+                // ---------------------------------------------------------
+                const walkingInCast = inCast && this.onGround && !this.onLadder && (moveDir !== 0 || Math.abs(this.vx) > 35);
+                const airborneInCast = inCast && !this.onGround && !this.onLadder;
+                this.isWalkingInCast = walkingInCast;
+
+                if (walkingInCast || airborneInCast) {
+                    this.charging = false;
+                    this.chargeTime = 0;
+                    this.mashWindow = 0;
+                }
+
+                const canChargeAjsem = !this.shieldActive
+                    && this.fajajajAnim <= 0
+                    && this.airCaneWindup <= 0
+                    && this.confusedTimer <= 0
+                    && !walkingInCast
+                    && !airborneInCast;
+
+                if (inp.atk1Held) {
+                    this.atk1HeldTime += dt;
+                    this.atk1WasHeld = true;
+
+                    // Przytrzymanie L (0.34s) -> PROSZĘ PANA! / PROSZĘ PANI! (nigdy nie puszcza krótkiego AJSEM!)
+                    if (this.atk1HeldTime >= 0.34 && !this.proszePanaTriggeredOnHold) {
+                        this.proszePanaTriggeredOnHold = true;
+                        this.charging = false;
+                        this.chargeTime = 0;
+                        this.mashWindow = 0;
+                        if (this.proszepanaCd <= 0 && !this.shieldActive && this.confusedTimer <= 0 && !walkingInCast && !airborneInCast) {
+                            this.castProszePana(foe);
+                        } else if (this.proszepanaCd > 0 && !walkingInCast && !airborneInCast) {
+                            const phrase = this.getGenderFlipPhrase(foe);
+                            addFloatingText(this.x, this.y - 102, `🎩 ${phrase}: ${this.proszepanaCd.toFixed(1)}s`, '#94a3b8', 12);
+                        }
+                    }
+                } else {
+                    if (this.atk1WasHeld && !this.proszePanaTriggeredOnHold && this.charging) {
+                        this.mashWindow = Math.min(this.mashWindow, 0.24);
+                    }
+                    this.atk1HeldTime = 0;
+                    this.atk1WasHeld = false;
+                    this.proszePanaTriggeredOnHold = false;
+                }
+
+                // Obsługa mashowania L / Num1
+                if (inp.atk1Taps > 0 && !this.proszePanaTriggeredOnHold && !this.shieldActive) {
+                    if (walkingInCast || airborneInCast) {
+                        if (this.castWarnCd <= 0) {
+                            this.castWarnCd = 0.85;
+                            addFloatingText(
+                                this.x,
+                                this.y - 102,
+                                walkingInCast ? '🦯 PODPIERA SIĘ LASKĄ — STAŃ!' : '🦴 W LOCIE W GIPSIE TYLKO ; FAJAJAJJ!',
+                                '#fca5a5',
+                                12
+                            );
+                        }
+                    } else if (this.confusedTimer > 0) {
+                        if (this.confusedCastCd <= 0) {
+                            this.fireConfusedMaleYyy();
+                            this.confusedCastCd = 0.62;
+                        }
+                    } else if (canChargeAjsem) {
+                        for (let t = 0; t < inp.atk1Taps; t++) {
+                            if (!this.charging) {
+                                this.charging = true;
+                                this.chargeTime = 0.22;
+                            } else {
+                                this.chargeTime = Math.min(this.maxCharge, this.chargeTime + 0.28);
+                            }
+                            this.mashWindow = 0.36;
+                            sound.playMashTick(this.chargeTime / this.maxCharge);
+                            spawnParticles(this.x + this.facing * 26, this.y - 60, '#38bdf8', 4, 90, 90);
+                        }
+                    }
+                }
+
+                // Wypuszczanie naładowanego AJSEM -> TIBITI -> OOOOO!! po puszczeniu klawisza
+                if (this.charging) {
+                    if (!canChargeAjsem) {
+                        this.charging = false;
+                        this.chargeTime = 0;
+                        this.mashWindow = 0;
+                    } else if (!inp.atk1Held) {
+                        this.mashWindow -= dt;
+                        if (this.mashWindow <= 0) {
+                            this.fireKorwinCharged();
+                        }
+                    }
+                }
+
+                // Osobne falujące zaklęcie FAJAJAJJ!! (; / Num2)
+                if (atk2Pressed && this.fajajajCd <= 0 && !this.shieldActive && this.confusedTimer <= 0) {
+                    if (walkingInCast) {
+                        if (this.castWarnCd <= 0) {
+                            this.castWarnCd = 0.85;
+                            addFloatingText(this.x, this.y - 102, '🦯 PODPIERA SIĘ LASKĄ — STAŃ!', '#fca5a5', 12);
+                        }
+                    } else if (airborneInCast) {
+                        if (!this.droppedStaff && this.airCaneWindup <= 0) {
+                            this.airCaneWindup = 0.25;
+                            this.fajajajCd = 1.55;
+                            this.say("FA-JA-JAJJ?! OOO LASKA!!", 1.1);
+                            sound.playFajajaj();
+                            addFloatingText(this.x, this.y - 108, `⚡ NIESTABILNE! ŁAP LASKĘ (${castDownKey})!`, '#fde047', 12);
+                        }
+                    } else {
+                        this.fireFajajaj();
+                    }
+                }
+            }
+
+            conjureLadderInAir(isFotoCounter = false) {
+                // Usuń ewentualne stare złamane drabiny tego właściciela
+                ladders = ladders.filter((l) => !(l.owner === this && l.state === 'standing'));
+                const ladderH = Math.max(115, Math.min(185, GROUND_Y - this.y + 8));
+                const topY = GROUND_Y - ladderH;
+                const lad = {
+                    owner: this,
+                    x: Math.max(76, Math.min(WORLD_W - 76, this.x)),
+                    topY,
+                    height: ladderH,
+                    state: 'standing', // 'standing' | 'broken' | 'toppled'
+                    abandoned: false,
+                    wobbleAmp: 0,
+                    wobblePhase: 0,
+                    fallAngle: 0,
+                    fallDir: 1,
+                    breakTimer: 0,
+                    splitOffset: 0,
+                    magicAlpha: 1
+                };
+                ladders.push(lad);
+                this.onLadder = lad;
+                this.x = lad.x;
+                this.y = lad.topY;
+                this.vx = 0;
+                this.vy = 0;
+                this.onGround = false;
+                sound.playLadderDeploy();
+                spawnParticles(lad.x, lad.topY + ladderH * 0.5, '#7dd3fc', 18, 170, 170);
+                if (!isFotoCounter) {
+                    addFloatingText(lad.x, lad.topY - 26, '🪜 ALUMINIOWA DRABINA!', '#e2e8f0', 12);
+                }
+            }
+
+            fireKorwinCharged() {
+                const pct = this.chargeTime / this.maxCharge;
+                let stage = 0;
+                let label = "AJSEM!";
+                let dmg = 55;
+                let clashHP = 6;
+                let radius = 15;
+                let speed = 560;
+                let knock = 95;
+                let color = '#38bdf8';
+                let core = '#e0f2fe';
+
+                if (pct >= 0.85) {
+                    stage = 2;
+                    label = "OOOOO!!";
+                    dmg = 240;
+                    clashHP = 35;
+                    radius = 34;
+                    speed = 490;
+                    knock = 320;
+                    color = '#facc15';
+                    core = '#ffffff';
+                } else if (pct >= 0.48) {
+                    stage = 1;
+                    label = "TIBITI!!";
+                    dmg = 135;
+                    clashHP = 14;
+                    radius = 23;
+                    speed = 530;
+                    knock = 190;
+                    color = '#818cf8';
+                    core = '#f5f3ff';
+                }
+
+                const spawnX = this.x + this.facing * (28 + radius * 0.5);
+                const spawnY = this.y - 54;
+                const fromHigh = !this.onGround || Boolean(this.onLadder);
+
+                // Ściśle poziomy lot (vy = 0)!
+                projectiles.push({
+                    owner: this,
+                    isKorwin: true,
+                    x: spawnX,
+                    y: spawnY,
+                    baseY: spawnY,
+                    vx: this.facing * speed,
+                    vy: 0,
+                    radius,
+                    dmg,
+                    clashHP,
+                    maxClashHP: clashHP,
+                    color,
+                    core,
+                    label,
+                    stage,
+                    knock: this.facing * knock,
+                    fromHigh,
+                    isFajajaj: false,
+                    isUnstableFajajaj: false,
+                    burstSize: stage + 1,
+                    burstId: ++this.burstCounter,
+                    trail: [{ x: spawnX, y: spawnY }],
+                    life: 2.8
+                });
+
+                this.charging = false;
+                this.chargeTime = 0;
+                this.mashWindow = 0;
+                this.castAnim = 0.25;
+                this.say(label, 1.0);
+                sound.playKorwinCast(stage);
+                if (stage === 2) screenShake = Math.max(screenShake, 8);
+                spawnParticles(spawnX, spawnY, color, 10 + stage * 8, 160 + stage * 50, 140);
+            }
+
+            fireFajajaj() {
+                // Przerwij ewentualne ładowanie AJSEM
+                this.charging = false;
+                this.chargeTime = 0;
+                this.mashWindow = 0;
+
+                const label = "FAJAJAJJ!!";
+                const spawnX = this.x + this.facing * 44;
+                const spawnY = this.y - 58;
+
+                // Laska zostaje na ZIEMI (GROUND_Y) na czas machania obiema dłońmi!
+                this.fajajajStaff = {
+                    x: this.x - this.facing * 18,
+                    y: GROUND_Y - 5,
+                    facing: this.facing
+                };
+                this.fajajajAnim = 0.56;
+                this.fajajajCd = 1.45;
+                this.castAnim = 0.22;
+
+                projectiles.push({
+                    owner: this,
+                    isKorwin: true,
+                    x: spawnX,
+                    y: spawnY,
+                    baseY: spawnY,
+                    vx: this.facing * 445,
+                    vy: 0,
+                    wavePhase: 0,
+                    radius: 17,
+                    dmg: 68,
+                    clashHP: 8,
+                    maxClashHP: 8,
+                    color: '#fb923c',
+                    core: '#fef08a',
+                    label,
+                    stage: 1,
+                    knock: this.facing * 110,
+                    fromHigh: false,
+                    isFajajaj: true,
+                    isUnstableFajajaj: false,
+                    burstSize: 2,
+                    burstId: ++this.burstCounter,
+                    trail: [{ x: spawnX, y: spawnY }],
+                    life: 2.7
+                });
+
+                this.say(label, 1.05);
+                sound.playFajajaj();
+                spawnParticles(spawnX, spawnY, '#fb923c', 14, 150, 120);
+            }
+
+            fireUnstableAirFajajaj() {
+                const label = "FAJAJAJJ?! ⚡";
+                const spawnX = this.x + this.facing * 42;
+                const spawnY = this.y - 64;
+
+                // Niestabilne FAJAJAJJ!! z mnóstwem iskier
+                projectiles.push({
+                    owner: this,
+                    isKorwin: true,
+                    x: spawnX,
+                    y: spawnY,
+                    baseY: spawnY,
+                    vx: this.facing * 455,
+                    vy: 0,
+                    wavePhase: Math.random() * Math.PI * 2,
+                    jitterPhase: Math.random() * 10,
+                    radius: 18,
+                    dmg: 76,
+                    clashHP: 9,
+                    maxClashHP: 9,
+                    color: '#fb923c',
+                    core: '#fef08a',
+                    label,
+                    stage: 1,
+                    knock: this.facing * 135,
+                    fromHigh: false,
+                    isFajajaj: true,
+                    isUnstableFajajaj: true,
+                    burstSize: 2,
+                    burstId: ++this.burstCounter,
+                    trail: [{ x: spawnX, y: spawnY }],
+                    life: 2.7
+                });
+
+                // Wraz z wystrzeleniem zaklęcia laska WYPADA mu z ręki!
+                this.droppedStaff = {
+                    x: this.x + this.facing * 26,
+                    y: this.y - 68,
+                    vx: this.vx * 0.55 + this.facing * 75,
+                    vy: -210,
+                    rot: -0.3 * this.facing,
+                    vrot: this.facing * 13.5,
+                    caught: false,
+                    onGround: false
+                };
+
+                this.castAnim = 0.28;
+                sound.playKorwinCast(1);
+                spawnParticles(spawnX, spawnY, '#facc15', 18, 220, 200);
+                spawnParticles(spawnX, spawnY, '#38bdf8', 10, 180, 180);
+            }
+
+            fireConfusedMaleYyy() {
+                const spawnX = this.x + this.facing * 32;
+                const spawnY = this.y - 52;
+                projectiles.push({
+                    owner: this,
+                    isKorwin: true,
+                    x: spawnX,
+                    y: spawnY,
+                    baseY: spawnY,
+                    vx: this.facing * 350,
+                    vy: 0,
+                    radius: 11,
+                    dmg: 18,
+                    clashHP: 2,
+                    maxClashHP: 2,
+                    color: '#94a3b8',
+                    core: '#f8fafc',
+                    label: "yyy...?",
+                    stage: 0,
+                    knock: this.facing * 40,
+                    fromHigh: false,
+                    isFajajaj: false,
+                    isUnstableFajajaj: false,
+                    burstSize: 1,
+                    burstId: ++this.burstCounter,
+                    trail: [{ x: spawnX, y: spawnY }],
+                    life: 2.0
+                });
+                this.say("yyy... jak to proszę pani?!", 0.9);
+                sound.tone(240, 190, 0.12, 'sine', 0.08);
+            }
+
+            castProszePana(foe) {
+                const phrase = this.getGenderFlipPhrase(foe);
+                this.proszepanaCd = 14.0;
+                this.proszepanaActiveTimer = 1.9;
+                this.castAnim = 0.35;
+                this.say(phrase, 1.5);
+                sound.playProszePana();
+
+                // Fala o dokładnym zasięgu PROSZE_PANA_RANGE (265 px)
+                shockwaves.push({
+                    x: this.x,
+                    y: this.y - 50,
+                    r: 20,
+                    maxR: PROSZE_PANA_RANGE,
+                    color: '#7dd3fc',
+                    life: 0.42,
+                    maxLife: 0.42
+                });
+
+                // Zamień wszystkie pociski przeciwnika w zasięgu w pryskające bańki mydlane!
+                let popped = 0;
+                for (let i = projectiles.length - 1; i >= 0; i--) {
+                    const pr = projectiles[i];
+                    if (pr.owner !== this) {
+                        const distPr = Math.hypot(pr.x - this.x, pr.y - (this.y - 50));
+                        if (distPr <= PROSZE_PANA_RANGE + 35) {
+                            spawnBubbles(pr.x, pr.y, 6);
+                            sound.playBubblePop();
+                            projectiles.splice(i, 1);
+                            popped++;
+                        }
+                    }
+                }
+
+                // Sprawdź odległość 2D do przeciwnika (ograniczony zasięg 265 px!)
+                const distFoe = Math.hypot(foe.x - this.x, (foe.y - 45) - (this.y - 50));
+                if (distFoe <= PROSZE_PANA_RANGE) {
+                    foe.confusedTimer = 1.9;
+                    foe.burstQueued = 0;
+                    foe.burstFiringRemaining = 0;
+                    foe.charging = false;
+                    foe.chargeTime = 0;
+                    foe.say(foe.gender === 'female' ? "yyy... proszę pana?!" : "yyy... proszę pani?!", 1.5);
+                    addFloatingText(foe.x, foe.y - 102, `🫧 ROZBROJENIE! (${phrase})`, '#7dd3fc', 14);
+                    spawnBubbles(foe.x, foe.y - 50, 10);
+                } else {
+                    addFloatingText(this.x, this.y - 105, `🎩 ${phrase} (za daleko! ${Math.round(distFoe)}px)`, '#94a3b8', 12);
+                }
+
+                if (popped > 0) {
+                    addFloatingText(this.x + this.facing * 70, this.y - 78, `🫧 ${popped} zaklęć prysło!`, '#a5f3fc', 12);
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // LOGIKA NIEUCZESANEJ
+            // -----------------------------------------------------------------
+            updateNieu(dt, inp, foe) {
+                const moveDir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+                const jumpPressed = inp.jump && !this.prevJump;
+                const atk2Pressed = inp.atk2 && !this.prevAtk2;
+                const defPressed = inp.def && !this.prevDef;
+
+                this.crouching = inp.down && this.onGround && this.dashTimer <= 0;
+
+                // Szybki skok w górę z jednocześnie wciśniętym Num3 (') ALBO szybki unik w tył/bok
+                if (jumpPressed && this.onGround && inp.def && this.dashCd <= 0) {
+                    // Wyraźnie szybszy skok w górę z Num3!
+                    this.vy = -850;
+                    this.vx = moveDir * 330;
+                    this.onGround = false;
+                    this.crouching = false;
+                    this.dashCd = 1.25;
+                    this.dashTimer = 0.22;
+                    this.invulnTimer = 0.16;
+                    sound.playFastJump();
+                    spawnParticles(this.x, this.y - 12, '#f472b6', 14, 170, 150);
+                    jumpRings.push({ x: this.x, y: GROUND_Y, r: 16, life: 0.28, maxLife: 0.28 });
+                    addFloatingText(this.x, this.y - 96, '⚡ SZYBKI SKOK!', '#f472b6', 12);
+                } else if (defPressed && this.dashCd <= 0) {
+                    this.dashCd = 1.25;
+                    this.dashTimer = 0.22;
+                    this.invulnTimer = 0.16;
+                    this.crouching = false;
+                    if (inp.jump) {
+                        // Szybki skok w górę (możliwy również po skosie)
+                        this.vy = -850;
+                        this.vx = moveDir * 320;
+                        this.onGround = false;
+                        sound.playFastJump();
+                        spawnParticles(this.x, this.y - 12, '#f472b6', 14, 170, 150);
+                        addFloatingText(this.x, this.y - 96, '⚡ SZYBKI SKOK!', '#f472b6', 12);
+                    } else {
+                        // Domyślnie szybki unik w tył (lub w wybranym kierunku)
+                        const dashDir = moveDir !== 0 ? moveDir : -this.facing;
+                        this.vx = dashDir * 660;
+                        if (this.onGround) this.vy = -165;
+                        this.onGround = false;
+                        sound.playDash();
+                        spawnParticles(this.x, this.y - 36, '#f472b6', 12, 160, 120);
+                    }
+                } else if (jumpPressed && this.onGround) {
+                    // Zwykły szybki skok Nieuczesanej (taki sam jak zwykły skok Korwina)
+                    this.vy = -670;
+                    this.onGround = false;
+                    this.crouching = false;
+                    sound.playDash();
+                }
+
+                // Ruch poziomy
+                if (this.dashTimer <= 0) {
+                    const speed = this.crouching ? 120 : 325;
+                    if (this.onGround) {
+                        this.vx = moveDir * speed;
+                    } else {
+                        if (moveDir !== 0) {
+                            this.vx += moveDir * 1100 * dt;
+                            this.vx = Math.max(-360, Math.min(360, this.vx));
+                        } else {
+                            this.vx *= Math.pow(0.22, dt);
+                        }
+                    }
+                }
+
+                // Grawitacja
+                this.vy += GRAVITY * dt;
+                this.x += this.vx * dt;
+                this.y += this.vy * dt;
+
+                if (this.y >= GROUND_Y) {
+                    this.y = GROUND_Y;
+                    this.vy = 0;
+                    this.onGround = true;
+                }
+
+                // ---------------------------------------------------------
+                // PRZYTRZYMANIE Num1 (lub L w 1P): PROŚBA O ZDJĘCIE (blisko ALBO kontra PROSZĘ PANA!)
+                // ---------------------------------------------------------
+                const distToFoe = Math.hypot(foe.x - this.x, (foe.y - 45) - (this.y - 45));
+                const canCounterProszePana = foe.isKorwin && foe.proszepanaActiveTimer > 0 && distToFoe <= PROSZE_PANA_RANGE + 15;
+                const canCloseFoto = foe.isKorwin && distToFoe <= CLOSE_FOTO_RANGE && foe.castBrokenDownTimer <= 0 && foe.tumbleTimer <= 0;
+
+                if (inp.atk1Held) {
+                    this.atk1HeldTime += dt;
+                    if (this.atk1HeldTime >= 0.30 && !this.fotoTriggeredOnHold) {
+                        this.fotoTriggeredOnHold = true;
+                        if ((canCounterProszePana || canCloseFoto) && this.fotoCd <= 0 && !photoEvent) {
+                            startPhotoRequest(this, foe, canCounterProszePana);
+                            return;
+                        } else if (this.fotoCd > 0 && (canCounterProszePana || canCloseFoto)) {
+                            addFloatingText(this.x, this.y - 96, `📸 FOTO: ${this.fotoCd.toFixed(1)}s`, '#94a3b8', 12);
+                        }
+                    }
+                } else {
+                    this.atk1HeldTime = 0;
+                    this.fotoTriggeredOnHold = false;
+                }
+
+                // ---------------------------------------------------------
+                // MASHOWANIE SZYBKICH ZAKLĘĆ W PORCJACH _-^ (pojedynczy spell = połowa odstępu!)
+                // ---------------------------------------------------------
+                if (this.burstGapTimer > 0) this.burstGapTimer = Math.max(0, this.burstGapTimer - dt);
+
+                if (inp.atk1Taps > 0 && !this.fotoTriggeredOnHold) {
+                    if (this.confusedTimer > 0) {
+                        // Zdezorientowana po „PROSZĘ PANA!” -> wolniejsze, zdziwione „yyy...”
+                        if (this.confusedCastCd <= 0) {
+                            this.fireNieuSingleSpell(0, 1, 1, true);
+                            this.confusedCastCd = 0.62;
+                        }
+                    } else {
+                        for (let t = 0; t < inp.atk1Taps; t++) {
+                            // Nawet w trakcie odstępu zbieramy kliknięcia i gramy efekt słowotoku!
+                            if (this.burstQueued < 3) {
+                                this.burstQueued++;
+                            }
+                            this.burstReleaseTimer = 0.17;
+                            this.castAnim = 0.14;
+                            sound.playNieuChatter(this.burstQueued * 80);
+                            const w = NIEU_FAST_WORDS[Math.floor(Math.random() * NIEU_FAST_WORDS.length)];
+                            this.say(w, 0.55);
+                            spawnParticles(this.x + this.facing * 24, this.y - 46, '#f472b6', 3, 90, 90);
+                        }
+                    }
+                }
+
+                // Odpalanie zebranej porcji (1, 2 lub 3 zaklęcia w formacji _ - ^)
+                if (this.burstQueued > 0 && this.burstFiringRemaining === 0) {
+                    this.burstReleaseTimer -= dt;
+                    // Pojedynczy spell skraca pozostały odstęp od poprzedniej porcji o połowę!
+                    const effectiveGap = (this.burstQueued === 1 && this.burstReleaseTimer <= 0)
+                        ? Math.max(0, this.burstGapTimer - 0.36)
+                        : this.burstGapTimer;
+
+                    if (effectiveGap <= 0 && (this.burstQueued >= 3 || this.burstReleaseTimer <= 0)) {
+                        const count = this.burstQueued;
+                        this.burstQueued = 0;
+                        this.burstFiringTotal = count;
+                        this.burstFiringRemaining = count;
+                        this.burstFiringIndex = 0;
+                        this.burstFiringSubTimer = 0;
+                        this.lastBurstWasSingle = (count === 1);
+                        this.burstCounter++;
+                        // Po pojedynczym spellu odstęp do następnej porcji jest O POŁOWĘ mniejszy (0.36s vs 0.72s)!
+                        this.burstGapTimer = count === 1 ? 0.36 : 0.72;
+                    }
+                }
+
+                // Wypuszczanie kolejnych pocisków w porcji tuż po sobie (_ - ^)
+                if (this.burstFiringRemaining > 0) {
+                    this.burstFiringSubTimer -= dt;
+                    if (this.burstFiringSubTimer <= 0) {
+                        this.fireNieuSingleSpell(
+                            this.burstFiringIndex,
+                            this.burstFiringTotal,
+                            this.burstCounter,
+                            false
+                        );
+                        this.burstFiringIndex++;
+                        this.burstFiringRemaining--;
+                        this.burstFiringSubTimer = 0.085;
+                    }
+                }
+
+                // ---------------------------------------------------------
+                // WYRZUT EMOCJI (; / Num2) — DOSTĘPNY PO 3 TRAFIENIACH W KORWINA!
+                // ---------------------------------------------------------
+                if (atk2Pressed && this.confusedTimer <= 0) {
+                    if (this.emotionHits >= 3) {
+                        this.fireWyrzutEmocji();
+                    } else {
+                        addFloatingText(this.x, this.y - 98, `⚡ WYRZUT: ${this.emotionHits}/3 trafień!`, '#c084fc', 12);
+                    }
+                }
+            }
+
+            fireNieuSingleSpell(idxInBurst, totalInBurst, burstId, isConfused) {
+                // Układ _ - ^ dla porcji 1/2/3 zaklęć
+                const yOffsets = totalInBurst === 1
+                    ? [-34]
+                    : (totalInBurst === 2 ? [-28, -54] : [-24, -48, -74]);
+                const offsetY = yOffsets[Math.min(idxInBurst, yOffsets.length - 1)];
+                const baseY = this.crouching ? this.y - 24 : this.y + offsetY;
+                const spawnX = this.x + this.facing * 26;
+
+                const word = isConfused
+                    ? "yyy...?"
+                    : NIEU_FAST_WORDS[Math.floor(Math.random() * NIEU_FAST_WORDS.length)];
+                const dmg = isConfused ? 8 : (11 + Math.floor(Math.random() * 6)); // 11–16 dmg
+
+                projectiles.push({
+                    owner: this,
+                    isKorwin: false,
+                    x: spawnX,
+                    y: baseY,
+                    baseY,
+                    vx: this.facing * (isConfused ? 350 : 495),
+                    vy: 0,
+                    radius: isConfused ? 9 : 10,
+                    dmg,
+                    clashHP: 1,
+                    maxClashHP: 1,
+                    color: isConfused ? '#94a3b8' : (idxInBurst === 2 ? '#c084fc' : '#f472b6'),
+                    core: '#fdf2f8',
+                    label: word,
+                    stage: 0,
+                    knock: this.facing * 24,
+                    fromHigh: false,
+                    isFajajaj: false,
+                    isUnstableFajajaj: false,
+                    isEmotionBurst: false,
+                    burstSize: totalInBurst,
+                    burstId,
+                    trail: [{ x: spawnX, y: baseY }],
+                    life: 2.3
+                });
+
+                this.castAnim = 0.16;
+                if (isConfused) {
+                    this.say("yyy...?", 0.7);
+                    sound.tone(420, 340, 0.09, 'sine', 0.07);
+                } else {
+                    sound.playNieuChatter(idxInBurst * 110);
+                }
+            }
+
+            fireWyrzutEmocji() {
+                this.emotionHits = 0;
+                this.burstCounter++;
+                const bId = this.burstCounter;
+                const spawnX = this.x + this.facing * 28;
+                const spawnY = this.y - 48;
+                const angles = [-0.26, -0.13, 0, 0.13, 0.26];
+                const words = ["NIEEEE!!", "BOŻE!!", "SERIO?!", "EMOCJE!!", "AAAAA!!"];
+
+                angles.forEach((ang, i) => {
+                    const spd = 515;
+                    projectiles.push({
+                        owner: this,
+                        isKorwin: false,
+                        x: spawnX,
+                        y: spawnY,
+                        baseY: spawnY,
+                        vx: Math.cos(ang) * spd * this.facing,
+                        vy: Math.sin(ang) * spd,
+                        radius: 14,
+                        dmg: 24,
+                        clashHP: 3,
+                        maxClashHP: 3,
+                        color: '#a855f7',
+                        core: '#f5d0fe',
+                        label: words[i],
+                        stage: 1,
+                        knock: this.facing * 75,
+                        fromHigh: false,
+                        isFajajaj: false,
+                        isUnstableFajajaj: false,
+                        isEmotionBurst: true,
+                        burstSize: 3,
+                        burstId: bId,
+                        trail: [{ x: spawnX, y: spawnY }],
+                        life: 2.4
+                    });
+                });
+
+                this.castAnim = 0.34;
+                this.say("WYRZUT EMOCJI!! ⚡", 1.3);
+                sound.playNieuBurst();
+                screenShake = Math.max(screenShake, 5);
+                spawnParticles(spawnX, spawnY, '#c084fc', 22, 210, 180);
+                addFloatingText(this.x, this.y - 104, '⚡ WYRZUT EMOCJI!!', '#d8b4fe', 15);
+            }
+        }
+
+        // =========================================================================
+        // MECHANIKA ZDJĘCIA (📸 FOTO + LEWACKA BREDNIA vs KONTRA DRABINĄ)
+        // =========================================================================
+        function startPhotoRequest(nieu, korwin, isCounterToProszePana) {
+            nieu.fotoCd = 7.5;
+            nieu.burstQueued = 0;
+            nieu.burstFiringRemaining = 0;
+            nieu.confusedTimer = 0;
+
+            korwin.charging = false;
+            korwin.chargeTime = 0;
+            korwin.shieldActive = false;
+            korwin.proszepanaActiveTimer = 0;
+            if (korwin.onLadder) {
+                korwin.onLadder.abandoned = true;
+                korwin.onLadder = null;
+            }
+
+            photoEvent = {
+                nieu,
+                korwin,
+                phase: 'request', // 'request' (okno kontry skokiem!) -> 'pose' (wymaga Num1 na atak!)
+                timer: 0.78,
+                attackTriggered: false,
+                isCounterToProszePana
+            };
+
+            nieu.say(isCounterToProszePana ? "A najpierw wspólne zdjęcie? 🥺📸" : "Panie Januszu, wspólne foto? 🥺📸", 1.2);
+            korwin.say("Ooh, z przyjemnością! ❤️", 1.0);
+            sound.playHeal();
+            if (isCounterToProszePana) {
+                addFloatingText(nieu.x, nieu.y - 106, '📸 KONTRA PROŚBĄ O FOTO!', '#f472b6', 14);
+            }
+        }
+
+        function updatePhotoEvent(dt, inp1, inp2) {
+            if (!photoEvent) return;
+            const { nieu, korwin } = photoEvent;
+            const korwinInp = korwin === p1 ? inp1 : inp2;
+            const nieuInp = nieu === p1 ? inp1 : inp2;
+
+            photoEvent.timer -= dt;
+
+            if (photoEvent.phase === 'request') {
+                // Łagodne zbliżenie do zdjęcia
+                const midX = (nieu.x + korwin.x) * 0.5;
+                const dirK = korwin.x <= nieu.x ? -1 : 1;
+                korwin.x += (midX + dirK * 28 - korwin.x) * Math.min(1, dt * 6);
+                nieu.x += (midX - dirK * 28 - nieu.x) * Math.min(1, dt * 6);
+                korwin.y += (GROUND_Y - korwin.y) * Math.min(1, dt * 10);
+                nieu.y += (GROUND_Y - nieu.y) * Math.min(1, dt * 10);
+
+                // KONTRA KORWINA: sam skok (W / ↑) bez dodatkowego wciskania S!
+                const korwinJumpNow = korwinInp.jump && !korwin.prevJump;
+                const aiCounter = korwin.controlType === 'ai' && photoEvent.timer < 0.45 && Math.random() < 0.045;
+                if ((korwinJumpNow || aiCounter) && korwin.castTimer <= 0) {
+                    photoEvent = null;
+                    korwin.y = GROUND_Y - 145;
+                    korwin.conjureLadderInAir(true);
+                    korwin.say("NIE MA DOWODU, ŻE FEMINISTKI SĄ KOBIETAMI!!", 2.1);
+                    sound.playCounterYell();
+                    addFloatingText(korwin.x, korwin.y - 108, '🪜 KONTRA NA DRABINĘ!', '#fde047', 15);
+                    spawnParticles(korwin.x, korwin.y, '#fde047', 22, 200, 180);
+                    return;
+                }
+
+                if (photoEvent.timer <= 0) {
+                    photoEvent.phase = 'pose';
+                    photoEvent.timer = 1.05;
+                    cameraFlash = 0.85;
+                    sound.playCameraShutter();
+                    polaroidBanner = { timer: 2.8, text: '📸 Korwin & Nieuczesana' };
+                    addFloatingText(
+                        (korwin.x + nieu.x) * 0.5,
+                        GROUND_Y - 118,
+                        `⚡ NACIŚNIJ ${nieu.getKeyLabel('atk1')} — ATAK BREDNIĄ!`,
+                        '#fde047',
+                        14
+                    );
+                }
+            } else if (photoEvent.phase === 'pose') {
+                // Atak lewacką brednią wymaga wyraźnego naciśnięcia Num1 / L!
+                const aiAttackNow = nieu.controlType === 'ai' && photoEvent.timer < 0.55 && Math.random() < 0.08;
+                if ((nieuInp.atk1Taps > 0 || aiAttackNow) && !photoEvent.attackTriggered) {
+                    photoEvent.attackTriggered = true;
+                    const brednia = NIEU_BREDNIE[Math.floor(Math.random() * NIEU_BREDNIE.length)];
+                    nieu.say(brednia, 2.0);
+                    korwin.say("CO?! BZDURA!! ARGH!!", 1.7);
+                    korwin.takeDamage(55, (korwin.x < nieu.x ? -1 : 1) * 210, true);
+                    korwin.stunTimer = 2.35;
+                    if (korwin.isKorwin && nieu.emotionHits < 3) {
+                        nieu.emotionHits = Math.min(3, nieu.emotionHits + 1);
+                    }
+                    addFloatingText(korwin.x, korwin.y - 108, '💫 OSZOŁOMIONY BREDNIĄ!', '#f472b6', 15);
+                    photoEvent = null;
+                    return;
+                }
+
+                if (photoEvent.timer <= 0) {
+                    // Bez naciśnięcia Num 1 -> miłe foto! Korwin leczy HP, odzyskuje drabinę i tarczę na 100%!
+                    korwin.hp = Math.min(MAX_HP, korwin.hp + 85);
+                    korwin.castTimer = 0;
+                    korwin.patchedCast = false;
+                    korwin.castBrokenDownTimer = 0;
+                    korwin.droppedStaff = null;
+                    korwin.airCaneWindup = 0;
+                    ladders = ladders.filter((l) => !(l.owner === korwin && l.state === 'standing'));
+                    korwin.shieldEnergy = korwin.shieldMaxEnergy;
+                    korwin.shieldDepleted = false;
+                    korwin.shieldRechargeTimer = 0;
+                    korwin.say("Dziękuję! Świetne zdjęcie! +85 HP!", 1.6);
+                    sound.playHeal();
+                    spawnParticles(korwin.x, korwin.y - 50, '#4ade80', 22, 180, 160);
+                    addFloatingText(korwin.x, korwin.y - 108, '❤️ +85 HP • 🪜 DRABINA • 🛡️ 100%!', '#4ade80', 14);
+                    photoEvent = null;
+                }
+            }
+        }
+
+        // =========================================================================
+        // POMOCNIKI EFEKTÓW I ALUMINIOWEJ DRABINY
+        // =========================================================================
+        function spawnParticles(x, y, color, count, vxRange, vyRange) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x,
+                    y,
+                    vx: (Math.random() - 0.5) * vxRange * 2,
+                    vy: (Math.random() - 0.7) * vyRange * 1.4,
+                    size: 2.5 + Math.random() * 4,
+                    color,
+                    life: 0.25 + Math.random() * 0.35,
+                    maxLife: 0.6
+                });
+            }
+        }
+
+        function spawnBubbles(x, y, count) {
+            for (let i = 0; i < count; i++) {
+                bubbles.push({
+                    x: x + (Math.random() - 0.5) * 26,
+                    y: y + (Math.random() - 0.5) * 26,
+                    vx: (Math.random() - 0.5) * 70,
+                    vy: -40 - Math.random() * 75,
+                    r: 6 + Math.random() * 8,
+                    life: 0.65 + Math.random() * 0.45,
+                    maxLife: 1.1
+                });
+            }
+        }
+
+        function addFloatingText(x, y, text, color = '#ffffff', size = 13) {
+            floatingTexts.push({
+                x,
+                y,
+                text,
+                color,
+                size,
+                life: 1.05,
+                maxLife: 1.05
+            });
+        }
+
+        function wobbleLadder(lad) {
+            lad.wobbleAmp = Math.min(1.0, lad.wobbleAmp + 0.75);
+            sound.playLadderWobble();
+            spawnParticles(lad.x, lad.topY + lad.height * 0.5, '#cbd5e1', 8, 120, 110);
+            addFloatingText(lad.x, lad.topY - 22, '🪜 CHWIEJE SIĘ!', '#cbd5e1', 12);
+        }
+
+        function toppleLadder(lad, dir, causeCast, mode = 'broken', pusher = null) {
+            if (lad.state !== 'standing') return;
+            lad.state = mode; // 'broken' (od spella) | 'toppled' (od popchnięcia w biegu)
+            lad.fallDir = dir || 1;
+            lad.breakTimer = 0.95;
+            sound.playLadderFall();
+            spawnParticles(lad.x, lad.topY + lad.height * 0.5, '#e2e8f0', 18, 210, 180);
+            spawnParticles(lad.x, lad.topY + lad.height * 0.5, '#facc15', 10, 170, 150);
+
+            const owner = lad.owner;
+            if (owner && owner.onLadder === lad) {
+                owner.onLadder = null;
+                if (causeCast) {
+                    // Wywrotka Korwina + stopa w gipsie!
+                    owner.tumbleTimer = 0.72;
+                    owner.vx = lad.fallDir * 230;
+                    owner.vy = -210;
+                    owner.takeDamage(35, 0, true);
+                    owner.castTimer = 8.5;
+                    owner.patchedCast = false;
+                    owner.charging = false;
+                    owner.chargeTime = 0;
+                    owner.say("AŁA!! NOGA W GIPSIE!!", 1.8);
+                    addFloatingText(owner.x, owner.y - 104, '🦴 STOPA W GIPSIE (8.5s)!', '#f87171', 15);
+                    if (pusher && !pusher.isKorwin && pusher.emotionHits < 3) {
+                        pusher.emotionHits = Math.min(3, pusher.emotionHits + 1);
+                    }
+                } else {
+                    // Podwójny spell: drabina złamana BEZ wywrotki Korwina!
+                    owner.vx = -lad.fallDir * 110;
+                    owner.vy = -240;
+                    owner.say("Uff, zeskoczyłem!", 1.0);
+                    addFloatingText(owner.x, owner.y - 98, '🪜 DRABINA ZŁAMANA (BEZ WYWROTKI!)', '#fde047', 13);
+                }
+            }
+        }
+
+        // =========================================================================
+        // SZTUCZNA INTELIGENCJA (AI)
+        // =========================================================================
+        function getAIInput(me, foe, dt) {
+            const inp = { left: false, right: false, jump: false, down: false, atk1Held: false, atk1Taps: 0, atk2: false, def: false };
+            const dx = foe.x - me.x;
+            const absDx = Math.abs(dx);
+            const incoming = projectiles.find((pr) =>
+                pr.owner !== me && Math.abs(pr.x - me.x) < 220 && Math.sign(pr.vx) === Math.sign(me.x - pr.x)
+            );
+
+            if (me.isKorwin) {
+                aiState.p1Timer -= dt;
+                aiState.p1MoveTimer -= dt;
+
+                // Jeśli leży po rozbiciu gipsu -> szybko czaruje sklejenie gipsu!
+                if (me.castBrokenDownTimer > 0) {
+                    if (aiState.p1Timer <= 0) {
+                        inp.atk1Taps = 1;
+                        aiState.p1Timer = 0.22;
+                    }
+                    return inp;
+                }
+
+                // Jeśli spadając zgubił laskę -> próbuje ją złapać klawiszem S (↓)
+                if (me.droppedStaff && !me.droppedStaff.caught && !me.onGround && me.vy > 40) {
+                    if (Math.random() < 0.16) {
+                        inp.down = true;
+                        return inp;
+                    }
+                }
+
+                // Jeśli stoi opuszczona drabina blisko, podejdź ją zebrać
+                const abandonedLad = ladders.find((l) => l.state === 'standing' && l.owner === me && l.abandoned);
+                if (abandonedLad && me.onGround && !me.charging && Math.abs(abandonedLad.x - me.x) < 240) {
+                    inp.left = abandonedLad.x < me.x - 10;
+                    inp.right = abandonedLad.x > me.x + 10;
+                    return inp;
+                }
+
+                // Zeskocz z drabiny jeśli leci na nią pocisk lub zbliża się Nieuczesana
+                if (me.onLadder) {
+                    if (incoming || absDx < 150) {
+                        inp.jump = true;
+                        return inp;
+                    }
+                    if (aiState.p1Timer <= 0) {
+                        inp.atk1Taps = 1;
+                        aiState.p1Timer = 0.22;
+                    }
+                    return inp;
+                }
+
+                // Obrona tarczą przed lecącymi pociskami
+                if (incoming && me.shieldEnergy > 0.7 && !me.charging && Math.abs(incoming.x - me.x) < 130) {
+                    inp.def = true;
+                    return inp;
+                }
+
+                // PROSZĘ PANA / PANI gdy przeciwnik jest w zasięgu
+                if (absDx < PROSZE_PANA_RANGE - 30 && me.proszepanaCd <= 0 && !me.charging && Math.random() < 0.025) {
+                    inp.atk1Held = true;
+                    return inp;
+                }
+
+                // Ruch pozycyjny (w gipsie zatrzymuje się przed rzucaniem zaklęć)
+                if (aiState.p1MoveTimer <= 0) {
+                    if (absDx > 480) aiState.p1Dir = Math.sign(dx);
+                    else if (absDx < 200) aiState.p1Dir = -Math.sign(dx);
+                    else aiState.p1Dir = (Math.random() < 0.45 ? 0 : (Math.random() < 0.5 ? 1 : -1));
+                    aiState.p1MoveTimer = 0.45 + Math.random() * 0.55;
+                }
+
+                if (!me.charging && !(me.castTimer > 0 && aiState.p1Timer < 0.15)) {
+                    if (aiState.p1Dir < 0) inp.left = true;
+                    if (aiState.p1Dir > 0) inp.right = true;
+                }
+
+                // Skok nad pociskiem + czasem wyczarowanie drabiny w locie
+                if (incoming && me.onGround && Math.abs(incoming.x - me.x) < 155 && incoming.y > GROUND_Y - 85) {
+                    inp.jump = true;
+                }
+                if (!me.onGround && me.y < GROUND_Y - 105 && me.castTimer <= 0 && Math.random() < 0.03) {
+                    inp.down = true;
+                }
+
+                // Ładowanie AJSEM / TIBITI / OOOOO lub FAJAJAJJ!!
+                if (aiState.p1Timer <= 0) {
+                    if (me.fajajajCd <= 0 && Math.random() < 0.28) {
+                        inp.atk2 = true;
+                        aiState.p1Timer = 0.4;
+                    } else if (me.chargeTime < 1.15) {
+                        inp.atk1Taps = 1;
+                        aiState.p1Timer = 0.17 + Math.random() * 0.1;
+                    } else {
+                        aiState.p1Timer = 0.45; // Zatrzymaj mashowanie by wystrzelić!
+                    }
+                }
+                return inp;
+            } else {
+                // AI NIEUCZESANEJ
+                aiState.p2Timer -= dt;
+                aiState.p2MoveTimer -= dt;
+
+                // Kontra Foto na PROSZĘ PANA!
+                if (foe.isKorwin && foe.proszepanaActiveTimer > 0 && absDx < PROSZE_PANA_RANGE && me.fotoCd <= 0) {
+                    inp.atk1Held = true;
+                    return inp;
+                }
+
+                // Pochylenie przed wysokim AJSEM Korwina!
+                if (incoming && incoming.isKorwin && incoming.fromHigh && incoming.y < GROUND_Y - 62 && me.onGround) {
+                    inp.down = true;
+                    return inp;
+                }
+
+                // Wbiegnij i popchnij stojącą drabinę Korwina jeśli blisko!
+                const korwinLad = ladders.find((l) => l.state === 'standing' && l.owner === foe);
+                if (korwinLad && Math.abs(korwinLad.x - me.x) < 220 && me.onGround) {
+                    inp.left = korwinLad.x < me.x;
+                    inp.right = korwinLad.x > me.x;
+                    if (Math.abs(korwinLad.x - me.x) < 130 && me.dashCd <= 0) {
+                        inp.def = true;
+                    }
+                    return inp;
+                }
+
+                // Unik przed dużym OOOOO!!
+                if (incoming && incoming.stage >= 1 && Math.abs(incoming.x - me.x) < 165) {
+                    if (me.dashCd <= 0) {
+                        inp.def = true;
+                        inp.jump = true;
+                        return inp;
+                    }
+                    if (me.onGround) {
+                        inp.jump = true;
+                    }
+                }
+
+                // Ruch
+                if (aiState.p2MoveTimer <= 0) {
+                    if (absDx > 430) aiState.p2Dir = Math.sign(dx);
+                    else if (absDx < 160) aiState.p2Dir = -Math.sign(dx);
+                    else aiState.p2Dir = Math.random() < 0.5 ? 1 : -1;
+                    aiState.p2MoveTimer = 0.35 + Math.random() * 0.45;
+                }
+                if (aiState.p2Dir < 0) inp.left = true;
+                if (aiState.p2Dir > 0) inp.right = true;
+
+                // Wyrzut Emocji po 3 trafieniach
+                if (me.emotionHits >= 3 && absDx < 520 && Math.random() < 0.08) {
+                    inp.atk2 = true;
+                    return inp;
+                }
+
+                // Prośba o foto z bliska
+                if (absDx < CLOSE_FOTO_RANGE - 10 && me.fotoCd <= 0 && Math.random() < 0.03) {
+                    inp.atk1Held = true;
+                    return inp;
+                }
+
+                // Klikanie porcji _-^
+                if (aiState.p2Timer <= 0) {
+                    inp.atk1Taps = 1;
+                    aiState.p2Timer = 0.14 + Math.random() * 0.14;
+                }
+                return inp;
+            }
+        }
+
+        // =========================================================================
+        // AKTUALIZACJA ŚWIATA (KOLIZJE, DRABINY, POCISKI, EFEKTY)
+        // =========================================================================
+        function updateWorld(dt) {
+            if (window.DevMode && window.DevMode.active) {
+                dt = window.DevMode.transformDt(dt);
+                if (dt <= 0) {
+                    window.DevMode.onFrame(0);
+                    return;
+                }
+            }
+            worldTime += dt;
+            if (gameState !== 'playing') {
+                if (window.DevMode && window.DevMode.active) window.DevMode.onFrame(dt);
+                return;
+            }
+
+            if (window.DevMode && window.DevMode.active) window.DevMode.beforeWorldUpdate(dt);
+
+            matchElapsed += dt;
+            if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 22);
+            if (cameraFlash > 0) cameraFlash = Math.max(0, cameraFlash - dt * 2.4);
+            if (polaroidBanner) {
+                polaroidBanner.timer -= dt;
+                if (polaroidBanner.timer <= 0) polaroidBanner = null;
+            }
+
+            const emptyInp = { left: false, right: false, jump: false, down: false, atk1Held: false, atk1Taps: 0, atk2: false, def: false };
+            const inp1 = p1.controlType === 'ai'
+                ? ((window.DevMode && window.DevMode.shouldFreezeAI(p1)) ? emptyInp : getAIInput(p1, p2, dt))
+                : getHumanInput(p1.controlType);
+            const inp2 = p2.controlType === 'ai'
+                ? ((window.DevMode && window.DevMode.shouldFreezeAI(p2)) ? emptyInp : getAIInput(p2, p1, dt))
+                : getHumanInput(p2.controlType);
+
+            if (photoEvent) {
+                updatePhotoEvent(dt, inp1, inp2);
+            }
+
+            p1.update(dt, inp1, p2);
+            p2.update(dt, inp2, p1);
+
+            // Aktualizacja aluminiowych drabin (zbieranie po przejściu, popychanie w biegu, łamanie)
+            for (let i = ladders.length - 1; i >= 0; i--) {
+                const lad = ladders[i];
+                if (lad.magicAlpha > 0) lad.magicAlpha = Math.max(0, lad.magicAlpha - dt * 2.2);
+
+                if (lad.state === 'standing') {
+                    if (lad.wobbleAmp > 0) {
+                        lad.wobblePhase += dt * 26;
+                        lad.wobbleAmp = Math.max(0, lad.wobbleAmp - dt * 1.45);
+                    }
+
+                    // Automatyczne zebranie opuszczonej drabiny po przejściu obok niej przez właściciela!
+                    const owner = lad.owner;
+                    if (lad.abandoned && owner && owner.onGround && !owner.onLadder && Math.abs(owner.x - lad.x) < 42) {
+                        ladders.splice(i, 1);
+                        sound.playLadderDeploy();
+                        spawnParticles(lad.x, GROUND_Y - 35, '#7dd3fc', 12, 130, 120);
+                        addFloatingText(owner.x, owner.y - 96, '🪜 ZEBRANO DRABINĘ!', '#7dd3fc', 12);
+                        continue;
+                    }
+
+                    // Popychanie drabiny przez Nieuczesaną wbiegając w nią!
+                    const enemy = owner === p1 ? p2 : p1;
+                    if (enemy && !enemy.isKorwin && Math.abs(enemy.vx) > 95 && Math.abs(enemy.x - lad.x) < 34 && enemy.y > lad.topY + 10) {
+                        const pushDir = Math.sign(enemy.vx) || enemy.facing;
+                        enemy.say("Ups, popchnęłam drabinę! 😜", 1.3);
+                        toppleLadder(lad, pushDir, true, 'toppled', enemy);
+                    }
+                } else {
+                    lad.breakTimer -= dt;
+                    lad.fallAngle += lad.fallDir * dt * 4.4;
+                    if (lad.state === 'broken') {
+                        lad.splitOffset += dt * 75;
+                    }
+                    if (lad.breakTimer <= 0) {
+                        ladders.splice(i, 1);
+                    }
+                }
+            }
+
+            // Aktualizacja pocisków i kolizji
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const pr = projectiles[i];
+                pr.life -= dt;
+                pr.x += pr.vx * dt;
+
+                const target = pr.owner === p1 ? p2 : p1;
+
+                if (pr.isFajajaj) {
+                    const targetY = target.crouching ? target.y - 26 : target.y - 46;
+                    if (pr.isUnstableFajajaj) {
+                        pr.baseY += (targetY - pr.baseY) * Math.min(1, 2.9 * dt);
+                        pr.wavePhase += dt * 19;
+                        pr.jitterPhase = (pr.jitterPhase || 0) + dt * 33;
+                        pr.y = pr.baseY + Math.sin(pr.wavePhase) * 34 + Math.cos(pr.jitterPhase) * 14;
+                        if (Math.random() < 0.72) {
+                            spawnParticles(
+                                pr.x,
+                                pr.y,
+                                Math.random() < 0.55 ? '#fde047' : (Math.random() < 0.5 ? '#fb923c' : '#38bdf8'),
+                                2,
+                                150,
+                                150
+                            );
+                        }
+                    } else {
+                        pr.baseY += (targetY - pr.baseY) * Math.min(1, 3.8 * dt);
+                        pr.wavePhase += dt * 13;
+                        pr.y = pr.baseY + Math.sin(pr.wavePhase) * 24;
+                    }
+                } else {
+                    pr.y += pr.vy * dt;
+                }
+
+                // Ślad (trail)
+                pr.trail.push({ x: pr.x, y: pr.y });
+                if (pr.trail.length > (pr.isFajajaj ? 14 : 9)) pr.trail.shift();
+
+                if (pr.life <= 0 || pr.x < -70 || pr.x > WORLD_W + 70 || pr.y < -60 || pr.y > GROUND_Y + 30) {
+                    projectiles.splice(i, 1);
+                    continue;
+                }
+
+                // Kolizja z aluminiową drabiną przeciwnika (1 = chwianie, 2 = złamanie bez wywrotki, 3 = złamanie + gips!)
+                let hitLadder = false;
+                for (let li = ladders.length - 1; li >= 0; li--) {
+                    const lad = ladders[li];
+                    if (lad.state === 'standing' && lad.owner !== pr.owner) {
+                        if (Math.abs(pr.x - lad.x) < 24 + pr.radius * 0.5 && pr.y >= lad.topY + 8 && pr.y <= GROUND_Y) {
+                            const bSize = pr.burstSize || 1;
+                            if (bSize === 1) {
+                                wobbleLadder(lad);
+                            } else if (bSize === 2) {
+                                toppleLadder(lad, Math.sign(pr.vx), false, 'broken', pr.owner);
+                            } else {
+                                toppleLadder(lad, Math.sign(pr.vx), true, 'broken', pr.owner);
+                            }
+                            projectiles.splice(i, 1);
+                            hitLadder = true;
+                            break;
+                        }
+                    }
+                }
+                if (hitLadder) continue;
+
+                // Zderzenia zaklęć w powietrzu (system clashHP: 6 / 14 / 35 vs 1!)
+                let destroyedInClash = false;
+                for (let j = i - 1; j >= 0; j--) {
+                    const other = projectiles[j];
+                    if (other.owner === pr.owner) continue;
+                    const dist = Math.hypot(pr.x - other.x, pr.y - other.y);
+                    if (dist < pr.radius + other.radius) {
+                        const clashDmg = Math.min(pr.clashHP, other.clashHP);
+                        pr.clashHP -= clashDmg;
+                        other.clashHP -= clashDmg;
+                        sound.playClash();
+                        spawnParticles((pr.x + other.x) * 0.5, (pr.y + other.y) * 0.5, '#fde047', 8, 170, 170);
+
+                        if (other.clashHP <= 0) {
+                            projectiles.splice(j, 1);
+                            i--;
+                        }
+                        if (pr.clashHP <= 0) {
+                            projectiles.splice(i, 1);
+                            destroyedInClash = true;
+                            break;
+                        }
+                    }
+                }
+                if (destroyedInClash) continue;
+
+                // Kolizja z przeciwnikiem (z uwzględnieniem pochylenia Nieuczesanej i wysokiego AJSEM!)
+                const targetTop = target.crouching ? target.y - 44 : target.y - 84;
+                const targetCenterY = (targetTop + target.y) * 0.5;
+                const targetHalfH = (target.y - targetTop) * 0.5;
+                const hitX = Math.abs(pr.x - target.x) < (24 + pr.radius * 0.78);
+                const hitY = Math.abs(pr.y - targetCenterY) < (targetHalfH + pr.radius * 0.75);
+
+                if (hitX && hitY) {
+                    let finalDmg = pr.dmg;
+                    let isGraze = false;
+
+                    // Górne AJSEM Korwina (z powietrza/drabiny) przy stojącej Nieuczesanej tylko lekko ociera (45% mocy)
+                    if (pr.isKorwin && !pr.isFajajaj && pr.fromHigh && !target.crouching && pr.y < target.y - 68) {
+                        finalDmg = Math.round(pr.dmg * 0.45);
+                        isGraze = true;
+                    }
+
+                    const dealt = target.takeDamage(finalDmg, pr.knock, pr.stage >= 1);
+                    if (dealt) {
+                        if (isGraze) {
+                            addFloatingText(target.x, target.y - 102, '💨 OTARCIE (45%)!', '#cbd5e1', 12);
+                        }
+                        // Nabijanie 3 trafień do Wyrzutu Emocji dla Nieuczesanej!
+                        if (!pr.owner.isKorwin && !pr.isEmotionBurst && pr.owner.emotionHits < 3) {
+                            pr.owner.emotionHits++;
+                            if (pr.owner.emotionHits === 3) {
+                                sound.playHeal();
+                                addFloatingText(pr.owner.x, pr.owner.y - 106, '⚡ WYRZUT EMOCJI GOTOWY (3/3)!', '#d8b4fe', 14);
+                            }
+                        }
+                    }
+                    projectiles.splice(i, 1);
+                }
+            }
+
+            // Aktualizacja cząsteczek, baniek mydlanych, fal uderzeniowych, pierścieni i napisów
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.life -= dt;
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.vy += 420 * dt;
+                if (pt.life <= 0) particles.splice(i, 1);
+            }
+
+            for (let i = bubbles.length - 1; i >= 0; i--) {
+                const b = bubbles[i];
+                b.life -= dt;
+                b.x += b.vx * dt + Math.sin(worldTime * 8 + i) * 14 * dt;
+                b.y += b.vy * dt;
+                if (b.life <= 0) bubbles.splice(i, 1);
+            }
+
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const sw = shockwaves[i];
+                sw.life -= dt;
+                const progress = 1 - sw.life / sw.maxLife;
+                sw.r = 20 + (sw.maxR - 20) * progress;
+                if (sw.life <= 0) shockwaves.splice(i, 1);
+            }
+
+            for (let i = jumpRings.length - 1; i >= 0; i--) {
+                const jr = jumpRings[i];
+                jr.life -= dt;
+                jr.r += dt * 110;
+                if (jr.life <= 0) jumpRings.splice(i, 1);
+            }
+
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.life -= dt;
+                ft.y -= dt * 36;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            if (window.DevMode && window.DevMode.active) {
+                window.DevMode.afterWorldUpdate(dt);
+                window.DevMode.onFrame(dt);
+            }
+
+            updateHUD();
+
+            // Sprawdź warunek zwycięstwa (gramy aż ktoś wygra — bez limitu czasu!)
+            if (p1.hp <= 0 || p2.hp <= 0) {
+                endGame();
+            }
+        }
+
+        // =========================================================================
+        // RYSOWANIE (CANVAS) — KLASYCZNY WYGLĄD KORWINA I NIEUCZESANEJ!
+        // =========================================================================
+        function drawRoundedRect(context, x, y, w, h, r) {
+            const rad = Math.min(r, w / 2, h / 2);
+            context.beginPath();
+            context.moveTo(x + rad, y);
+            context.arcTo(x + w, y, x + w, y + h, rad);
+            context.arcTo(x + w, y + h, x, y + h, rad);
+            context.arcTo(x, y + h, x, y, rad);
+            context.arcTo(x, y, x + w, y, rad);
+            context.closePath();
+        }
+
+        function drawSpeechBubble(x, y, text, borderColor = '#38bdf8') {
+            ctx.save();
+            ctx.font = '800 12px Inter, sans-serif';
+            const padX = 10;
+            const tw = ctx.measureText(text).width;
+            const bw = tw + padX * 2;
+            const bh = 24;
+            const bx = Math.max(12, Math.min(WORLD_W - bw - 12, x - bw / 2));
+            const by = Math.max(12, y - bh);
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+            ctx.strokeStyle = borderColor;
+            ctx.lineWidth = 2;
+            drawRoundedRect(ctx, bx, by, bw, bh, 9);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
+            ctx.restore();
+        }
+
+        function drawArena() {
+            // Nocne niebo areny debat czarodziejów
+            const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+            sky.addColorStop(0, '#090d22');
+            sky.addColorStop(0.65, '#131738');
+            sky.addColorStop(1, '#1b1d45');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, WORLD_W, GROUND_Y);
+
+            // Kolumny sali debat w tle
+            const cols = [150, 420, 620, 890];
+            cols.forEach((cx) => {
+                ctx.fillStyle = 'rgba(30, 41, 78, 0.45)';
+                ctx.fillRect(cx - 24, 0, 48, GROUND_Y);
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+                ctx.fillRect(cx - 32, GROUND_Y - 18, 64, 18);
+            });
+
+            // Gwiazdki / pył magiczny w tle
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
+            for (let s = 0; s < 28; s++) {
+                const sx = (s * 137 + 41) % WORLD_W;
+                const sy = (s * 83 + 29) % (GROUND_Y - 70);
+                const r = (s % 3 === 0) ? 2.1 : 1.3;
+                ctx.beginPath();
+                ctx.arc(sx, sy, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Podłoga areny z perspektywicznymi liniami
+            const floorGrad = ctx.createLinearGradient(0, GROUND_Y, 0, WORLD_H);
+            floorGrad.addColorStop(0, '#1e293b');
+            floorGrad.addColorStop(1, '#0b1120');
+            ctx.fillStyle = floorGrad;
+            ctx.fillRect(0, GROUND_Y, WORLD_W, WORLD_H - GROUND_Y);
+
+            // Perspektywiczne linie płyt
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+            ctx.lineWidth = 1.5;
+            for (let gx = -80; gx <= WORLD_W + 80; gx += 95) {
+                ctx.beginPath();
+                ctx.moveTo(gx, GROUND_Y);
+                ctx.lineTo(gx + (gx - WORLD_W / 2) * 0.25, WORLD_H);
+                ctx.stroke();
+            }
+
+            // Świecąca linia podłoża
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, GROUND_Y);
+            ctx.lineTo(WORLD_W, GROUND_Y);
+            ctx.stroke();
+        }
+
+        function drawLadders() {
+            ladders.forEach((lad) => {
+                ctx.save();
+                if (lad.state === 'standing') {
+                    const swayRad = Math.sin(lad.wobblePhase) * lad.wobbleAmp * 0.18;
+                    ctx.translate(lad.x, GROUND_Y);
+                    ctx.rotate(swayRad);
+                    drawAluminumLadderShape(0, -lad.height, lad.height, lad.magicAlpha, false);
+
+                    // Podpowiedź zebrania jeśli opuszczona
+                    if (lad.abandoned) {
+                        ctx.font = '800 11px Inter, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillStyle = '#7dd3fc';
+                        ctx.fillText('🪜 PRZEJDŹ ABY ZEBRAĆ', 0, -lad.height - 10);
+                    }
+                } else if (lad.state === 'broken') {
+                    // Złamana aluminiowa drabina na dwie połowy!
+                    const halfH = lad.height * 0.5;
+                    ctx.save();
+                    ctx.translate(lad.x - lad.splitOffset * 0.35, GROUND_Y);
+                    ctx.rotate(-lad.fallAngle * 0.65);
+                    drawAluminumLadderShape(0, -halfH, halfH, 0, true);
+                    ctx.restore();
+
+                    ctx.save();
+                    ctx.translate(lad.x + lad.splitOffset * 0.5, GROUND_Y - halfH * 0.65);
+                    ctx.rotate(lad.fallAngle * 1.15);
+                    drawAluminumLadderShape(0, -halfH, halfH, 0, true);
+                    ctx.restore();
+                } else {
+                    // Przewrócona w całości (po popchnięciu przez Nieuczesaną w biegu)
+                    ctx.translate(lad.x, GROUND_Y);
+                    ctx.rotate(lad.fallAngle);
+                    drawAluminumLadderShape(0, -lad.height, lad.height, 0, false);
+                }
+                ctx.restore();
+            });
+        }
+
+        function drawAluminumLadderShape(cx, topY, height, magicAlpha, isHalf) {
+            const topW = 24;
+            const botW = isHalf ? 30 : 48;
+
+            // Magiczna poświata wyczarowania
+            if (magicAlpha > 0) {
+                ctx.save();
+                ctx.globalAlpha = magicAlpha * 0.55;
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 10;
+                ctx.beginPath();
+                ctx.moveTo(cx - topW * 0.5, topY);
+                ctx.lineTo(cx - botW * 0.5, topY + height);
+                ctx.moveTo(cx + topW * 0.5, topY);
+                ctx.lineTo(cx + botW * 0.5, topY + height);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Tylne podpory i krzyżak aluminiowy (rozstaw typu A)
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(cx - topW * 0.35, topY + 6);
+            ctx.lineTo(cx - botW * 0.42, topY + height);
+            ctx.moveTo(cx + topW * 0.35, topY + 6);
+            ctx.lineTo(cx + botW * 0.42, topY + height);
+            ctx.stroke();
+
+            // Czerwona taśma zabezpieczająca rozstaw
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(cx - botW * 0.32, topY + height * 0.62);
+            ctx.lineTo(cx + botW * 0.32, topY + height * 0.62);
+            ctx.stroke();
+
+            // Główne boczne szyny ze szczotkowanego aluminium
+            const metalGrad = ctx.createLinearGradient(cx - botW * 0.5, topY, cx + botW * 0.5, topY + height);
+            metalGrad.addColorStop(0, '#f1f5f9');
+            metalGrad.addColorStop(0.5, '#cbd5e1');
+            metalGrad.addColorStop(1, '#94a3b8');
+
+            ctx.strokeStyle = metalGrad;
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cx - topW * 0.5, topY + 4);
+            ctx.lineTo(cx - botW * 0.5, topY + height);
+            ctx.moveTo(cx + topW * 0.5, topY + 4);
+            ctx.lineTo(cx + botW * 0.5, topY + height);
+            ctx.stroke();
+
+            // Ryflowane płaskie stopnie aluminiowe z nitami
+            const steps = Math.max(3, Math.floor(height / 26));
+            for (let s = 1; s <= steps; s++) {
+                const t = s / (steps + 0.4);
+                const sy = topY + t * height;
+                const halfW = (topW + (botW - topW) * t) * 0.5;
+                ctx.fillStyle = '#e2e8f0';
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 1.2;
+                ctx.fillRect(cx - halfW + 2, sy - 2.5, halfW * 2 - 4, 5);
+                ctx.strokeRect(cx - halfW + 2, sy - 2.5, halfW * 2 - 4, 5);
+            }
+
+            // Górny podest / platforma remontowa z czerwonymi zawiasami
+            ctx.fillStyle = '#cbd5e1';
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1.8;
+            ctx.fillRect(cx - topW * 0.62, topY - 2, topW * 1.24, 7);
+            ctx.strokeRect(cx - topW * 0.62, topY - 2, topW * 1.24, 7);
+
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(cx - topW * 0.62, topY + 3, 5, 6);
+            ctx.fillRect(cx + topW * 0.62 - 5, topY + 3, 5, 6);
+
+            // Czarne gumowe stopki antypoślizgowe u dołu
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(cx - botW * 0.5 - 4, topY + height - 5, 8, 6);
+            ctx.fillRect(cx + botW * 0.5 - 4, topY + height - 5, 8, 6);
+        }
+
+        function drawKorwin(w) {
+            ctx.save();
+            const isAltKorwin = w.slot === 2;
+            const isMoving = Math.abs(w.vx) > 25 && w.onGround && !w.onLadder;
+            const walkBob = isMoving ? Math.sin(w.animTime * 15) * 3 : 0;
+            const limpTilt = (w.castTimer > 0 && isMoving) ? (0.14 + Math.sin(w.animTime * 10) * 0.08) : 0;
+
+            // Wypadnięta z ręki laska (w locie lub na ziemi po powietrznym FAJAJAJJ!!)
+            if (w.droppedStaff) {
+                const ds = w.droppedStaff;
+                ctx.save();
+                ctx.translate(ds.x, ds.y);
+                ctx.rotate(ds.rot);
+                ctx.strokeStyle = '#92400e';
+                ctx.lineWidth = 6;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(-34, 0);
+                ctx.lineTo(34, 0);
+                ctx.stroke();
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(38, 0, 8.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#e0f2fe';
+                ctx.beginPath();
+                ctx.arc(36, -2, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Wyraźna podpowiedź chwycenia laski w locie (S / ↓)
+                if (!w.onGround && w.castBrokenDownTimer <= 0) {
+                    const catchKey = w.getKeyLabel('down');
+                    ctx.save();
+                    ctx.font = '900 12px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#fde047';
+                    ctx.fillText(`⬇ ${catchKey} = CHWYĆ LASKĘ!`, ds.x, ds.y - 22);
+                    ctx.restore();
+                }
+            }
+
+            // Laska odłożona NA ZIEMI (GROUND_Y) podczas zwykłego FAJAJAJJ!! (nie podskakuje z Korwinem)
+            if (w.fajajajAnim > 0 && w.fajajajStaff) {
+                const st = w.fajajajStaff;
+                ctx.save();
+                ctx.translate(st.x, GROUND_Y - 5);
+                ctx.scale(st.facing, 1);
+                ctx.strokeStyle = '#92400e';
+                ctx.lineWidth = 6;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(-32, 0);
+                ctx.lineTo(32, 0);
+                ctx.stroke();
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(36, 0, 8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#e0f2fe';
+                ctx.beginPath();
+                ctx.arc(34, -2, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // STAN LEŻENIA PO ROZBICIU GIPSU (z animacją czarowania sklejania połamanego gipsu!)
+            if (w.castBrokenDownTimer > 0) {
+                ctx.save();
+                ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+                ctx.beginPath();
+                ctx.ellipse(w.x, GROUND_Y + 2, 46, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Rozbite kawałki gipsu leżące na ziemi (podlatujące przy czarowaniu!)
+                const lift = w.castPatchAnim > 0 ? Math.sin(worldTime * 34) * 9 - 12 : 0;
+                const shards = [
+                    { dx: 24, dy: -4, w: 9, h: 5 },
+                    { dx: 36, dy: -2, w: 7, h: 5 },
+                    { dx: 16, dy: -3, w: 8, h: 4 },
+                    { dx: 30, dy: -7, w: 6, h: 4 }
+                ];
+                shards.forEach((sh, idx) => {
+                    ctx.fillStyle = idx === 3 ? '#ef4444' : '#f1f5f9';
+                    ctx.fillRect(w.x + sh.dx * w.facing, GROUND_Y + sh.dy + lift * (0.6 + idx * 0.15), sh.w, sh.h);
+                });
+
+                ctx.translate(w.x, GROUND_Y - 16);
+                ctx.scale(w.facing, 1);
+
+                // Szata leżąca poziomo
+                ctx.fillStyle = isAltKorwin ? '#7f1d1d' : '#0c4a6e';
+                ctx.strokeStyle = isAltKorwin ? '#fb7185' : '#38bdf8';
+                ctx.lineWidth = 2.4;
+                drawRoundedRect(ctx, -26, -12, 48, 24, 7);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(-16, -2, 34, 5);
+
+                // Goła boląca noga bez gipsu
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 7;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(18, 4);
+                ctx.lineTo(36, -6);
+                ctx.stroke();
+
+                // Głowa i przekrzywiony cylinder
+                ctx.fillStyle = '#fde68a';
+                ctx.beginPath();
+                ctx.arc(-28, -8, 14, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(-24, -4, 11, 3.5);
+                ctx.save();
+                ctx.translate(-34, -22);
+                ctx.rotate(-0.45);
+                ctx.fillStyle = '#0f172a';
+                ctx.strokeStyle = isAltKorwin ? '#fb7185' : '#38bdf8';
+                ctx.lineWidth = 2;
+                ctx.fillRect(-11, -14, 22, 16);
+                ctx.strokeRect(-11, -14, 22, 16);
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(-10, -4, 20, 3.5);
+                ctx.restore();
+
+                if (w.castPatchAnim > 0) {
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(32, -6, 18 + Math.sin(worldTime * 35) * 4, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                // Pasek postępu wstawania + podpowiedź przyspieszenia
+                const pctUp = 1 - Math.max(0, Math.min(1, w.castBrokenDownTimer / w.castBrokenMaxTimer));
+                const spellKey = w.getKeyLabel('atk1');
+                ctx.save();
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+                drawRoundedRect(ctx, w.x - 42, GROUND_Y - 62, 84, 10, 5);
+                ctx.fill();
+                ctx.fillStyle = '#38bdf8';
+                drawRoundedRect(ctx, w.x - 40, GROUND_Y - 60, 80 * pctUp, 6, 3);
+                ctx.fill();
+                ctx.font = '900 11px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#fde047';
+                ctx.fillText(`✨ KLIKAJ ${spellKey} — SKLEJ GIPS!`, w.x, GROUND_Y - 68);
+                ctx.restore();
+
+                if (w.speech) {
+                    drawSpeechBubble(w.x, GROUND_Y - 88, w.speech, isAltKorwin ? '#fb7185' : '#38bdf8');
+                }
+                ctx.restore();
+                return;
+            }
+
+            // Cień pod postacią
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.5)';
+            ctx.beginPath();
+            ctx.ellipse(w.x, w.onLadder ? w.y + 2 : GROUND_Y + 2, 26, 6.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Aura ładowania AJSEM -> TIBITI -> OOOOO!!
+            if (w.charging) {
+                const pct = w.chargeTime / w.maxCharge;
+                const auraCol = pct >= 0.85 ? '#facc15' : (pct >= 0.48 ? '#818cf8' : '#38bdf8');
+                ctx.save();
+                ctx.globalAlpha = 0.25 + Math.sin(worldTime * 22) * 0.1;
+                ctx.fillStyle = auraCol;
+                ctx.beginPath();
+                ctx.arc(w.x, w.y - 46, 32 + pct * 22, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            ctx.save();
+            ctx.translate(w.x, w.y - 46 + walkBob);
+            if (w.tumbleTimer > 0) {
+                ctx.rotate(w.tumbleTimer * 14 * w.facing);
+            } else if (limpTilt !== 0) {
+                ctx.rotate(limpTilt * w.facing);
+            }
+            ctx.scale(w.facing, 1);
+
+            // Nogi + stopa w gipsie (nowy albo połatany!)
+            const legSwing = isMoving ? Math.sin(w.animTime * 15) * 9 : 0;
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            // Tylna noga
+            ctx.beginPath();
+            ctx.moveTo(-7, 30);
+            ctx.lineTo(-9 - legSwing, 46);
+            ctx.stroke();
+
+            // Przednia noga (ewentualnie w gipsie!)
+            if (w.castTimer > 0) {
+                const fx = 10 + legSwing * 0.4;
+                ctx.strokeStyle = w.patchedCast ? '#e2e8f0' : '#f8fafc';
+                ctx.lineWidth = 11;
+                ctx.beginPath();
+                ctx.moveTo(7, 30);
+                ctx.lineTo(fx, 46);
+                ctx.lineTo(fx + 8, 46);
+                ctx.stroke();
+
+                if (w.patchedCast) {
+                    // POŁATANY, POŁAMANY GIPS: pęknięcia, szara taśma, plaster i krzywy krzyżyk
+                    ctx.strokeStyle = '#475569';
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath();
+                    ctx.moveTo(4, 34);
+                    ctx.lineTo(10, 38);
+                    ctx.lineTo(6, 42);
+                    ctx.lineTo(13, 46);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.moveTo(4, 37);
+                    ctx.lineTo(14, 35);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = '#fde68a';
+                    ctx.lineWidth = 3.5;
+                    ctx.beginPath();
+                    ctx.moveTo(6, 43);
+                    ctx.lineTo(16, 44);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = '#dc2626';
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.moveTo(8, 39);
+                    ctx.lineTo(13, 42);
+                    ctx.moveTo(12, 38);
+                    ctx.lineTo(9, 43);
+                    ctx.stroke();
+                } else {
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(8 + legSwing * 0.4, 37);
+                    ctx.lineTo(14 + legSwing * 0.4, 43);
+                    ctx.moveTo(14 + legSwing * 0.4, 37);
+                    ctx.lineTo(8 + legSwing * 0.4, 43);
+                    ctx.stroke();
+                }
+            } else {
+                ctx.beginPath();
+                ctx.moveTo(7, 30);
+                ctx.lineTo(9 + legSwing, 46);
+                ctx.stroke();
+            }
+
+            // KLASYCZNA CIEMNONIEBIESKA SZATA Z BŁĘKITNYM OBRYSEM I ŻÓŁTYM PASEM
+            ctx.fillStyle = w.hitFlash > 0 ? '#ffffff' : (isAltKorwin ? '#7f1d1d' : '#0c4a6e');
+            ctx.strokeStyle = isAltKorwin ? '#fb7185' : '#38bdf8';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(-16, -10);
+            ctx.lineTo(16, -10);
+            ctx.lineTo(23, 33);
+            ctx.lineTo(-23, 33);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Pionowy żółty pas
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(-3.5, -8, 7, 39);
+
+            // Ikoniczna czerwona muszka
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.moveTo(0, -9);
+            ctx.lineTo(-10, -14);
+            ctx.lineTo(-10, -4);
+            ctx.closePath();
+            ctx.moveTo(0, -9);
+            ctx.lineTo(10, -14);
+            ctx.lineTo(10, -4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#b91c1c';
+            ctx.beginPath();
+            ctx.arc(0, -9, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Głowa (lekkie oparcie głowy w stronę Nieuczesanej podczas pozowania do foto!)
+            const headTiltX = (photoEvent && photoEvent.phase === 'pose' && photoEvent.korwin === w) ? 7 : 0;
+            ctx.save();
+            ctx.translate(headTiltX, -24);
+
+            // Twarz
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.arc(0, 0, 14.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Siwy pukiel włosów z tyłu głowy
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.arc(-11.5, -1, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Oko + siwa brew
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(6.5, -3.5, 2.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(2.5, -7.5);
+            ctx.lineTo(10.5, -6.5);
+            ctx.stroke();
+
+            // Białe wąsy
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.ellipse(7.5, 4.5, 8, 3.2, 0.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Granatowy cylinder z neonowo-błękitnym konturem i żółtą wstążką
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = isAltKorwin ? '#fb7185' : '#38bdf8';
+            ctx.lineWidth = 2.2;
+            // Rondo
+            ctx.fillRect(-19, -15, 38, 4.5);
+            ctx.strokeRect(-19, -15, 38, 4.5);
+            // Korona cylindra
+            ctx.fillRect(-13, -38, 26, 23);
+            ctx.strokeRect(-13, -38, 26, 23);
+            // Żółta wstążka
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(-12, -20.5, 24, 4.5);
+
+            ctx.restore();
+
+            // RĘCE I LASKA (wszystkie stany animacji!)
+            if (w.fajajajAnim > 0) {
+                // OBIE DŁONIE W GÓRZE PRZED SOBĄ NA TEJ SAMEJ WYSOKOŚCI OBOK SIEBIE, MACHAJĄCE JEDNOCZEŚNIE!
+                const waveY = Math.sin(worldTime * 42) * 11;
+                const sleeveCol = isAltKorwin ? '#b91c1c' : '#0284c7';
+
+                // Tylna (dalsza) ręka lekko z boku na tej samej wysokości
+                ctx.strokeStyle = '#0369a1';
+                ctx.lineWidth = 5.5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(8, -6);
+                ctx.lineTo(24, -22 + waveY * 0.45);
+                ctx.lineTo(35, -24 + waveY);
+                ctx.stroke();
+                ctx.fillStyle = '#fde68a';
+                ctx.beginPath();
+                ctx.arc(37, -24 + waveY, 5.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Przednia (bliższa) ręka obok niej na TEJ SAMEJ wysokości
+                ctx.strokeStyle = sleeveCol;
+                ctx.lineWidth = 6.2;
+                ctx.beginPath();
+                ctx.moveTo(4, -3);
+                ctx.lineTo(15, -22 + waveY * 0.45);
+                ctx.lineTo(24, -24 + waveY);
+                ctx.stroke();
+                ctx.fillStyle = '#fde68a';
+                ctx.beginPath();
+                ctx.arc(26, -24 + waveY, 5.6, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Pomarańczowo-złota poświata i kreski ruchu wokół obu machających dłoni
+                ctx.strokeStyle = '#fb923c';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(31, -24 + waveY, 14, -Math.PI * 0.4, Math.PI * 0.4);
+                ctx.stroke();
+                ctx.strokeStyle = '#fde047';
+                ctx.beginPath();
+                ctx.moveTo(22, -36 + waveY);
+                ctx.lineTo(40, -36 + waveY);
+                ctx.moveTo(22, -12 + waveY);
+                ctx.lineTo(40, -12 + waveY);
+                ctx.stroke();
+            } else if (photoEvent && photoEvent.phase === 'pose' && photoEvent.korwin === w) {
+                // Obejmowanie Nieuczesanej ramieniem do zdjęcia!
+                ctx.strokeStyle = '#0284c7';
+                ctx.lineWidth = 7;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(10, -4);
+                ctx.lineTo(44, -6);
+                ctx.stroke();
+                ctx.fillStyle = '#fde68a';
+                ctx.beginPath();
+                ctx.arc(46, -6, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (w.droppedStaff) {
+                // Laska wypadła mu z ręki! Pusta, wyciągnięta dłoń
+                ctx.strokeStyle = isAltKorwin ? '#b91c1c' : '#0284c7';
+                ctx.lineWidth = 6.5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(10, -2);
+                ctx.lineTo(30, 6 + Math.sin(worldTime * 28) * 5);
+                ctx.stroke();
+                ctx.fillStyle = '#fde68a';
+                ctx.beginPath();
+                ctx.arc(32, 6 + Math.sin(worldTime * 28) * 5, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (w.airCaneWindup > 0) {
+                // Śmieszne machanie laską w JEDNEJ ręce w locie przed niestabilnym FAJAJAJJ!!
+                const wildSwing = Math.sin(worldTime * 52) * 1.15;
+                ctx.save();
+                ctx.translate(16, -8);
+                ctx.rotate(wildSwing);
+                ctx.strokeStyle = isAltKorwin ? '#b91c1c' : '#0284c7';
+                ctx.lineWidth = 6;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(-4, 4);
+                ctx.lineTo(12, -12);
+                ctx.stroke();
+                ctx.strokeStyle = '#92400e';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.moveTo(4, 14);
+                ctx.lineTo(24, -44);
+                ctx.stroke();
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.arc(25, -48, 10, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(23, -50, 4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            } else if (w.caneVaultAnim > 0) {
+                // Wyraźne wybicie się o laskę w gipsie (jak o tyczkę!)
+                ctx.save();
+                ctx.translate(14, 10);
+                ctx.rotate(0.42);
+                ctx.strokeStyle = '#92400e';
+                ctx.lineWidth = 6.5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(-4, -18);
+                ctx.lineTo(10, 46);
+                ctx.stroke();
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(-5, -21, 8.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#7dd3fc';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(10, 46, 10, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            } else if (w.isWalkingInCast) {
+                // Podpieranie się laską podczas chodzenia w gipsie!
+                const caneStep = Math.sin(w.animTime * 10) * 5;
+                ctx.save();
+                ctx.strokeStyle = isAltKorwin ? '#b91c1c' : '#0284c7';
+                ctx.lineWidth = 6;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(8, -2);
+                ctx.lineTo(22 + caneStep * 0.4, 2);
+                ctx.stroke();
+                ctx.strokeStyle = '#92400e';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.moveTo(22 + caneStep * 0.4, -2);
+                ctx.lineTo(29 + caneStep, 46);
+                ctx.stroke();
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(22 + caneStep * 0.4, -5, 8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fde68a';
+                ctx.beginPath();
+                ctx.arc(22 + caneStep * 0.4, 1, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            } else {
+                // Zwykła poza z grubą brązową laską ze świecącą niebieską kulą
+                const staffAngle = w.castAnim > 0 ? 0.35 : (w.charging ? -0.18 + Math.sin(worldTime * 24) * 0.06 : 0.14);
+                ctx.save();
+                ctx.translate(15, 2);
+                ctx.rotate(staffAngle);
+                ctx.strokeStyle = '#92400e';
+                ctx.lineWidth = 6.2;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(-4, 28);
+                ctx.lineTo(14, -44);
+                ctx.stroke();
+                ctx.fillStyle = w.charging ? '#facc15' : '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(15, -48, w.charging ? 10 : 8.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#e0f2fe';
+                ctx.beginPath();
+                ctx.arc(13, -50, 3.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            ctx.restore();
+
+            // TARCZA „LOGIKA I ARGUMENTY” + KRĄŻĄCE LOGICZNE ARGUMENTY (w tym RURKOWCE!)
+            if (w.shieldActive) {
+                const pct = w.shieldEnergy / w.shieldMaxEnergy;
+                ctx.save();
+                ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.15)';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(w.x, w.y - 46, 52, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Złoty łuk aktualnej energii tarczy
+                ctx.strokeStyle = '#fde047';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.arc(w.x, w.y - 46, 57, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+                ctx.stroke();
+
+                // Krążąca etykieta logicznego argumentu
+                const orbitX = w.x + Math.cos(worldTime * 3.2) * 34;
+                const orbitY = w.y - 106 + Math.sin(worldTime * 4.5) * 6;
+                ctx.font = '900 11px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#fde047';
+                ctx.fillText(`⚖️ ${w.shieldArgText}`, orbitX, orbitY);
+                ctx.restore();
+            }
+
+            // Serduszko nad głową podczas prośby o zdjęcie!
+            if (photoEvent && photoEvent.korwin === w) {
+                const pulse = 1 + Math.sin(worldTime * 16) * 0.18;
+                ctx.save();
+                ctx.translate(w.x, w.y - 115);
+                ctx.scale(pulse, pulse);
+                ctx.font = '900 22px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('❤️', 0, 0);
+                ctx.restore();
+
+                if (photoEvent.phase === 'request' && w.castTimer <= 0) {
+                    ctx.save();
+                    ctx.font = '900 12px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#fde047';
+                    ctx.fillText(`🪜 ${w.getKeyLabel('jump')} = KONTRA NA DRABINĘ!`, w.x, w.y - 138);
+                    ctx.restore();
+                }
+            }
+
+            // Gwiazdki oszołomienia lub pytajniki dezorientacji
+            if (w.stunTimer > 0) {
+                ctx.save();
+                ctx.font = '900 16px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                for (let k = 0; k < 3; k++) {
+                    const ang = worldTime * 6 + (k * Math.PI * 2) / 3;
+                    ctx.fillText('⭐', w.x + Math.cos(ang) * 24, w.y - 98 + Math.sin(ang) * 7);
+                }
+                ctx.restore();
+            } else if (w.confusedTimer > 0) {
+                ctx.save();
+                ctx.font = '900 17px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#7dd3fc';
+                ctx.fillText('❓ yyy... ❓', w.x, w.y - 104 + Math.sin(worldTime * 10) * 4);
+                ctx.restore();
+            }
+
+            // Dymek dialogowy
+            if (w.speech) {
+                drawSpeechBubble(w.x, w.y - 106, w.speech, isAltKorwin ? '#fb7185' : '#38bdf8');
+            }
+            ctx.restore();
+        }
+
+        function drawNieu(w) {
+            ctx.save();
+            const isMoving = Math.abs(w.vx) > 25 && w.onGround;
+            const walkBob = isMoving ? Math.sin(w.animTime * 17) * 3 : 0;
+            const crouchDrop = w.crouching ? 20 : 0;
+
+            // Cień na ziemi
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.5)';
+            ctx.beginPath();
+            ctx.ellipse(w.x, GROUND_Y + 2, w.crouching ? 28 : 22, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Fioletowa aura gotowości Wyrzutu Emocji (3/3)!
+            if (w.emotionHits >= 3) {
+                ctx.save();
+                ctx.globalAlpha = 0.24 + Math.sin(worldTime * 14) * 0.1;
+                ctx.fillStyle = '#c084fc';
+                ctx.beginPath();
+                ctx.arc(w.x, w.y - 44 + crouchDrop * 0.5, 40, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            ctx.save();
+            ctx.translate(w.x, w.y - 42 + walkBob + crouchDrop);
+            ctx.scale(w.facing, 1);
+
+            // Nogi
+            const legSwing = isMoving ? Math.sin(w.animTime * 17) * 9 : 0;
+            ctx.strokeStyle = '#1e1b4b';
+            ctx.lineWidth = 6.5;
+            ctx.lineCap = 'round';
+            const legLen = w.crouching ? 22 : 42;
+            ctx.beginPath();
+            ctx.moveTo(-6, 22);
+            ctx.lineTo(-8 - legSwing, legLen);
+            ctx.moveTo(6, 22);
+            ctx.lineTo(8 + legSwing, legLen);
+            ctx.stroke();
+
+            // BORDOWA SZATA Z RÓŻOWYM OBRYSEM
+            ctx.fillStyle = w.hitFlash > 0 ? '#ffffff' : '#831843';
+            ctx.strokeStyle = '#f472b6';
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.moveTo(-14, -8);
+            ctx.lineTo(14, -8);
+            ctx.lineTo(20, w.crouching ? 22 : 28);
+            ctx.lineTo(-20, w.crouching ? 22 : 28);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // LILIOWY PIORUN NA ŚRODKU SZATY (jak na zrzucie ekranu!)
+            ctx.fillStyle = '#c084fc';
+            ctx.beginPath();
+            ctx.moveTo(1, -2);
+            ctx.lineTo(-6, 10);
+            ctx.lineTo(1, 10);
+            ctx.lineTo(-3, 22);
+            ctx.lineTo(7, 8);
+            ctx.lineTo(0, 8);
+            ctx.closePath();
+            ctx.fill();
+
+            // Różowa gestykulująca ręka
+            const gesture = w.castAnim > 0 ? Math.sin(worldTime * 40) * 6 : 0;
+            ctx.strokeStyle = '#f472b6';
+            ctx.lineWidth = 6.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(8, 2);
+            ctx.lineTo(21, 5 + gesture);
+            ctx.stroke();
+            ctx.fillStyle = '#f9a8d4';
+            ctx.beginPath();
+            ctx.arc(22, 5 + gesture, 4.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // GŁOWA + KOLCZASTE, NIEUCZESANE WŁOSY + SŁUCHAWKI Z DWOMA FIOLETOWYMI NAUSZNIKAMI W BIAŁEJ OBWÓDCE
+            ctx.save();
+            ctx.translate(0, -23);
+
+            // Kolczaste, rozczochrane włosy wokół głowy (ciemny fiolet + różowy kontur)
+            ctx.fillStyle = '#4a044e';
+            ctx.strokeStyle = '#db2777';
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            const spikes = 11;
+            for (let s = 0; s < spikes * 2; s++) {
+                const ang = (s * Math.PI) / spikes - Math.PI * 0.5;
+                const rad = s % 2 === 0 ? 25 : 16.5;
+                const px = Math.cos(ang) * rad;
+                const py = Math.sin(ang) * rad;
+                if (s === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Twarz
+            ctx.fillStyle = '#ffedd5';
+            ctx.beginPath();
+            ctx.arc(0, 1, 14, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Oko + różowy rumieniec/usta
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(5.5, -1.5, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ec4899';
+            ctx.beginPath();
+            ctx.ellipse(5, 6.5, 4.2, 2.1, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Gruby różowy pałąk słuchawek nad głową
+            ctx.strokeStyle = '#f472b6';
+            ctx.lineWidth = 4.6;
+            ctx.beginPath();
+            ctx.arc(0, -1, 15.5, Math.PI * 1.08, Math.PI * 1.92);
+            ctx.stroke();
+
+            // Dwa fioletowe nauszniki w wyraźnej białej obwódce (jak na zrzucie ekranu!)
+            const drawEarcup = (ex, ey) => {
+                ctx.fillStyle = '#c084fc';
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2.4;
+                drawRoundedRect(ctx, ex - 4.2, ey - 7.5, 8.4, 15, 4);
+                ctx.fill();
+                ctx.stroke();
+            };
+            drawEarcup(-5, 1.5);
+            drawEarcup(-13.5, 1.5);
+
+            ctx.restore();
+            ctx.restore();
+
+            // Wskaźnik możliwości zrobienia zdjęcia / kontry PROSZĘ PANA!
+            const foe = w === p1 ? p2 : p1;
+            if (foe && foe.isKorwin && !photoEvent && w.fotoCd <= 0) {
+                const dist = Math.hypot(foe.x - w.x, (foe.y - 45) - (w.y - 45));
+                const canCounter = foe.proszepanaActiveTimer > 0 && dist <= PROSZE_PANA_RANGE + 15;
+                const canClose = dist <= CLOSE_FOTO_RANGE && foe.castBrokenDownTimer <= 0 && foe.tumbleTimer <= 0;
+                if (canCounter || canClose) {
+                    ctx.save();
+                    ctx.font = '900 11px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = canCounter ? '#fde047' : '#f9a8d4';
+                    ctx.fillText(
+                        canCounter
+                            ? `📸 TRZYMAJ ${w.getKeyLabel('atk1')} — KONTRA FOTO!`
+                            : `📸 TRZYMAJ ${w.getKeyLabel('atk1')} (FOTO!)`,
+                        w.x,
+                        w.y - 98
+                    );
+                    ctx.restore();
+                }
+            }
+
+            // Zdezorientowane pytajniki po „PROSZĘ PANA!”
+            if (w.confusedTimer > 0) {
+                ctx.save();
+                ctx.font = '900 16px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#7dd3fc';
+                ctx.fillText('❓ yyy... ❓', w.x, w.y - 96 + Math.sin(worldTime * 11) * 4);
+                ctx.restore();
+            }
+
+            // Dymek dialogowy
+            if (w.speech) {
+                drawSpeechBubble(w.x, w.y - 104 + crouchDrop, w.speech, '#f472b6');
+            }
+            ctx.restore();
+        }
+
+        function drawProjectiles() {
+            projectiles.forEach((pr) => {
+                ctx.save();
+                // Świetlista smuga (wyraźnie falująca dla FAJAJAJJ!!)
+                if (pr.trail.length > 1) {
+                    ctx.strokeStyle = pr.color;
+                    ctx.lineWidth = pr.isFajajaj ? 7 : Math.max(3, pr.radius * 0.45);
+                    ctx.lineCap = 'round';
+                    ctx.globalAlpha = 0.45;
+                    ctx.beginPath();
+                    pr.trail.forEach((pt, idx) => {
+                        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+                        else ctx.lineTo(pt.x, pt.y);
+                    });
+                    ctx.stroke();
+                }
+
+                ctx.globalAlpha = 1;
+
+                // Kula lub fala zaklęcia
+                if (pr.isFajajaj) {
+                    // Falujące łuki wokół FAJAJAJJ!!
+                    ctx.strokeStyle = pr.isUnstableFajajaj ? '#facc15' : '#fb923c';
+                    ctx.lineWidth = 3;
+                    for (let wv = 0; wv < 2; wv++) {
+                        ctx.beginPath();
+                        ctx.arc(pr.x, pr.y, pr.radius + 4 + wv * 6, -0.9, 0.9);
+                        ctx.stroke();
+                    }
+                }
+
+                const grad = ctx.createRadialGradient(pr.x, pr.y, 2, pr.x, pr.y, pr.radius);
+                grad.addColorStop(0, pr.core);
+                grad.addColorStop(0.65, pr.color);
+                grad.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(pr.x, pr.y, pr.radius * 1.25, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Etykieta zaklęcia nad kulą
+                ctx.font = pr.stage >= 2 ? '900 14px Inter, sans-serif' : '800 11px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
+                ctx.lineWidth = 3;
+                ctx.strokeText(pr.label, pr.x, pr.y - pr.radius - 6);
+                ctx.fillText(pr.label, pr.x, pr.y - pr.radius - 6);
+                ctx.restore();
+            });
+        }
+
+        function drawEffects() {
+            // Pierścienie wybicia
+            jumpRings.forEach((jr) => {
+                ctx.save();
+                ctx.globalAlpha = jr.life / jr.maxLife;
+                ctx.strokeStyle = '#7dd3fc';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.ellipse(jr.x, jr.y, jr.r, jr.r * 0.3, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // Fale uderzeniowe „PROSZĘ PANA/PANI!”
+            shockwaves.forEach((sw) => {
+                ctx.save();
+                ctx.globalAlpha = (sw.life / sw.maxLife) * 0.75;
+                ctx.strokeStyle = sw.color;
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // Cząsteczki / iskry
+            particles.forEach((pt) => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Tęczowe bańki mydlane po „PROSZĘ PANA!”
+            bubbles.forEach((b) => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, b.life / b.maxLife);
+                ctx.strokeStyle = '#a5f3fc';
+                ctx.fillStyle = 'rgba(192, 132, 252, 0.22)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(b.x - b.r * 0.32, b.y - b.r * 0.32, b.r * 0.22, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Unoszące się napisy
+            floatingTexts.forEach((ft) => {
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, (ft.life / ft.maxLife) * 1.4);
+                ctx.font = `900 ${ft.size}px Inter, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.strokeStyle = 'rgba(2, 6, 23, 0.9)';
+                ctx.lineWidth = 3.5;
+                ctx.strokeText(ft.text, ft.x, ft.y);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            });
+
+            // Pamiątkowy Polaroid w rogu po wspólnym zdjęciu!
+            if (polaroidBanner) {
+                ctx.save();
+                ctx.translate(WORLD_W - 155, 22);
+                ctx.rotate(0.05);
+                ctx.fillStyle = '#f8fafc';
+                ctx.shadowColor = 'rgba(0,0,0,0.45)';
+                ctx.shadowBlur = 12;
+                drawRoundedRect(ctx, 0, 0, 132, 118, 6);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                ctx.fillStyle = '#1e1b4b';
+                ctx.fillRect(9, 9, 114, 78);
+
+                // Mini portret Korwina i Nieuczesanej na Polaroidzie
+                ctx.fillStyle = '#fde68a';
+                ctx.beginPath(); ctx.arc(46, 52, 16, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(34, 22, 24, 16);
+                ctx.fillStyle = '#ffedd5';
+                ctx.beginPath(); ctx.arc(82, 54, 15, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.arc(82, 52, 17, Math.PI, 0); ctx.stroke();
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '800 10px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(polaroidBanner.text, 66, 105);
+                ctx.restore();
+            }
+
+            // Błysk flesza aparatu
+            if (cameraFlash > 0) {
+                ctx.save();
+                ctx.fillStyle = `rgba(255, 255, 255, ${cameraFlash})`;
+                ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+                ctx.restore();
+            }
+        }
+
+        function render() {
+            ctx.save();
+            const scaleX = canvas.width / WORLD_W;
+            const scaleY = canvas.height / WORLD_H;
+            ctx.scale(scaleX, scaleY);
+
+            if (screenShake > 0.2) {
+                const sx = (Math.random() - 0.5) * screenShake * 1.4;
+                const sy = (Math.random() - 0.5) * screenShake * 1.4;
+                ctx.translate(sx, sy);
+            }
+
+            drawArena();
+            drawLadders();
+
+            if (p1) (p1.isKorwin ? drawKorwin(p1) : drawNieu(p1));
+            if (p2) (p2.isKorwin ? drawKorwin(p2) : drawNieu(p2));
+
+            drawProjectiles();
+            drawEffects();
+            if (window.DevMode && window.DevMode.active) window.DevMode.renderOverlay(ctx);
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // AKTUALIZACJA HUD I PANELU STEROWANIA
+        // =========================================================================
+        function formatClock(seconds) {
+            const total = Math.max(0, Math.floor(seconds));
+            const mm = String(Math.floor(total / 60)).padStart(2, '0');
+            const ss = String(total % 60).padStart(2, '0');
+            return `${mm}:${ss}`;
+        }
+
+        function updateHUD() {
+            if (!p1 || !p2) return;
+
+            document.getElementById('timerDisplay').textContent = formatClock(matchElapsed);
+
+            // P1 (Korwin)
+            document.getElementById('p1HpText').textContent = `${p1.hp} / ${MAX_HP}`;
+            document.getElementById('p1HpFill').style.width = `${(p1.hp / MAX_HP) * 100}%`;
+            const p1ChargePct = Math.min(100, (p1.chargeTime / p1.maxCharge) * 100);
+            const p1Sub = document.getElementById('p1SubFill');
+            p1Sub.style.width = `${p1ChargePct}%`;
+            p1Sub.style.background = p1ChargePct >= 85 ? '#facc15' : (p1ChargePct >= 48 ? '#818cf8' : '#38bdf8');
+
+            const p1ShieldPct = Math.round((p1.shieldEnergy / p1.shieldMaxEnergy) * 100);
+            const p1ShieldStages = Math.min(4, Math.floor(p1.shieldEnergy / p1.shieldStageEnergy + 0.01));
+            document.getElementById('p1StatusA').textContent = `🛡️ ${p1ShieldPct}% (${p1ShieldStages}/4)`;
+
+            const ladEl = document.getElementById('ladderStatusP1');
+            if (p1.castBrokenDownTimer > 0) {
+                ladEl.textContent = '💥 GIPS ROZBITY! KLIKAJ L!';
+                ladEl.style.color = '#fb7185';
+            } else if (p1.castTimer > 0) {
+                ladEl.textContent = p1.patchedCast
+                    ? `🩹 POŁATANY GIPS (${p1.castTimer.toFixed(1)}s)`
+                    : `🦴 GIPS (${p1.castTimer.toFixed(1)}s)`;
+                ladEl.style.color = p1.patchedCast ? '#fde047' : '#f87171';
+            } else if (p1.onLadder) {
+                ladEl.textContent = '🪜 NA DRABINIE (W / A,D)';
+                ladEl.style.color = '#fde047';
+            } else if (ladders.some((l) => l.state === 'standing' && l.owner === p1)) {
+                ladEl.textContent = '🪜 ZBIERZ DRABINĘ';
+                ladEl.style.color = '#7dd3fc';
+            } else {
+                ladEl.textContent = '🪜 DRABINA (W+S w locie)';
+                ladEl.style.color = '#cbd5e1';
+            }
+
+            const p1Phrase = p1.getGenderFlipPhrase(p2).replace('!!', '');
+            document.getElementById('p1StatusC').textContent = p1.proszepanaCd > 0
+                ? `🎩 ${p1Phrase} (${p1.proszepanaCd.toFixed(1)}s)`
+                : `🎩 ${p1Phrase} GOTOWE`;
+
+            // P2 (Nieuczesana lub Korwin II)
+            document.getElementById('p2HpText').textContent = `${p2.hp} / ${MAX_HP}`;
+            document.getElementById('p2HpFill').style.width = `${(p2.hp / MAX_HP) * 100}%`;
+            const p2Sub = document.getElementById('p2SubFill');
+
+            if (p2.isKorwin) {
+                const p2Ch = Math.min(100, (p2.chargeTime / p2.maxCharge) * 100);
+                p2Sub.style.width = `${p2Ch}%`;
+                p2Sub.style.background = p2Ch >= 85 ? '#facc15' : '#fb7185';
+                const p2Pct = Math.round((p2.shieldEnergy / p2.shieldMaxEnergy) * 100);
+                const p2St = Math.min(4, Math.floor(p2.shieldEnergy / p2.shieldStageEnergy + 0.01));
+                const p2Lad = p2.castBrokenDownTimer > 0
+                    ? '💥 SKLEJ GIPS (Num1)!'
+                    : (p2.castTimer > 0
+                        ? `${p2.patchedCast ? '🩹' : '🦴'} ${p2.castTimer.toFixed(1)}s`
+                        : (p2.onLadder ? '🪜 NA DRABINIE' : '🪜 ↑+↓'));
+                const p2Phrase = p2.getGenderFlipPhrase(p1).replace('!!', '');
+                const p2Dis = p2.proszepanaCd > 0 ? `${p2Phrase} (${p2.proszepanaCd.toFixed(1)}s)` : `${p2Phrase} GOTOWE`;
+
+                document.getElementById('p2StatusA').textContent = `🛡️ ${p2Pct}% (${p2St}/4)`;
+                document.getElementById('p2StatusB').textContent = p2Lad;
+                document.getElementById('p2StatusC').textContent = `🎩 ${p2Dis}`;
+            } else {
+                p2Sub.style.width = `${(p2.emotionHits / 3) * 100}%`;
+                p2Sub.style.background = p2.emotionHits >= 3 ? '#c084fc' : '#f472b6';
+                const kAtk1 = p2.getKeyLabel('atk1');
+                document.getElementById('p2StatusA').textContent = p2.emotionHits >= 3
+                    ? '⚡ WYRZUT GOTOWY (3/3)!'
+                    : `⚡ WYRZUT: ${p2.emotionHits}/3`;
+                document.getElementById('p2StatusB').textContent = p2.fotoCd > 0
+                    ? `📸 FOTO (${p2.fotoCd.toFixed(1)}s)`
+                    : `📸 TRZYMAJ ${kAtk1} (FOTO)`;
+                document.getElementById('p2StatusC').textContent = p2.dashCd > 0
+                    ? `💨 UNIK (${p2.dashCd.toFixed(1)}s)`
+                    : '💨 UNIK GOTOWY';
+            }
+        }
+
+        function renderControlsLegend(mode) {
+            const leftCol = document.getElementById('ctrlLeftCol');
+            const rightCol = document.getElementById('ctrlRightCol');
+
+            const korwinLeftHtml = (isAI) => `
+                <div class="ctrl-title text-sky-300">🎩 ARCYMAG KORWIN ${isAI ? '(AI)' : '(Lewy — WASD)'}</div>
+                <ul class="ctrl-list">
+                    <li><span class="kbd">A</span><span class="kbd">D</span> ruch • <span class="kbd">W</span> skok (w gipsie: wybicie o laskę) • <span class="kbd">W</span>+<span class="kbd">S</span> drabina w locie</li>
+                    <li><span class="kbd">L</span> klikaj: <b>AJSEM → TIBITI → OOOOO!!</b> (po puszczeniu, poziomo)</li>
+                    <li><span class="kbd">L</span> trzymaj: <b>PROSZĘ PANA/PANI!</b> (265px, bańki mydlane)</li>
+                    <li><span class="kbd">;</span> <b>FAJAJAJJ!!</b> (falujące; w gipsie w locie: niestabilne + łap laskę <span class="kbd">S</span>!)</li>
+                    <li><span class="kbd">'</span> <b>Tarcza Logiki</b> (w kawałkach, odbudowa 4 etapy + „RURKOWCE!”)</li>
+                </ul>
+            `;
+
+            const korwinRightHtml = () => `
+                <div class="ctrl-title text-rose-300">🎩 ARCYMAG KORWIN II (Prawy — Strzałki)</div>
+                <ul class="ctrl-list">
+                    <li><span class="kbd">←</span><span class="kbd">→</span> ruch • <span class="kbd">↑</span> skok • <span class="kbd">↑</span>+<span class="kbd">↓</span> drabina w locie</li>
+                    <li><span class="kbd">Num1</span> / <span class="kbd">,</span> klikaj: <b>AJSEM → TIBITI → OOOOO!!</b></li>
+                    <li><span class="kbd">Num1</span> trzymaj: <b>PROSZĘ PANI!!</b> (265px, bańki mydlane)</li>
+                    <li><span class="kbd">Num2</span> / <span class="kbd">.</span> <b>FAJAJAJJ!!</b> (w gipsie w locie: łap laskę <span class="kbd">↓</span>!)</li>
+                    <li><span class="kbd">Num3</span> / <span class="kbd">/</span> <b>Tarcza Logiki</b> (w kawałkach, odbudowa 4 etapy)</li>
+                </ul>
+            `;
+
+            const nieuHtml = (useWASD, isAI) => {
+                const mv = useWASD ? '<span class="kbd">A</span><span class="kbd">D</span>' : '<span class="kbd">←</span><span class="kbd">→</span>';
+                const jp = useWASD ? '<span class="kbd">W</span>' : '<span class="kbd">↑</span>';
+                const dn = useWASD ? '<span class="kbd">S</span>' : '<span class="kbd">↓</span>';
+                const a1 = useWASD ? '<span class="kbd">L</span>' : '<span class="kbd">Num1</span>';
+                const a2 = useWASD ? '<span class="kbd">;</span>' : '<span class="kbd">Num2</span>';
+                const df = useWASD ? '<span class="kbd">\'</span>' : '<span class="kbd">Num3</span>';
+                const sideLabel = isAI ? '(AI)' : (useWASD ? '(1P — WASD + L ; \')' : '(Prawy — Strzałki + Num1–3)');
+                return `
+                    <div class="ctrl-title text-pink-300">⚡ NIEUCZESANA ${sideLabel}</div>
+                    <ul class="ctrl-list">
+                        <li>${mv} ruch / popchnięcie drabiny • ${jp} skok • ${dn} pochylenie (unik wysokiego AJSEM)</li>
+                        <li>${a1} klikaj: porcje <b>_-^</b> (pojedynczy = połowa odstępu; 1/2/3 łamią drabinę!)</li>
+                        <li>${a1} trzymaj: <b>📸 Foto</b> (blisko lub kontra „PROSZĘ PANA!”); klik ${a1} w pozie = <b>Brednia!</b></li>
+                        <li>${a2} <b>Wyrzut Emocji</b> (odblokowany po 3 trafieniach w Korwina)</li>
+                        <li>${df} unik w tył • ${jp}+${df} <b>szybszy skok w górę</b></li>
+                    </ul>
+                `;
+            };
+
+            leftCol.innerHTML = korwinLeftHtml(mode.p1Control === 'ai');
+            if (mode.p2Char === 'korwin') {
+                rightCol.innerHTML = korwinRightHtml();
+            } else {
+                rightCol.innerHTML = nieuHtml(mode.p2Control === 'human1', mode.p2Control === 'ai');
+            }
+        }
+
+        // =========================================================================
+        // ZARZĄDZANIE MENU, PAUZĄ I ROZGRYWKĄ
+        // =========================================================================
+        function selectMenuIndex(idx) {
+            selectedMenuIndex = idx;
+            const btns = document.querySelectorAll('#menuGrid .menu-btn');
+            btns.forEach((b, i) => {
+                b.classList.toggle('selected', i === selectedMenuIndex);
+            });
+            renderControlsLegend(MENU_MODES[selectedMenuIndex]);
+        }
+
+        function startSelectedMenuMode() {
+            startModeByIndex(selectedMenuIndex);
+        }
+
+        function startModeByIndex(idx) {
+            selectMenuIndex(idx);
+            currentMode = MENU_MODES[idx];
+            startMatch(currentMode);
+        }
+
+        function startMatch(mode) {
+            sound.init();
+            currentMode = mode;
+            p1 = new Wizard(1, mode.p1Char, mode.p1Control);
+            p2 = new Wizard(2, mode.p2Char, mode.p2Control);
+
+            projectiles = [];
+            particles = [];
+            bubbles = [];
+            shockwaves = [];
+            jumpRings = [];
+            floatingTexts = [];
+            ladders = [];
+            photoEvent = null;
+            polaroidBanner = null;
+            matchElapsed = 0;
+            screenShake = 0;
+            cameraFlash = 0;
+            tapCounters.h1Atk1 = 0;
+            tapCounters.h2Atk1 = 0;
+
+            // Dopasuj nazwy i kolory paska P2
+            document.getElementById('p1Name').textContent = '🎩 ARCYMAG KORWIN';
+            const p2NameEl = document.getElementById('p2Name');
+            const p2HpFill = document.getElementById('p2HpFill');
+            if (p2.isKorwin) {
+                p2NameEl.textContent = '🎩 ARCYMAG KORWIN II';
+                p2NameEl.className = 'text-rose-300';
+                p2HpFill.className = 'hp-fill p2-alt';
+            } else {
+                p2NameEl.textContent = '⚡ NIEUCZESANA';
+                p2NameEl.className = 'text-pink-300';
+                p2HpFill.className = 'hp-fill p2';
+            }
+
+            renderControlsLegend(mode);
+            updateHUD();
+
+            document.getElementById('menuOverlay').classList.add('hidden');
+            document.getElementById('pauseOverlay').classList.add('hidden');
+            document.getElementById('gameOverOverlay').classList.add('hidden');
+            gameState = 'playing';
+
+            p1.say("Zaczynajmy debatę!", 1.3);
+            p2.say(p2.isKorwin ? "To jest absolutna bzdura!" : "Okej, lecimy z tym! ⚡", 1.3);
+        }
+
+        function restartCurrentMatch() {
+            startMatch(currentMode);
+        }
+
+        function togglePause() {
+            if (gameState === 'playing') {
+                gameState = 'paused';
+                document.getElementById('pauseOverlay').classList.remove('hidden');
+            } else if (gameState === 'paused') {
+                gameState = 'playing';
+                document.getElementById('pauseOverlay').classList.add('hidden');
+            }
+        }
+
+        function openMenu() {
+            gameState = 'menu';
+            document.getElementById('pauseOverlay').classList.add('hidden');
+            document.getElementById('gameOverOverlay').classList.add('hidden');
+            document.getElementById('menuOverlay').classList.remove('hidden');
+            selectMenuIndex(selectedMenuIndex);
+        }
+
+        function swapCharacterAndPlay() {
+            if (currentMode.id === '1p_korwin') {
+                startModeByIndex(2);
+            } else if (currentMode.id === '1p_nieu') {
+                startModeByIndex(1);
+            } else {
+                restartCurrentMatch();
+            }
+        }
+
+        function endGame() {
+            gameState = 'gameover';
+            sound.playVictory();
+
+            const titleEl = document.getElementById('winnerTitle');
+            const quoteEl = document.getElementById('winnerQuote');
+            const durEl = document.getElementById('fightDurationText');
+            const swapBtn = document.getElementById('swapBtn');
+
+            let title = '🤝 REMIS!';
+            let quote = 'Obie strony uznały, że wygrały debatę!';
+
+            if (p1.hp > p2.hp) {
+                title = '🏆 WYGRYWA ARCYMAG KORWIN!';
+                quote = '„AJSEM TIBITI OOOOO!! Logika i aluminiowa drabina zwyciężyły!”';
+            } else if (p2.hp > p1.hp) {
+                title = p2.isKorwin ? '🏆 WYGRYWA ARCYMAG KORWIN II!' : '🏆 WYGRYWA NIEUCZESANA!';
+                quote = p2.isKorwin
+                    ? '„PROSZĘ PANI!! Zniszczyłem argumenty rywala!”'
+                    : '„Nienoalejakto wygrałam!! Dzięki za wspólne foto i emocje! ⚡📸”';
+            }
+
+            titleEl.textContent = title;
+            quoteEl.textContent = quote;
+            durEl.textContent = `⏱️ Czas trwania pojedynku: ${formatClock(matchElapsed)}`;
+
+            if (currentMode.id === '1p_korwin' || currentMode.id === '1p_nieu') {
+                swapBtn.classList.remove('hidden');
+            } else {
+                swapBtn.classList.add('hidden');
+            }
+
+            document.getElementById('gameOverOverlay').classList.remove('hidden');
+        }
+
+        // Przyciski paska HUD
+        document.getElementById('soundToggleBtn').addEventListener('click', () => {
+            sound.enabled = !sound.enabled;
+            document.getElementById('soundToggleBtn').textContent = sound.enabled ? '🔊' : '🔇';
+        });
+        document.getElementById('pauseBtn').addEventListener('click', () => {
+            if (gameState === 'playing' || gameState === 'paused') togglePause();
+        });
+        document.getElementById('menuBtn').addEventListener('click', openMenu);
+
+        // Responsywne skalowanie Canvas (bez fixed pixel width/height)
+        function resizeCanvas() {
+            const wrap = document.getElementById('arenaWrap');
+            const rect = wrap.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.max(320, Math.floor(rect.width * dpr));
+            canvas.height = Math.max(180, Math.floor(rect.height * dpr));
+            render();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // =========================================================================
+        // GŁÓWNA PĘTLA GRY (uruchamiana po window.onload)
+        // =========================================================================
+        let lastFrameTime = 0;
+
+        function gameLoop(timestamp) {
+            if (!lastFrameTime) lastFrameTime = timestamp;
+            const dt = Math.min(0.05, Math.max(0.001, (timestamp - lastFrameTime) / 1000));
+            lastFrameTime = timestamp;
+
+            updateWorld(dt);
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            // Inicjalizuj podgląd postaci w tle menu
+            p1 = new Wizard(1, 'korwin', 'human1');
+            p2 = new Wizard(2, 'nieu', 'human2');
+            selectMenuIndex(0);
+            resizeCanvas();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+    <script src="dev-mode.js"></script>
+</body>
+</html>
