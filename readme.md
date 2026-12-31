@@ -1,4 +1,4 @@
-# ⚔️ Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha • 20:45 31-12-2026) ⚔️
+# ⚔️ Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha • 20:58 31-12-2026) ⚔️
 
 Z okazji powrotu Berkowicza do Korwina, wywajbowałem w **Neon Rozszerzony** w około godzinę gierkę: pojedynek z rzucania zaklęć przez Korwina i taką streamerkę Nieuczesaną, co też słynie z rzucania speli.
 
@@ -55,6 +55,23 @@ Najwięcej frajdy w tym godzinnym „wajb-kodowaniu” dało upchnięcie jak naj
 * **🤪 Atak z bliska (`Num2` / `;`): Szalony, głupkowaty śmiech w twarz + „Na prawe ucho i tak nie słyszę!”** – Nieuczesana wybucha nieuczesanym śmiechem prosto w twarz Korwinowi:
   * jeśli Korwin stoi **lewym uchem (twarzą w lewo)**, łapie się obiema rękami za uszy i sam odskakuje do tyłu;
   * jeśli stoi **prawym uchem (twarzą w prawo)**, nawet nie drgnie — wskazuje palcem prawej ręki na swoje odsłonięte prawe ucho i odpowiada: *„Hahaha! Ja na prawe ucho i tak nie słyszę!”* (autentyczny smaczek lore: [„Ja na to ucho i tak nie słyszę” — YouTube](https://youtu.be/7gzVuEO1uYI?si=LlxASDYYsi9HzF2s&t=1007), a jednocześnie podpowiedź dla gracza, by zaatakować go, gdy odsłania lewe ucho!).
+
+---
+
+## 🧩 Łańcuchy sytuacyjne (sekwencje) vs klasyczne Kombosy i Finiszery
+
+Warto wyraźnie rozróżnić to, **co gra już ma**, od tego, **czego jeszcze nie ma**:
+
+### ✅ Co już działa: **Łańcuchy sytuacyjne (sekwencje kontekstowe)**
+Obecny system nie polega na wbijaniu sztywnych kombinacji klawiszy, tylko na **łańcuchach przyczynowo-skutkowych** — jedna akcja albo sytuacja na arenie (np. bliskość, lot, utrata przedmiotu, faza zdjęcia) otwiera albo wymusza kolejne zagrania:
+* **Łańcuch drabiny i gipsu**: wyczarowanie drabiny w locie → 3 spele / popchnięcie → wywrotka i lewa stopa w gipsie → wybicie o laskę → powietrzne `FAJAJAJAJ?!` i wypadnięcie laski → chwycenie laski `S` w locie albo rozbicie gipsu → samodzielne sklejanie magią lub wbiegnięcie posła Konrada Berkowicza (z wypadającą i zbieraną później patelnią!).
+* **Łańcuch słuchawek i Discorda**: z bliska `;` zabiera słuchawki na czubek laski → `S` unosi laskę w górę (przecieki z Discorda, wolniejsze i zawodne spele Nieuczesanej) → odzyskanie przez szybki skok `↑+Num3` w locie, trafienie Korwina w powietrzu albo zgarnięcie z odłożonej laski przy `FAJAJAJAJ!!`.
+* **Łańcuch Foto i kontr**: bliskość lub okno po `PROSZĘ PANA!` → prośba o Foto → w fazie `REQUEST` kontra skokiem na drabinę (`W`), a w fazie `POSE` wyścig: `„Zawsze się trochę...”` (`L`) vs lewacka brednia (`Num1`) vs miłe foto leczące Korwina.
+* **Konteksty z bliska i sytuacyjne**: pac laską w pupę (`L`), strącenie cylindra (`Num1`) i popychanie go o ścianę, śmiech w lewe vs głuche prawe ucho (`Num2`), poziomy dash przez Korwina → fikołek i wyskok laską (`S`), odepchnięcie tarczą (`'`).
+
+### 🚧 Czego jeszcze NIE MA (TODO — kolejne wersje):
+* **Klasyczne Kombosy (input combos)** — konkretna sekwencja przycisków wciśniętych w odpowiedniej kolejności, która odpala osobny, dedykowany atak specjalny.
+* **Finiszery** — specjalne, widowiskowe wykończenia przy dobijaniu przeciwnika na koniec rundy/meczu.
 
 ---
 
