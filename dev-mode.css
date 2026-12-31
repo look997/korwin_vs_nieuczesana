@@ -3,8 +3,14 @@
    Przewijanie wyłącznie wewnątrz paneli, zwijane skrzydła i podpanele.
    ========================================================================= */
 
+/* Przycisk Dev wyjęty z flow HUD — pojawia się w stałym rogu bez 0px layout shift przycisków/paneli gry */
 #devModeBtn {
+    position: fixed;
+    top: 8px;
+    right: 10px;
+    z-index: 95;
     display: none;
+    box-shadow: 0 4px 14px rgba(2, 6, 23, 0.55);
 }
 
 body.dev-param-enabled #devModeBtn {

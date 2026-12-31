@@ -4,8 +4,14 @@
     <meta charset="UTF-8">
     <meta name="color-scheme" content="dark">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha)</title>
+    <title>Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha 19:03 31-12-2026)</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#050816">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Korwin vs Nieuczesana">
     <style>html,body{background:#050816!important;color:#f8fafc;}</style>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -234,6 +240,18 @@
         .mini-btn:hover {
             background: rgba(51, 65, 85, 0.95);
             transform: translateY(-1px);
+        }
+
+        #fullscreenBtn.fs-active {
+            background: linear-gradient(135deg, #0284c7, #7c3aed);
+            border-color: #fde047;
+            color: #ffffff;
+        }
+
+        :fullscreen,
+        :-webkit-full-screen {
+            background: radial-gradient(circle at top, #1e1b4b 0%, #090d1f 65%, #020617 100%) !important;
+            overflow-y: auto;
         }
 
         /* Kontener areny Canvas */
@@ -762,7 +780,7 @@
                 <span class="game-logo-genre">✦ Pojedynki Czarodziejów ✦</span>
                 <div class="game-logo-main">KORWIN i NIEUCZESANA</div>
                 <div class="game-logo-sub">Zaklęcia i Spele</div>
-                <span class="game-version-pill">Early Access v0.1 Alpha</span>
+                <span class="game-version-pill">Early Access v0.1 Alpha • 19:03 31-12-2026</span>
             </div>
         </div>
         <div class="boot-loader-bar"><div class="boot-loader-fill"></div></div>
@@ -804,12 +822,13 @@
                 <div id="timerDisplay" class="timer-pill">00:00</div>
                 <div class="hud-mini-btns">
                     <button id="soundToggleBtn" class="mini-btn" title="Włącz/wyłącz dźwięk">🔊</button>
+                    <button id="fullscreenBtn" class="mini-btn" title="Tryb pełnoekranowy">⛶</button>
                     <button id="pauseBtn" class="mini-btn" title="Pauza (Esc)">⏸ Esc</button>
                     <button id="menuBtn" class="mini-btn" title="Menu główne">📋 Menu</button>
                     <button id="onlineHudBtn" class="mini-btn" title="Online P2P (link z ID + widzowie + czat)" onclick="window.OnlineP2P && window.OnlineP2P.openModal()">🌐 Online</button>
-                    <button id="devModeBtn" class="mini-btn" title="Tryb developerski (F2)">🛠️ Dev</button>
                 </div>
             </div>
+            <button id="devModeBtn" class="mini-btn" title="Tryb developerski (F2)">🛠️ Dev</button>
 
             <div class="hud-fighter right">
                 <div class="hud-name-row">
@@ -833,7 +852,7 @@
         <!-- Główna arena 2D Canvas -->
         <div class="arena-wrap" id="arenaWrap">
             <canvas id="gameCanvas"></canvas>
-            <div class="arena-version-badge">Early Access v0.1 Alpha</div>
+            <div class="arena-version-badge">Early Access v0.1 Alpha • 19:03 31-12-2026</div>
 
             <!-- Menu Główne -->
             <div id="menuOverlay" class="overlay-screen">
@@ -861,7 +880,7 @@
                         <span class="game-logo-genre">✦ Pojedynki Czarodziejów ✦</span>
                         <h1 class="game-logo-main">KORWIN i NIEUCZESANA</h1>
                         <div class="game-logo-sub">Zaklęcia i Spele</div>
-                        <span class="game-version-pill">Early Access v0.1 Alpha</span>
+                        <span class="game-version-pill">Early Access v0.1 Alpha • 19:03 31-12-2026</span>
                     </div>
                 </div>
                 <p class="subtitle-text">Aluminiowa drabina, gips i laska, logiczne argumenty, porcje zaklęć _-^ oraz pamiątkowe foto!</p>
@@ -887,15 +906,18 @@
                         <span class="menu-arrow">▶</span>
                         <span>5. 🎩⚔️🎩 Korwin vs Korwin (2P — „Proszę Pani!”)</span>
                     </button>
-                    <button class="menu-btn mode-online wide" onclick="window.OnlineP2P && window.OnlineP2P.openModal()">
-                        <span>🌐 Online P2P (Link z ID gry • 2 Graczy + Widzowie/Wyborcy + Czat)</span>
+                    <button class="menu-btn mode-online wide" data-index="5" onclick="selectMenuIndex(5); window.OnlineP2P && window.OnlineP2P.openModal()">
+                        <span class="menu-arrow">▶</span>
+                        <span>6. 🌐 Online P2P (Link z ID gry • 2 Graczy + Widzowie/Wyborcy + Czat)</span>
                     </button>
                 </div>
 
                 <div class="flex flex-wrap gap-3 justify-center">
                     <button class="action-btn" onclick="startSelectedMenuMode()">▶ START (Spacja)</button>
+                    <button id="pwaInstallBtn" class="action-btn secondary hidden" title="Zainstaluj grę jako aplikację PWA na pulpicie lub telefonie">📲 Zainstaluj PWA</button>
                 </div>
-                <p class="hint-line">Nawigacja: Strzałki lub WASD • Klawisze 1–5: szybki start • Esc: pauza • Enter: restart walki</p>
+                <p class="hint-line">Nawigacja: Strzałki lub WASD • Klawisze 1–6: szybki start • Esc: pauza • Enter: restart walki</p>
+                <p class="hint-line" style="margin-top:4px;color:#94a3b8;font-size:10.5px;max-width:660px;line-height:1.35;">ℹ️ Disclaimer: W grze są prawdziwe fakty i memy wymieszane częściowo ze slopowymi placeholderami — wartość edukacyjna o Korwinie (i Nieuczesanej) jest więc mieszana.</p>
             </div>
 
             <!-- Ekran Pauzy -->
@@ -1229,6 +1251,8 @@
         // =========================================================================
         let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'gameover'
         let selectedMenuIndex = 0; // Domyślnie tryb 2 Graczy na 1. miejscu!
+        let menuNavCol = 0;        // Zapamiętana kolumna (0=lewa, 1=prawa) dla intuicyjnej nawigacji 2D góra/dół!
+        const MENU_ONLINE_INDEX = 5;
         let currentMode = MENU_MODES[0];
 
         let p1 = null;
@@ -1342,22 +1366,22 @@
 
             if (e.repeat) return;
 
-            // Globalne skróty menu / pauza / restart
+            // Globalne skróty menu / pauza / restart (nawigacja 2D po siatce + Online P2P!)
             if (gameState === 'menu') {
                 if (code === 'ArrowUp' || code === 'KeyW') {
-                    selectMenuIndex((selectedMenuIndex - 1 + MENU_MODES.length) % MENU_MODES.length);
+                    navigateMenu2D('up');
                     return;
                 }
                 if (code === 'ArrowDown' || code === 'KeyS') {
-                    selectMenuIndex((selectedMenuIndex + 1) % MENU_MODES.length);
+                    navigateMenu2D('down');
                     return;
                 }
                 if (code === 'ArrowLeft' || code === 'KeyA') {
-                    selectMenuIndex((selectedMenuIndex - 1 + MENU_MODES.length) % MENU_MODES.length);
+                    navigateMenu2D('left');
                     return;
                 }
                 if (code === 'ArrowRight' || code === 'KeyD') {
-                    selectMenuIndex((selectedMenuIndex + 1) % MENU_MODES.length);
+                    navigateMenu2D('right');
                     return;
                 }
                 if (code === 'Space' || code === 'Enter') {
@@ -1369,6 +1393,7 @@
                 if (code === 'Digit3' || code === 'Numpad3') { startModeByIndex(2); return; }
                 if (code === 'Digit4' || code === 'Numpad4') { startModeByIndex(3); return; }
                 if (code === 'Digit5' || code === 'Numpad5') { startModeByIndex(4); return; }
+                if (code === 'Digit6' || code === 'Numpad6') { selectMenuIndex(MENU_ONLINE_INDEX); if (window.OnlineP2P) window.OnlineP2P.openModal(); return; }
                 return;
             }
 
@@ -1603,6 +1628,7 @@
                 this.knockbackTimer = 0;         // Chwilowy odrzut (np. po odepchnięciu tarczą)
                 this.heldHeadphones = false;     // Czy Korwin ma słuchawki Nieuczesanej na czubku laski
                 this.raisingHeadphones = false;  // Czy Korwin podnosi laskę ze słuchawkami wysoko nad głowę (S / ↓)
+                this.raiseHeadphonesHoldTimer = 0; // Podtrzymanie uniesionej laski (np. w podglądzie DevMode)
                 this.headphonesMissing = false;  // Czy Nieuczesanej zabrano słuchawki
                 this.wobbleAirTimer = 0;         // Zachwianie skoku z laską w górze po trafieniu
                 this.scoopAnim = 0;              // Animacja podnoszenia słuchawek laską z ziemi
@@ -1808,6 +1834,7 @@
                 if (this.meleeCd > 0) this.meleeCd = Math.max(0, this.meleeCd - dt);
                 if (this.shieldPushCd > 0) this.shieldPushCd = Math.max(0, this.shieldPushCd - dt);
                 if (this.shieldHoldTimer > 0) this.shieldHoldTimer = Math.max(0, this.shieldHoldTimer - dt);
+                if (this.raiseHeadphonesHoldTimer > 0) this.raiseHeadphonesHoldTimer = Math.max(0, this.raiseHeadphonesHoldTimer - dt);
                 if (this.knockbackTimer > 0) this.knockbackTimer = Math.max(0, this.knockbackTimer - dt);
                 if (this.wobbleAirTimer > 0) this.wobbleAirTimer = Math.max(0, this.wobbleAirTimer - dt);
                 if (this.scoopAnim > 0) this.scoopAnim = Math.max(0, this.scoopAnim - dt);
@@ -2201,7 +2228,7 @@
                 // Trzymanie S / ↓ ze słuchawkami na lasce -> podnosi rękę i laskę ze słuchawkami wysoko nad głowę!
                 this.raisingHeadphones = Boolean(
                     this.heldHeadphones
-                    && inp.down
+                    && (inp.down || this.raiseHeadphonesHoldTimer > 0)
                     && !this.shieldActive
                     && !this.droppedStaff
                     && !this.fajajajStaff
@@ -6610,16 +6637,48 @@
         // =========================================================================
         // ZARZĄDZANIE MENU, PAUZĄ I ROZGRYWKĄ
         // =========================================================================
+        function navigateMenu2D(dir) {
+            const cur = selectedMenuIndex;
+            let next = cur;
+            if (dir === 'down') {
+                if (cur === 0) { menuNavCol = 0; next = 2; }
+                else if (cur === 1) { menuNavCol = 1; next = 3; }
+                else if (cur === 2) { menuNavCol = 0; next = 4; }
+                else if (cur === 3) { menuNavCol = 1; next = 4; }
+                else if (cur === 4) { next = MENU_ONLINE_INDEX; }
+                else if (cur === MENU_ONLINE_INDEX) { next = menuNavCol === 1 ? 1 : 0; }
+            } else if (dir === 'up') {
+                if (cur === 0) { menuNavCol = 0; next = MENU_ONLINE_INDEX; }
+                else if (cur === 1) { menuNavCol = 1; next = MENU_ONLINE_INDEX; }
+                else if (cur === 2) { menuNavCol = 0; next = 0; }
+                else if (cur === 3) { menuNavCol = 1; next = 1; }
+                else if (cur === 4) { next = menuNavCol === 1 ? 3 : 2; }
+                else if (cur === MENU_ONLINE_INDEX) { next = 4; }
+            } else if (dir === 'left' || dir === 'right') {
+                if (cur === 0) { menuNavCol = 1; next = 1; }
+                else if (cur === 1) { menuNavCol = 0; next = 0; }
+                else if (cur === 2) { menuNavCol = 1; next = 3; }
+                else if (cur === 3) { menuNavCol = 0; next = 2; }
+            }
+            selectMenuIndex(next);
+        }
+
         function selectMenuIndex(idx) {
             selectedMenuIndex = idx;
+            if (idx === 0 || idx === 2) menuNavCol = 0;
+            else if (idx === 1 || idx === 3) menuNavCol = 1;
             const btns = document.querySelectorAll('#menuGrid .menu-btn');
             btns.forEach((b, i) => {
                 b.classList.toggle('selected', i === selectedMenuIndex);
             });
-            renderControlsLegend(MENU_MODES[selectedMenuIndex]);
+            renderControlsLegend(MENU_MODES[selectedMenuIndex] || MENU_MODES[0]);
         }
 
         function startSelectedMenuMode() {
+            if (selectedMenuIndex === MENU_ONLINE_INDEX) {
+                if (window.OnlineP2P) window.OnlineP2P.openModal();
+                return;
+            }
             startModeByIndex(selectedMenuIndex);
         }
 
@@ -6782,6 +6841,70 @@
             render();
             requestAnimationFrame(gameLoop);
         }
+
+        // =========================================================================
+        // TRYB PEŁNOEKRANOWY + INSTALACJA PWA (SERVICE WORKER + BEFOREINSTALLPROMPT)
+        // =========================================================================
+        (function initFullscreenAndPwa() {
+            const fsBtn = document.getElementById('fullscreenBtn');
+            const isFs = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            const syncFsBtn = () => {
+                if (!fsBtn) return;
+                const active = isFs();
+                fsBtn.classList.toggle('fs-active', active);
+                fsBtn.textContent = active ? '🗗' : '⛶';
+                fsBtn.title = active ? 'Wyjdź z trybu pełnoekranowego (Esc)' : 'Tryb pełnoekranowy';
+            };
+            if (fsBtn) {
+                fsBtn.addEventListener('click', async () => {
+                    try {
+                        if (isFs()) {
+                            if (document.exitFullscreen) await document.exitFullscreen();
+                            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+                        } else {
+                            const root = document.documentElement;
+                            if (root.requestFullscreen) await root.requestFullscreen();
+                            else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+                        }
+                    } catch (err) {
+                        console.warn('Fullscreen error:', err);
+                    }
+                    syncFsBtn();
+                });
+                document.addEventListener('fullscreenchange', syncFsBtn);
+                document.addEventListener('webkitfullscreenchange', syncFsBtn);
+                syncFsBtn();
+            }
+
+            // Rejestracja Service Workera (działa na HTTPS / localhost, ignorowana na file://)
+            if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('./sw.js').catch(() => {});
+                });
+            }
+
+            // Obsługa instalacji PWA (beforeinstallprompt)
+            let deferredInstallPrompt = null;
+            const installBtn = document.getElementById('pwaInstallBtn');
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                if (installBtn) installBtn.classList.remove('hidden');
+            });
+            if (installBtn) {
+                installBtn.addEventListener('click', async () => {
+                    if (!deferredInstallPrompt) return;
+                    deferredInstallPrompt.prompt();
+                    try { await deferredInstallPrompt.userChoice; } catch {}
+                    deferredInstallPrompt = null;
+                    installBtn.classList.add('hidden');
+                });
+            }
+            window.addEventListener('appinstalled', () => {
+                deferredInstallPrompt = null;
+                if (installBtn) installBtn.classList.add('hidden');
+            });
+        })();
 
         window.onload = function () {
             // Inicjalizuj podgląd postaci w tle menu

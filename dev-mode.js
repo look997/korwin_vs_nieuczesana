@@ -87,6 +87,7 @@
         w.knockbackTimer = 0;
         w.heldHeadphones = false;
         w.raisingHeadphones = false;
+        w.raiseHeadphonesHoldTimer = 0;
         w.headphonesMissing = false;
         w.wobbleAirTimer = 0;
         w.scoopAnim = 0;
@@ -641,6 +642,7 @@
                 droppedHeadphones = null;
                 korwin.heldHeadphones = true;
                 korwin.raisingHeadphones = true;
+                korwin.raiseHeadphonesHoldTimer = 2.0;
                 nieu.headphonesMissing = true;
             }
         },
@@ -932,6 +934,145 @@
                 sound.playFastJump();
                 jumpRings.push({ x: w.x, y: GROUND_Y, r: 16, life: 0.28, maxLife: 0.28 });
                 addFloatingText(w.x, w.y - 96, '⚡ SZYBKI SKOK!', '#f472b6', 12);
+            }
+        },
+        {
+            id: 'n_reclaim_headphones_ground',
+            group: 'nieu',
+            char: 'nieu',
+            label: '🎧 Odzysk słuchawek: z ziemi',
+            desc: 'Słuchawki leżą na ziemi — Nieuczesana podbiega po nie i odzyskuje je przechodząc przez nie',
+            apply() {
+                const { korwin, nieu } = ensureKorwinAndNieu();
+                korwin.heldHeadphones = false;
+                korwin.raisingHeadphones = false;
+                korwin.raiseHeadphonesHoldTimer = 0;
+                korwin.x = 240;
+                nieu.x = 528;
+                nieu.facing = -1;
+                nieu.y = GROUND_Y;
+                nieu.onGround = true;
+                nieu.headphonesMissing = true;
+                droppedHeadphones = { owner: nieu, x: 486, y: GROUND_Y - 10, vx: 0, vy: 0, rot: 0, vrot: 0, onGround: true, pickupGrace: 0 };
+                nieu.vx = -360;
+                nieu.dashTimer = 0.16;
+                nieu.say('Moje słuchawki na ziemi! Biorę!', 1.2);
+            }
+        },
+        {
+            id: 'n_reclaim_headphones_low_staff',
+            group: 'nieu',
+            char: 'nieu',
+            label: '🎧 Odzysk słuchawek: z opuszczonej laski',
+            desc: 'Korwin trzyma słuchawki na lasce na normalnej wysokości (bez unoszenia) — Nieuczesana sięga je z bliska',
+            apply() {
+                const { korwin, nieu } = ensureKorwinAndNieu();
+                droppedHeadphones = null;
+                korwin.x = 450;
+                korwin.y = GROUND_Y;
+                korwin.onGround = true;
+                korwin.facing = 1;
+                korwin.heldHeadphones = true;
+                korwin.raisingHeadphones = false;
+                korwin.raiseHeadphonesHoldTimer = 0;
+                korwin.meleeCd = 0;
+                nieu.x = 492;
+                nieu.y = GROUND_Y;
+                nieu.onGround = true;
+                nieu.facing = -1;
+                nieu.headphonesMissing = true;
+                nieu.say('Oddawaj słuchawki z tej laski! 🎧', 1.2);
+            }
+        },
+        {
+            id: 'n_reclaim_headphones_fast_jump',
+            group: 'nieu',
+            char: 'nieu',
+            label: '🎧 Odzysk słuchawek: szybki skok (laska w górze w locie!)',
+            desc: 'Korwin skacze z wystawioną wysoko w górę laską ze słuchawkami — Nieuczesana odpala szybki skok w górę (↑+Num3), dogania czubek laski i ściąga je w powietrzu!',
+            apply() {
+                const { korwin, nieu } = ensureKorwinAndNieu();
+                droppedHeadphones = null;
+                korwin.x = 460;
+                korwin.y = GROUND_Y - 30;
+                korwin.vx = 0;
+                korwin.vy = -420;
+                korwin.onGround = false;
+                korwin.facing = 1;
+                korwin.heldHeadphones = true;
+                korwin.raisingHeadphones = true;
+                korwin.raiseHeadphonesHoldTimer = 1.5;
+                korwin.meleeCd = 0;
+                korwin.say('Skaczę z laską w górze! Nie sięgniesz!', 1.2);
+
+                nieu.x = 478;
+                nieu.y = GROUND_Y;
+                nieu.vx = -25;
+                nieu.vy = -900;
+                nieu.onGround = false;
+                nieu.crouching = false;
+                nieu.facing = -1;
+                nieu.headphonesMissing = true;
+                nieu.invulnTimer = 0.25;
+                jumpRings.push({ x: nieu.x, y: GROUND_Y, r: 16, life: 0.28, maxLife: 0.28 });
+                sound.playFastJump();
+                nieu.say('SZYBKI SKOK!! ŁAPIĘ SŁUCHAWKI! ⬆️🎧', 1.3);
+                addFloatingText(nieu.x, nieu.y - 96, '⬆️ SZYBKI SKOK PO SŁUCHAWKI!', '#f472b6', 13);
+            }
+        },
+        {
+            id: 'n_reclaim_headphones_hit_drop',
+            group: 'nieu',
+            char: 'nieu',
+            label: '🎧 Odzysk słuchawek: trafienie Korwina w locie → spadają',
+            desc: 'Korwin skacze z laską w górze, a Nieuczesana trafia go w locie — Korwin chwieje się, zaczyna spadać i upuszcza słuchawki na ziemię!',
+            apply() {
+                const { korwin, nieu } = ensureKorwinAndNieu();
+                droppedHeadphones = null;
+                korwin.x = 420;
+                korwin.y = GROUND_Y - 78;
+                korwin.vx = 0;
+                korwin.vy = -340;
+                korwin.onGround = false;
+                korwin.facing = 1;
+                korwin.heldHeadphones = true;
+                korwin.raisingHeadphones = true;
+                korwin.raiseHeadphonesHoldTimer = 1.5;
+                korwin.shieldActive = false;
+
+                nieu.x = 585;
+                nieu.y = GROUND_Y - 72;
+                nieu.vy = -120;
+                nieu.onGround = false;
+                nieu.facing = -1;
+                nieu.headphonesMissing = true;
+                projectiles.push({
+                    owner: nieu,
+                    isKorwin: false,
+                    x: nieu.x - 28,
+                    y: korwin.y - 44,
+                    baseY: korwin.y - 44,
+                    vx: -540,
+                    vy: 0,
+                    radius: 12,
+                    dmg: 14,
+                    clashHP: 2,
+                    maxClashHP: 2,
+                    color: '#f472b6',
+                    core: '#fdf2f8',
+                    label: '_-^',
+                    stage: 0,
+                    knock: -35,
+                    fromHigh: false,
+                    isFajajaj: false,
+                    isUnstableFajajaj: false,
+                    isEmotionBurst: false,
+                    burstSize: 1,
+                    burstId: ++nieu.burstCounter,
+                    trail: [{ x: nieu.x - 28, y: korwin.y - 44 }],
+                    life: 1.8
+                });
+                nieu.say('Trafię go w locie to upuści słuchawki! ⚡', 1.3);
             }
         },
         {
@@ -1299,6 +1440,10 @@
         n_crouch: 'Trzymaj ↓ (S) na ziemi',
         n_dash: 'Num3 (\') bez skoku (przez Korwina → fikołek!)',
         n_fast_jump: '↑ + Num3 (W + \') — sięga słuchawek nad Korwinem!',
+        n_reclaim_headphones_ground: 'Przejdź przez słuchawki leżące na ziemi',
+        n_reclaim_headphones_low_staff: 'Podejdź blisko do Korwina gdy trzyma słuchawki na opuszczonej lasce',
+        n_reclaim_headphones_fast_jump: '↑ + Num3 (szybki skok w górę) pod Korwinem skaczącym z laską uniesioną w górę (S)',
+        n_reclaim_headphones_hit_drop: 'Traf Korwina zaklęciem/ciosem w locie gdy podnosi laskę ze słuchawkami → upuszcza je na ziemię',
         n_burst_1: '1× klik Num1 (L) z dystansu',
         n_burst_2: '2× szybki klik Num1 (L)',
         n_burst_3: '3× szybki klik Num1 (L)',
@@ -1347,6 +1492,10 @@
         k_steal_headphones: ['s_clean', 's_close_range'],
         k_raise_headphones: ['s_clean', 'k_steal_headphones'],
         s_headphones_ground: ['s_clean', 'k_steal_headphones', 'k_raise_headphones'],
+        n_reclaim_headphones_ground: ['s_clean', 'k_steal_headphones', 's_headphones_ground'],
+        n_reclaim_headphones_low_staff: ['s_clean', 'k_steal_headphones'],
+        n_reclaim_headphones_fast_jump: ['s_clean', 'k_steal_headphones', 'k_raise_headphones'],
+        n_reclaim_headphones_hit_drop: ['s_clean', 'k_steal_headphones', 'k_raise_headphones'],
         k_shield_push: ['s_clean', 's_close_range'],
         k_melee_spank: ['s_clean', 's_close_range'],
         k_prosze_pana: ['s_clean', 's_mid_range'],
@@ -1412,6 +1561,10 @@
         k_shield_block: 'Przy zwarciu zaklęcia rywala z tarczą Korwina pojawia się konkretny logiczny argument (np. rurkowce, wolny rynek), który odbija atak.',
         k_steal_headphones: 'Zabranie słuchawek Nieuczesanej odcina ją od kolegów/streamerów podpowiadających jej na Discordzie.',
         k_raise_headphones: 'Podnoszenie słuchawek na czubku laski — podczas gdy słychać przecieki głosowe z Discorda.',
+        n_reclaim_headphones_ground: 'Odzyskanie słuchawek z ziemi przywraca Nieuczesanej łączność z kolegami na Discordzie (pełna szybkość speli i Wyrzut Emocji).',
+        n_reclaim_headphones_low_staff: 'Ściągnięcie słuchawek z opuszczonej laski Korwina — powrót podpowiedzi z Discorda.',
+        n_reclaim_headphones_fast_jump: 'Szybki skok Nieuczesanej (↑+Num3) jest szybszy niż skok Korwina — pozwala dosięgnąć słuchawek na wysoko wystawionej lasce w locie.',
+        n_reclaim_headphones_hit_drop: 'Trafienie Korwina w locie z podniesioną laską zachwiewa jego skokiem i strąca słuchawki na ziemię.',
         n_crazy_laugh_left: 'Atak w lewe (zdrowe) ucho JKM — w przeciwieństwie do prawego, na które JKM przyznał w wywiadzie, że nie słyszy.',
         n_crazy_laugh_right: 'Prawdziwy cytat z wywiadu JKM (YT): „Ja na to ucho i tak nie słyszę” — wskazując palcem prawej ręki na prawe ucho.',
         n_burst_1: 'Streamerskie „rzucanie speli” i szybki słowotok Nieuczesanej (porcje _-^).',
