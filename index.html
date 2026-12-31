@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="color-scheme" content="dark">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha 20:58 31-12-2026)</title>
+    <title>Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha 21:18 31-12-2026)</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="manifest" href="manifest.webmanifest">
@@ -15,8 +15,8 @@
     <style>html,body{background:#050816!important;color:#f8fafc;}</style>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="dev-mode.css?v=20261231-2058">
-    <link rel="stylesheet" href="online-p2p.css?v=20261231-2058">
+    <link rel="stylesheet" href="dev-mode.css?v=20261231-2118">
+    <link rel="stylesheet" href="online-p2p.css?v=20261231-2118">
     <style>
         * {
             box-sizing: border-box;
@@ -472,7 +472,7 @@
             align-items: center;
             justify-content: center;
             gap: 14px;
-            margin: 0 0 8px;
+            margin: 0 0 14px;
             user-select: none;
         }
         .game-logo-lockup.splash {
@@ -637,7 +637,7 @@
         .subtitle-text {
             color: #cbd5e1;
             font-size: clamp(0.76rem, 1.4vw, 0.92rem);
-            margin: 0 0 14px;
+            margin: 0 0 28px;
             max-width: 680px;
         }
 
@@ -779,6 +779,10 @@
             grid-template-columns: 1fr 1fr;
             gap: 14px;
             overflow: hidden;
+        }
+
+        .controls-panel.single-col {
+            grid-template-columns: 1fr;
         }
 
         .ctrl-col {
@@ -1024,7 +1028,7 @@
                 <span class="game-logo-genre">✦ Pojedynki Czarodziejów ✦</span>
                 <div class="game-logo-main">KORWIN i NIEUCZESANA</div>
                 <div class="game-logo-sub">Zaklęcia i Spele</div>
-                <span class="game-version-pill">Early Access v0.1 Alpha • 20:58 31-12-2026</span>
+                <span class="game-version-pill">Early Access v0.1 Alpha • 21:18 31-12-2026</span>
             </div>
         </div>
         <div class="boot-loader-bar"><div class="boot-loader-fill"></div></div>
@@ -1114,7 +1118,7 @@
         <!-- Główna arena 2D Canvas -->
         <div class="arena-wrap" id="arenaWrap">
             <canvas id="gameCanvas"></canvas>
-            <div class="arena-version-badge">Early Access v0.1 Alpha • 20:58 31-12-2026</div>
+            <div class="arena-version-badge">Early Access v0.1 Alpha • 21:18 31-12-2026</div>
 
             <!-- Mobilne toasty istotnych zmian statusu (widoczne tylko na mobilkach, gdy status się zmieni) -->
             <div class="mobile-status-toasts" aria-hidden="true">
@@ -1163,35 +1167,23 @@
                         <span class="game-logo-genre">✦ Pojedynki Czarodziejów ✦</span>
                         <h1 class="game-logo-main">KORWIN i NIEUCZESANA</h1>
                         <div class="game-logo-sub">Zaklęcia i Spele</div>
-                        <span class="game-version-pill">Early Access v0.1 Alpha • 20:58 31-12-2026</span>
+                        <span class="game-version-pill">Early Access v0.1 Alpha • 21:18 31-12-2026</span>
                     </div>
                 </div>
                 <p class="subtitle-text">Aluminiowa drabina, gips i laska, logiczne argumenty, porcje zaklęć _-^ oraz pamiątkowe foto!</p>
 
                 <div class="menu-grid" id="menuGrid">
-                    <button class="menu-btn mode-2p selected" data-index="0" onclick="startModeByIndex(0)">
+                    <button class="menu-btn mode-korwin selected" data-index="1" onclick="startModeByIndex(1)">
                         <span class="menu-arrow">▶</span>
-                        <span>1. ⚔️ 2 Graczy (1 Klawiatura)</span>
-                    </button>
-                    <button class="menu-btn mode-korwin" data-index="1" onclick="startModeByIndex(1)">
-                        <span class="menu-arrow">▶</span>
-                        <span>2. 🎩 Korwin (vs AI)</span>
+                        <span>1. 🎩 Korwin vs Bot</span>
                     </button>
                     <button class="menu-btn mode-nieu" data-index="2" onclick="startModeByIndex(2)">
                         <span class="menu-arrow">▶</span>
-                        <span>3. 🎧 Nieuczesana (vs AI)</span>
-                    </button>
-                    <button class="menu-btn mode-ai" data-index="3" onclick="startModeByIndex(3)">
-                        <span class="menu-arrow">▶</span>
-                        <span>4. 🤖 Tryb Pokazowy (AI vs AI)</span>
-                    </button>
-                    <button class="menu-btn mode-korwins wide" data-index="4" onclick="startModeByIndex(4)">
-                        <span class="menu-arrow">▶</span>
-                        <span>5. 🎩⚔️🎩 Korwin vs Korwin (2P — „Proszę Pani!”)</span>
+                        <span>2. 🎧 Nieuczesana vs Bot</span>
                     </button>
                     <button class="menu-btn mode-online wide" data-index="5" onclick="selectMenuIndex(5); window.OnlineP2P && window.OnlineP2P.openModal()">
                         <span class="menu-arrow">▶</span>
-                        <span>6. 🌐 Online P2P (Link z ID gry • 2 Graczy + Widzowie/Wyborcy + Czat)</span>
+                        <span>3. 🌐 Online P2P</span>
                     </button>
                 </div>
 
@@ -1199,8 +1191,7 @@
                     <button class="action-btn" onclick="startSelectedMenuMode()">▶ START (Spacja)</button>
                     <button id="pwaInstallBtn" class="action-btn secondary hidden" title="Zainstaluj grę jako aplikację PWA na pulpicie lub telefonie">📲 Zainstaluj PWA</button>
                 </div>
-                <p class="hint-line">Nawigacja: Strzałki lub WASD • Klawisze 1–6: szybki start • Esc: pauza • Enter: restart walki</p>
-                <p class="hint-line" style="margin-top:4px;color:#94a3b8;font-size:10.5px;max-width:660px;line-height:1.35;">ℹ️ Disclaimer: W grze są prawdziwe fakty i memy wymieszane częściowo ze slopowymi placeholderami — wartość edukacyjna o Korwinie (i Nieuczesanej) jest więc mieszana.</p>
+                <p class="hint-line" style="margin-top:24px;color:#94a3b8;font-size:10.5px;max-width:660px;line-height:1.35;">ℹ️ Disclaimer: W grze są prawdziwe fakty i memy wymieszane częściowo ze slopowymi placeholderami — wartość edukacyjna o Korwinie (i Nieuczesanej) jest więc mieszana.</p>
             </div>
 
             <!-- Ekran Pauzy -->
@@ -1324,12 +1315,12 @@
             "🎧 DC: halo?! ktoś nas słyszy?!"
         ];
 
-        // Konfiguracja 5 trybów menu (index 0 = 2P domyślny)
+        // Konfiguracja 5 trybów (w menu głównym: vs Bot + Online; ukryte tryby 2P / Bot vs Bot w panelu Dev)
         const MENU_MODES = [
             { id: '2p',          p1Control: 'human1', p2Control: 'human2', p1Char: 'korwin', p2Char: 'nieu',   label: '2P: Korwin vs Nieuczesana' },
-            { id: '1p_korwin',   p1Control: 'human1', p2Control: 'ai',     p1Char: 'korwin', p2Char: 'nieu',   label: '1P: Korwin vs AI' },
-            { id: '1p_nieu',     p1Control: 'ai',     p2Control: 'human1', p1Char: 'korwin', p2Char: 'nieu',   label: '1P: Nieuczesana vs AI' },
-            { id: 'ai_vs_ai',    p1Control: 'ai',     p2Control: 'ai',     p1Char: 'korwin', p2Char: 'nieu',   label: 'AI vs AI' },
+            { id: '1p_korwin',   p1Control: 'human1', p2Control: 'ai',     p1Char: 'korwin', p2Char: 'nieu',   label: '1P: Korwin vs Bot' },
+            { id: '1p_nieu',     p1Control: 'ai',     p2Control: 'human1', p1Char: 'korwin', p2Char: 'nieu',   label: '1P: Nieuczesana vs Bot' },
+            { id: 'ai_vs_ai',    p1Control: 'ai',     p2Control: 'ai',     p1Char: 'korwin', p2Char: 'nieu',   label: 'Bot vs Bot' },
             { id: '2p_korwins',  p1Control: 'human1', p2Control: 'human2', p1Char: 'korwin', p2Char: 'korwin', label: '2P: Korwin vs Korwin' }
         ];
 
@@ -1518,10 +1509,10 @@
         // STAN GRY I ŚWIATA
         // =========================================================================
         let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'gameover'
-        let selectedMenuIndex = 0; // Domyślnie tryb 2 Graczy na 1. miejscu!
+        let selectedMenuIndex = 1; // Domyślnie Korwin (vs Bot) na 1. miejscu w menu!
         let menuNavCol = 0;        // Zapamiętana kolumna (0=lewa, 1=prawa) dla intuicyjnej nawigacji 2D góra/dół!
         const MENU_ONLINE_INDEX = 5;
-        let currentMode = MENU_MODES[0];
+        let currentMode = MENU_MODES[1];
 
         let p1 = null;
         let p2 = null;
@@ -1588,14 +1579,20 @@
             def: false
         };
 
+        function isSinglePlayerVsBotMode(mode = currentMode) {
+            if (!mode) return false;
+            return (mode.p1Control === 'human1' && mode.p2Control === 'ai')
+                || (mode.p1Control === 'ai' && mode.p2Control === 'human1');
+        }
+
         function isH1Atk1Code(code) {
-            return code === 'KeyL';
+            return code === 'KeyL' || (isSinglePlayerVsBotMode() && code === 'KeyZ');
         }
         function isH2Atk1Code(code) {
             return code === 'Numpad1' || code === 'Comma';
         }
         function isH1Atk2Code(code) {
-            return code === 'Semicolon';
+            return code === 'Semicolon' || (isSinglePlayerVsBotMode() && code === 'KeyX');
         }
         function isH2Atk2Code(code) {
             return code === 'Numpad2' || code === 'Period';
@@ -1671,12 +1668,9 @@
                     startSelectedMenuMode();
                     return;
                 }
-                if (code === 'Digit1' || code === 'Numpad1') { startModeByIndex(0); return; }
-                if (code === 'Digit2' || code === 'Numpad2') { startModeByIndex(1); return; }
-                if (code === 'Digit3' || code === 'Numpad3') { startModeByIndex(2); return; }
-                if (code === 'Digit4' || code === 'Numpad4') { startModeByIndex(3); return; }
-                if (code === 'Digit5' || code === 'Numpad5') { startModeByIndex(4); return; }
-                if (code === 'Digit6' || code === 'Numpad6') { selectMenuIndex(MENU_ONLINE_INDEX); if (window.OnlineP2P) window.OnlineP2P.openModal(); return; }
+                if (code === 'Digit1' || code === 'Numpad1') { startModeByIndex(1); return; }
+                if (code === 'Digit2' || code === 'Numpad2') { startModeByIndex(2); return; }
+                if (code === 'Digit3' || code === 'Numpad3') { selectMenuIndex(MENU_ONLINE_INDEX); if (window.OnlineP2P) window.OnlineP2P.openModal(); return; }
                 return;
             }
 
@@ -1778,16 +1772,17 @@
                 const taps2 = tapCounters.h1Atk2;
                 tapCounters.h1Atk1 = 0;
                 tapCounters.h1Atk2 = 0;
+                const vsBot = isSinglePlayerVsBotMode();
                 return {
-                    left: keysDown.has('KeyA') || touchState.left,
-                    right: keysDown.has('KeyD') || touchState.right,
-                    jump: keysDown.has('KeyW') || touchState.jump,
-                    down: keysDown.has('KeyS') || touchState.down,
-                    atk1Held: keysDown.has('KeyL') || touchState.atk1Held,
+                    left: (vsBot && keysDown.has('ArrowLeft')) || keysDown.has('KeyA') || touchState.left,
+                    right: (vsBot && keysDown.has('ArrowRight')) || keysDown.has('KeyD') || touchState.right,
+                    jump: (vsBot && keysDown.has('ArrowUp')) || keysDown.has('KeyW') || touchState.jump,
+                    down: (vsBot && keysDown.has('ArrowDown')) || keysDown.has('KeyS') || touchState.down,
+                    atk1Held: (vsBot && keysDown.has('KeyZ')) || keysDown.has('KeyL') || touchState.atk1Held,
                     atk1Taps: taps1,
-                    atk2: keysDown.has('Semicolon') || touchState.atk2,
+                    atk2: (vsBot && keysDown.has('KeyX')) || keysDown.has('Semicolon') || touchState.atk2,
                     atk2Taps: taps2,
-                    def: keysDown.has('Quote') || touchState.def
+                    def: (vsBot && keysDown.has('KeyC')) || keysDown.has('Quote') || touchState.def
                 };
             }
             if (controlType === 'human2') {
@@ -1922,7 +1917,12 @@
                 this.pointEarTimer = 0;          // Korwin wskazuje palcem na prawe ucho („i tak nie słyszę!”)
                 this.backfallTimer = 0;          // Zakręcenie i upadanie do tyłu po poziomym przeskoku Nieuczesanej
                 this.backfallDir = -1;
-                this.rollSpringTimer = 0;        // Animacja fikołka + wyskoku po użyciu laski (S)
+                this.backfallImpactDone = false;
+                this.rollSpringTimer = 0;        // Fizyczny 2-etapowy fikołek + wybicie na lasce (↓ / S)
+                this.rollSpringMax = 0.54;
+                this.rollSpringLaunched = false;
+                this.caneVaultAnchorX = 0;
+                this.caneVaultAnchorY = GROUND_Y;
                 this.dashTripCd = 0;
                 this.buttFlash = 0;              // Błysk wyłącznie na pupie po pacnięciu laską!
 
@@ -1954,6 +1954,14 @@
             }
 
             getKeyLabel(action) {
+                if (this.controlType === 'human1' && isSinglePlayerVsBotMode()) {
+                    if (action === 'atk1') return 'Z';
+                    if (action === 'atk2') return 'X';
+                    if (action === 'def')  return 'C';
+                    if (action === 'jump') return '↑';
+                    if (action === 'down') return '↓';
+                    return '';
+                }
                 const isH1 = this.controlType === 'human1' || (this.controlType === 'ai' && this.slot === 1);
                 if (action === 'atk1') return isH1 ? 'L' : 'Num1';
                 if (action === 'atk2') return isH1 ? ';' : 'Num2';
@@ -1961,6 +1969,31 @@
                 if (action === 'jump') return isH1 ? 'W' : '↑';
                 if (action === 'down') return isH1 ? 'S' : '↓';
                 return '';
+            }
+
+            triggerBackfallCaneVault() {
+                if (!this.isKorwin || this.droppedStaff || this.fajajajStaff) return false;
+                this.backfallTimer = 0;
+                this.backfallImpactDone = false;
+                this.tumbleTimer = 0;
+                this.charging = false;
+                this.chargeTime = 0;
+                this.shieldActive = false;
+                this.rollSpringMax = 0.54;
+                this.rollSpringTimer = this.rollSpringMax;
+                this.rollSpringLaunched = false;
+                this.caneVaultAnim = this.rollSpringMax;
+                this.caneVaultAnchorX = Math.max(46, Math.min(WORLD_W - 46, this.x + this.backfallDir * 28));
+                this.caneVaultAnchorY = GROUND_Y;
+                this.vx = this.backfallDir * 215;
+                this.vy = 0;
+                this.y = GROUND_Y;
+                this.onGround = true;
+                sound.tone(185, 110, 0.08, 'triangle', 0.07);
+                spawnParticles(this.caneVaultAnchorX, GROUND_Y - 4, '#cbd5e1', 10, 110, 75);
+                this.say("Hop! Odbicie laską!", 1.05);
+                addFloatingText(this.x, this.y - 104, '🦯 FIKOŁEK I WYSKOK LASKĄ!', '#7dd3fc', 14);
+                return true;
             }
 
             getGenderFlipPhrase(foe) {
@@ -2149,7 +2182,32 @@
                 if (this.laughCd > 0) this.laughCd = Math.max(0, this.laughCd - dt);
                 if (this.earsCoverTimer > 0) this.earsCoverTimer = Math.max(0, this.earsCoverTimer - dt);
                 if (this.pointEarTimer > 0) this.pointEarTimer = Math.max(0, this.pointEarTimer - dt);
-                if (this.rollSpringTimer > 0) this.rollSpringTimer = Math.max(0, this.rollSpringTimer - dt);
+                if (this.rollSpringTimer > 0) {
+                    this.rollSpringTimer = Math.max(0, this.rollSpringTimer - dt);
+                    const p = 1 - this.rollSpringTimer / (this.rollSpringMax || 0.54);
+                    if (p < 0.34) {
+                        // Faza 1: niski fikołek po ziemi + wbijanie czubka laski w podłoże
+                        this.vx = this.backfallDir * 210;
+                        this.vy = 0;
+                        this.y = GROUND_Y;
+                        this.onGround = true;
+                        if (Math.random() < 0.55) {
+                            spawnParticles(this.x - this.backfallDir * 10, GROUND_Y - 4, '#cbd5e1', 1, 70, 50);
+                        }
+                    } else if (!this.rollSpringLaunched) {
+                        // Faza 2: sprężyste wybicie o wbitą w ziemię laskę w górę!
+                        this.rollSpringLaunched = true;
+                        this.caneVaultAnchorX = Math.max(46, Math.min(WORLD_W - 46, this.x - this.backfallDir * 8));
+                        this.caneVaultAnchorY = GROUND_Y;
+                        this.vy = -660;
+                        this.vx = this.backfallDir * 195;
+                        this.onGround = false;
+                        sound.playCaneVault();
+                        jumpRings.push({ x: this.caneVaultAnchorX, y: GROUND_Y, r: 18, life: 0.32, maxLife: 0.32 });
+                        spawnParticles(this.caneVaultAnchorX, GROUND_Y - 8, '#38bdf8', 16, 190, 165);
+                        spawnParticles(this.caneVaultAnchorX, GROUND_Y - 4, '#fde047', 10, 140, 120);
+                    }
+                }
                 if (this.dashTripCd > 0) this.dashTripCd = Math.max(0, this.dashTripCd - dt);
                 if (this.buttFlash > 0) this.buttFlash = Math.max(0, this.buttFlash - dt);
 
@@ -2265,38 +2323,45 @@
                     this.facing = foe.x >= this.x ? 1 : -1;
                 }
 
-                // Stan zakręcenia i upadania do tyłu (po poziomym przeskoku Nieuczesanej przez Korwina)
-                // Wciśnięcie S (↓) w trakcie upadania -> fikołek po ziemi, odbicie laską i wstanie z wyskokiem!
+                // Stan fizycznego przewracania się na plecy (po poziomym przeskoku Nieuczesanej przez Korwina)
+                // Wciśnięcie ↓ / S w trakcie upadania -> niski fikołek po ziemi, wbicie laski i sprężyste wybicie w górę!
                 if (this.backfallTimer > 0) {
+                    const bfMax = 0.85;
                     this.backfallTimer = Math.max(0, this.backfallTimer - dt);
+                    const bfPct = 1 - this.backfallTimer / bfMax;
                     this.charging = false;
                     this.chargeTime = 0;
                     this.shieldActive = false;
-                    this.vx *= Math.pow(0.18, dt);
+                    this.vx *= Math.pow(0.26, dt);
                     this.x = Math.max(46, Math.min(WORLD_W - 46, this.x + this.vx * dt));
-                    this.y = GROUND_Y;
+                    // Fizyczne podbicie z pięt w pierwszej ćwiartce upadku, potem grawitacyjny upadek na plecy!
+                    if (bfPct < 0.25) {
+                        const liftP = bfPct / 0.25;
+                        this.y = GROUND_Y - Math.sin(liftP * Math.PI) * 14;
+                    } else {
+                        this.y = GROUND_Y;
+                    }
                     this.vy = 0;
                     this.onGround = true;
 
+                    if (bfPct >= 0.78 && !this.backfallImpactDone) {
+                        this.backfallImpactDone = true;
+                        sound.tone(130, 58, 0.11, 'triangle', 0.09);
+                        screenShake = Math.max(screenShake, 4);
+                        spawnParticles(this.x - this.backfallDir * 14, GROUND_Y - 5, '#cbd5e1', 12, 130, 90);
+                    }
+
                     const downPressedNow = inp.down && !this.prevDown;
                     if (downPressedNow && !this.droppedStaff && !this.fajajajStaff) {
-                        this.backfallTimer = 0;
-                        this.rollSpringTimer = 0.36;
-                        this.caneVaultAnim = 0.36;
-                        this.vy = -640;
-                        this.vx = this.backfallDir * 170;
-                        this.onGround = false;
-                        sound.playCaneVault();
-                        jumpRings.push({ x: this.x, y: GROUND_Y, r: 16, life: 0.3, maxLife: 0.3 });
-                        spawnParticles(this.x, GROUND_Y - 10, '#38bdf8', 14, 170, 150);
-                        this.say("Hop! Odbicie laską!", 1.0);
-                        addFloatingText(this.x, this.y - 104, '🦯 FIKOŁEK I WYSKOK LASKĄ!', '#7dd3fc', 14);
+                        this.triggerBackfallCaneVault();
                     } else if (this.backfallTimer <= 0) {
-                        // Nie użył laski -> przewraca się po ziemi
-                        this.tumbleTimer = 0.42;
-                        this.vx = this.backfallDir * 160;
-                        this.vy = -140;
+                        // Nie użył laski -> twarde odbicie plecami i przewrót po ziemi
+                        this.backfallImpactDone = false;
+                        this.tumbleTimer = 0.44;
+                        this.vx = this.backfallDir * 155;
+                        this.vy = -175;
                         this.onGround = false;
+                        spawnParticles(this.x, GROUND_Y - 6, '#cbd5e1', 12, 140, 100);
                         this.takeDamage(12, 0, false);
                         this.say("Uff, przewróciłem się!", 1.1);
                     }
@@ -4976,9 +5041,10 @@
                 && kFighter.castBrokenDownTimer <= 0
                 && !kFighter.shieldActive
             ) {
-                kFighter.backfallTimer = 0.72;
+                kFighter.backfallTimer = 0.85;
+                kFighter.backfallImpactDone = false;
                 kFighter.backfallDir = -Math.sign(nFighter.vx) || -kFighter.facing;
-                kFighter.vx = kFighter.backfallDir * 240;
+                kFighter.vx = kFighter.backfallDir * 245;
                 kFighter.dashTripCd = 1.4;
                 kFighter.say("Ojej! Zakręciło mi się!", 1.1);
                 sound.playDash();
@@ -5900,20 +5966,75 @@
                 ctx.restore();
             }
 
-            ctx.save();
-            ctx.translate(w.x, w.y - 46 + walkBob);
-            if (w.tumbleTimer > 0) {
-                ctx.rotate(w.tumbleTimer * 14 * w.facing);
-            } else if (w.rollSpringTimer > 0) {
-                ctx.rotate((1 - w.rollSpringTimer / 0.36) * Math.PI * 2 * w.backfallDir);
-            } else if (w.backfallTimer > 0) {
-                const bfPct = 1 - w.backfallTimer / 0.72;
-                ctx.rotate((-0.35 - bfPct * 1.15) * w.facing + Math.sin(worldTime * 32) * 0.16);
-            } else if (w.wobbleAirTimer > 0) {
-                ctx.rotate(Math.sin(worldTime * 38) * 0.22);
-            } else if (limpTilt !== 0) {
-                ctx.rotate(limpTilt * w.facing);
+            // Fizyczna laska wbita w podłoże i uginająca się przy wybiciu z upadku na plecy!
+            if (w.rollSpringTimer > 0 && !w.droppedStaff && !w.fajajajStaff) {
+                const rsp = 1 - w.rollSpringTimer / (w.rollSpringMax || 0.54);
+                if (rsp < 0.58) {
+                    const ax = w.caneVaultAnchorX || w.x;
+                    const ay = GROUND_Y - 2;
+                    const handX = w.x + w.backfallDir * (rsp < 0.34 ? 10 : -4);
+                    const handY = w.y - (rsp < 0.34 ? 22 : 42);
+                    const flexMag = rsp < 0.34
+                        ? Math.sin((rsp / 0.34) * Math.PI) * 18
+                        : Math.max(0, 1 - (rsp - 0.34) / 0.24) * 14;
+                    const midX = (ax + handX) * 0.5 - w.backfallDir * flexMag;
+                    const midY = (ay + handY) * 0.5 + flexMag * 0.25;
+                    ctx.save();
+                    ctx.strokeStyle = '#92400e';
+                    ctx.lineWidth = 6.5;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(ax, ay);
+                    ctx.quadraticCurveTo(midX, midY, handX, handY);
+                    ctx.stroke();
+                    // Kula magiczna wciśnięta w podłoże w punkcie wybicia
+                    ctx.fillStyle = rsp >= 0.24 && rsp <= 0.44 ? '#fde047' : '#38bdf8';
+                    ctx.beginPath();
+                    ctx.arc(ax, ay - 2, rsp >= 0.24 && rsp <= 0.44 ? 9.5 : 7.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    if (rsp >= 0.20 && rsp <= 0.44) {
+                        ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.ellipse(ax, GROUND_Y - 1, 16 + (rsp - 0.20) * 65, 5, 0, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
             }
+
+            ctx.save();
+            let bodyDropY = 0;
+            let bodyRot = 0;
+            if (w.tumbleTimer > 0) {
+                bodyRot = w.tumbleTimer * 14 * w.facing;
+            } else if (w.rollSpringTimer > 0) {
+                const rsp = 1 - w.rollSpringTimer / (w.rollSpringMax || 0.54);
+                if (rsp < 0.34) {
+                    // Faza 1: ciasny fikołek tuż przy podłożu
+                    const u = rsp / 0.34;
+                    bodyDropY = 24;
+                    bodyRot = (-1.52 - u * 1.95) * w.facing;
+                } else {
+                    // Faza 2: wybicie sprężyste w górę i wyprostowanie sylwetki na nogi
+                    const u = (rsp - 0.34) / 0.66;
+                    const easeOut = 1 - Math.pow(1 - u, 2.2);
+                    bodyDropY = 24 * (1 - Math.min(1, u * 2.2));
+                    bodyRot = (-3.47 - easeOut * (Math.PI * 2 - 3.47)) * w.facing;
+                }
+            } else if (w.backfallTimer > 0) {
+                const bfPct = Math.max(0, Math.min(1, 1 - w.backfallTimer / 0.85));
+                const easeTip = bfPct < 0.78 ? Math.pow(bfPct / 0.78, 1.75) : 1;
+                const bounce = bfPct > 0.78 ? Math.sin(((bfPct - 0.78) / 0.22) * Math.PI) : 0;
+                bodyDropY = easeTip * 28 - bounce * 6;
+                bodyRot = (-0.18 - easeTip * 1.38 + bounce * 0.14) * w.facing + Math.sin(worldTime * 28) * 0.06 * (1 - easeTip);
+            } else if (w.wobbleAirTimer > 0) {
+                bodyRot = Math.sin(worldTime * 38) * 0.22;
+            } else if (limpTilt !== 0) {
+                bodyRot = limpTilt * w.facing;
+            }
+            ctx.translate(w.x, w.y - 46 + walkBob + bodyDropY);
+            if (bodyRot !== 0) ctx.rotate(bodyRot);
             ctx.scale(w.facing, 1);
 
             // Nogi + LEWA stopa w gipsie (historycznie wiernie: przy facing=1 lewa to tylna, przy facing=-1 lewa to przednia!)
@@ -7248,17 +7369,27 @@
         function renderControlsLegend(mode) {
             const leftCol = document.getElementById('ctrlLeftCol');
             const rightCol = document.getElementById('ctrlRightCol');
+            const vsBot = isSinglePlayerVsBotMode(mode);
 
-            const korwinLeftHtml = (isAI) => `
-                <div class="ctrl-title text-sky-300">🎩 ARCYMAG KORWIN ${isAI ? '(AI)' : '(Lewy — WASD + L ; \')'}</div>
-                <ul class="ctrl-list">
-                    <li><span class="kbd">A</span><span class="kbd">D</span> ruch • <span class="kbd">W</span> skok (w gipsie: wybicie o laskę) • <span class="kbd">W</span>+<span class="kbd">S</span> drabina w locie</li>
-                    <li><span class="kbd">L</span> klikaj 1–3×: <b>FAJAJAJAJ!!</b> (3 stopnie siły; z bliska: pac laską w pupę; w gipsie w locie: łap laskę <span class="kbd">S</span>!)</li>
-                    <li><span class="kbd">L</span> trzymaj: <b>PROSZĘ PANA/PANI!</b> (zawsze; na CD mówi niewyraźnie — efekt jest, ale nie działa)</li>
-                    <li><span class="kbd">;</span> klikaj: <b>AJSEM!</b> (zawsze) • <b>TIBITI → OOOOO!!</b> (3 trafienia) • z bliska: <b>zabierz słuchawki</b> (<span class="kbd">S</span> podnieś!)</li>
-                    <li><span class="kbd">'</span> <b>Tarcza Logiki</b> (w kawałkach, odbudowa 4 etapy + „RURKOWCE!”)</li>
-                </ul>
-            `;
+            const korwinLeftHtml = (isBot, useArrowsZXC) => {
+                const mv = useArrowsZXC ? '<span class="kbd">←</span><span class="kbd">→</span>' : '<span class="kbd">A</span><span class="kbd">D</span>';
+                const jp = useArrowsZXC ? '<span class="kbd">↑</span>' : '<span class="kbd">W</span>';
+                const dn = useArrowsZXC ? '<span class="kbd">↓</span>' : '<span class="kbd">S</span>';
+                const a1 = useArrowsZXC ? '<span class="kbd">Z</span>' : '<span class="kbd">L</span>';
+                const a2 = useArrowsZXC ? '<span class="kbd">X</span>' : '<span class="kbd">;</span>';
+                const df = useArrowsZXC ? '<span class="kbd">C</span>' : '<span class="kbd">\'</span>';
+                const titleSuffix = isBot ? '(Bot)' : (useArrowsZXC ? '(Strzałki + Z X C)' : '(Lewy — WASD + L ; \')');
+                return `
+                    <div class="ctrl-title text-sky-300">🎩 ARCYMAG KORWIN ${titleSuffix}</div>
+                    <ul class="ctrl-list">
+                        <li>${mv} ruch • ${jp} skok (w gipsie: wybicie o laskę) • ${jp}+${dn} drabina w locie</li>
+                        <li>${a1} klikaj 1–3×: <b>FAJAJAJAJ!!</b> (3 stopnie siły; z bliska: pac laską w pupę; w gipsie w locie: łap laskę ${dn}!)</li>
+                        <li>${a1} trzymaj: <b>PROSZĘ PANA/PANI!</b> (zawsze; na CD mówi niewyraźnie — efekt jest, ale nie działa)</li>
+                        <li>${a2} klikaj: <b>AJSEM!</b> (zawsze) • <b>TIBITI → OOOOO!!</b> (3 trafienia) • z bliska: <b>zabierz słuchawki</b> (${dn} podnieś!)</li>
+                        <li>${df} <b>Tarcza Logiki</b> (w kawałkach, odbudowa 4 etapy + „RURKOWCE!”) • ${dn} przy upadku: <b>wybicie laską</b></li>
+                    </ul>
+                `;
+            };
 
             const korwinRightHtml = () => `
                 <div class="ctrl-title text-rose-300">🎩 ARCYMAG KORWIN II (Prawy — Strzałki)</div>
@@ -7271,14 +7402,14 @@
                 </ul>
             `;
 
-            const nieuHtml = (useWASD, isAI) => {
-                const mv = useWASD ? '<span class="kbd">A</span><span class="kbd">D</span>' : '<span class="kbd">←</span><span class="kbd">→</span>';
-                const jp = useWASD ? '<span class="kbd">W</span>' : '<span class="kbd">↑</span>';
-                const dn = useWASD ? '<span class="kbd">S</span>' : '<span class="kbd">↓</span>';
-                const a1 = useWASD ? '<span class="kbd">L</span>' : '<span class="kbd">Num1</span>';
-                const a2 = useWASD ? '<span class="kbd">;</span>' : '<span class="kbd">Num2</span>';
-                const df = useWASD ? '<span class="kbd">\'</span>' : '<span class="kbd">Num3</span>';
-                const sideLabel = isAI ? '(AI)' : (useWASD ? '(1P — WASD + L ; \')' : '(Prawy — Strzałki + Num1–3)');
+            const nieuHtml = (useArrowsZXC, isBot) => {
+                const mv = '<span class="kbd">←</span><span class="kbd">→</span>';
+                const jp = '<span class="kbd">↑</span>';
+                const dn = '<span class="kbd">↓</span>';
+                const a1 = useArrowsZXC ? '<span class="kbd">Z</span>' : '<span class="kbd">Num1</span>';
+                const a2 = useArrowsZXC ? '<span class="kbd">X</span>' : '<span class="kbd">Num2</span>';
+                const df = useArrowsZXC ? '<span class="kbd">C</span>' : '<span class="kbd">Num3</span>';
+                const sideLabel = isBot ? '(Bot)' : (useArrowsZXC ? '(Strzałki + Z X C)' : '(Prawy — Strzałki + Num1–3)');
                 return `
                     <div class="ctrl-title text-pink-300">⚡ NIEUCZESANA ${sideLabel}</div>
                     <ul class="ctrl-list">
@@ -7291,11 +7422,30 @@
                 `;
             };
 
-            leftCol.innerHTML = korwinLeftHtml(mode.p1Control === 'ai');
-            if (mode.p2Char === 'korwin') {
-                rightCol.innerHTML = korwinRightHtml();
+            const panel = document.getElementById('controlsPanel');
+            if (vsBot) {
+                panel.classList.add('single-col');
+                if (mode.p1Control === 'human1') {
+                    leftCol.classList.remove('hidden');
+                    rightCol.classList.add('hidden');
+                    leftCol.innerHTML = korwinLeftHtml(false, true);
+                    rightCol.innerHTML = '';
+                } else {
+                    leftCol.classList.add('hidden');
+                    rightCol.classList.remove('hidden');
+                    leftCol.innerHTML = '';
+                    rightCol.innerHTML = nieuHtml(true, false);
+                }
             } else {
-                rightCol.innerHTML = nieuHtml(mode.p2Control === 'human1', mode.p2Control === 'ai');
+                panel.classList.remove('single-col');
+                leftCol.classList.remove('hidden');
+                rightCol.classList.remove('hidden');
+                leftCol.innerHTML = korwinLeftHtml(mode.p1Control === 'ai', false);
+                if (mode.p2Char === 'korwin') {
+                    rightCol.innerHTML = korwinRightHtml();
+                } else {
+                    rightCol.innerHTML = nieuHtml(false, mode.p2Control === 'ai');
+                }
             }
         }
 
@@ -7305,38 +7455,27 @@
         function navigateMenu2D(dir) {
             const cur = selectedMenuIndex;
             let next = cur;
-            if (dir === 'down') {
-                if (cur === 0) { menuNavCol = 0; next = 2; }
-                else if (cur === 1) { menuNavCol = 1; next = 3; }
-                else if (cur === 2) { menuNavCol = 0; next = 4; }
-                else if (cur === 3) { menuNavCol = 1; next = 4; }
-                else if (cur === 4) { next = MENU_ONLINE_INDEX; }
-                else if (cur === MENU_ONLINE_INDEX) { next = menuNavCol === 1 ? 1 : 0; }
-            } else if (dir === 'up') {
-                if (cur === 0) { menuNavCol = 0; next = MENU_ONLINE_INDEX; }
-                else if (cur === 1) { menuNavCol = 1; next = MENU_ONLINE_INDEX; }
-                else if (cur === 2) { menuNavCol = 0; next = 0; }
-                else if (cur === 3) { menuNavCol = 1; next = 1; }
-                else if (cur === 4) { next = menuNavCol === 1 ? 3 : 2; }
-                else if (cur === MENU_ONLINE_INDEX) { next = 4; }
+            if (dir === 'down' || dir === 'up') {
+                if (cur === 1) { menuNavCol = 0; next = MENU_ONLINE_INDEX; }
+                else if (cur === 2) { menuNavCol = 1; next = MENU_ONLINE_INDEX; }
+                else if (cur === MENU_ONLINE_INDEX) { next = menuNavCol === 1 ? 2 : 1; }
+                else { next = 1; }
             } else if (dir === 'left' || dir === 'right') {
-                if (cur === 0) { menuNavCol = 1; next = 1; }
-                else if (cur === 1) { menuNavCol = 0; next = 0; }
-                else if (cur === 2) { menuNavCol = 1; next = 3; }
-                else if (cur === 3) { menuNavCol = 0; next = 2; }
+                if (cur === 1) { menuNavCol = 1; next = 2; }
+                else if (cur === 2) { menuNavCol = 0; next = 1; }
             }
             selectMenuIndex(next);
         }
 
         function selectMenuIndex(idx) {
             selectedMenuIndex = idx;
-            if (idx === 0 || idx === 2) menuNavCol = 0;
-            else if (idx === 1 || idx === 3) menuNavCol = 1;
+            if (idx === 1) menuNavCol = 0;
+            else if (idx === 2) menuNavCol = 1;
             const btns = document.querySelectorAll('#menuGrid .menu-btn');
-            btns.forEach((b, i) => {
-                b.classList.toggle('selected', i === selectedMenuIndex);
+            btns.forEach((b) => {
+                b.classList.toggle('selected', Number(b.dataset.index) === selectedMenuIndex);
             });
-            renderControlsLegend(MENU_MODES[selectedMenuIndex] || MENU_MODES[0]);
+            renderControlsLegend(MENU_MODES[selectedMenuIndex] || MENU_MODES[1]);
         }
 
         function startSelectedMenuMode() {
@@ -7430,6 +7569,9 @@
             document.getElementById('pauseOverlay').classList.add('hidden');
             document.getElementById('gameOverOverlay').classList.add('hidden');
             document.getElementById('menuOverlay').classList.remove('hidden');
+            if (selectedMenuIndex !== 1 && selectedMenuIndex !== 2 && selectedMenuIndex !== MENU_ONLINE_INDEX) {
+                selectedMenuIndex = 1;
+            }
             selectMenuIndex(selectedMenuIndex);
         }
 
@@ -7629,8 +7771,8 @@
                 });
             }
             // Sprawdzanie dostępności nowszej wersji (version.json) — bez przerywania gry, bez zasłaniania i 0px layout shift!
-            const APP_VERSION = 'Early Access v0.1 Alpha • 20:58 31-12-2026';
-            const APP_BUILD = '20261231-2058';
+            const APP_VERSION = 'Early Access v0.1 Alpha • 21:18 31-12-2026';
+            const APP_BUILD = '20261231-2118';
             const updBtn = document.getElementById('updateAvailableBtn');
             let lastVersionCheckAt = 0;
 
@@ -7695,13 +7837,13 @@
         window.onload = function () {
             // Inicjalizuj podgląd postaci w tle menu
             p1 = new Wizard(1, 'korwin', 'human1');
-            p2 = new Wizard(2, 'nieu', 'human2');
-            selectMenuIndex(0);
+            p2 = new Wizard(2, 'nieu', 'ai');
+            selectMenuIndex(1);
             resizeCanvas();
             requestAnimationFrame(gameLoop);
         };
     </script>
-    <script src="dev-mode.js?v=20261231-2058"></script>
-    <script src="online-p2p.js?v=20261231-2058"></script>
+    <script src="dev-mode.js?v=20261231-2118"></script>
+    <script src="online-p2p.js?v=20261231-2118"></script>
 </body>
 </html>

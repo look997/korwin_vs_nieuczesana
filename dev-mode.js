@@ -148,17 +148,35 @@
             id: 'k_backfall_roll',
             group: 'korwin_ladder',
             char: 'korwin',
-            label: '🌀 Upadek do tyłu (S = fikołek laską)',
-            desc: 'Stan utraty równowagi po poziomym przeskoku Nieuczesanej — wciśnij S by odbić laską i wstać z wyskokiem',
+            label: '🌀 Upadek na plecy (↓ / S = wybicie laską)',
+            desc: 'Stan fizycznego przewracania się na plecy po poziomym przeskoku Nieuczesanej — wciśnij ↓ lub S by odbić laską i wstać z wyskokiem',
             apply(w) {
                 if (!w.isKorwin) return;
                 w.onLadder = null;
                 w.y = GROUND_Y;
                 w.onGround = true;
-                w.backfallTimer = 0.72;
+                w.backfallTimer = 0.85;
+                w.backfallImpactDone = false;
                 w.backfallDir = -w.facing;
-                w.vx = w.backfallDir * 220;
+                w.vx = w.backfallDir * 245;
                 w.say('Ojej! Zakręciło mi się!', 1.1);
+            }
+        },
+        {
+            id: 'k_backfall_vault',
+            group: 'korwin_ladder',
+            char: 'korwin',
+            label: '🦯 Wybicie na lasce (przy upadku na plecy)',
+            desc: 'Fizyczny fikołek po ziemi + wbicie laski w podłoże i sprężyste wybicie w górę z upadku na plecy (↓ / S)',
+            apply(w) {
+                if (!w.isKorwin) return;
+                w.onLadder = null;
+                w.droppedStaff = null;
+                w.fajajajStaff = null;
+                w.y = GROUND_Y;
+                w.onGround = true;
+                w.backfallDir = -w.facing;
+                w.triggerBackfallCaneVault();
             }
         },
         {
@@ -1396,7 +1414,8 @@
 
     // Mapa: jak WPROST w grze wywołać dany stan (klawisze / warunek)
     const STATE_TRIGGERS = {
-        k_backfall_roll: 'Poziomy dash (Num3) Nieuczesanej po ziemi przez Korwina → wciśnij S (↓) w trakcie upadku',
+        k_backfall_roll: 'Poziomy dash (C / Num3) Nieuczesanej po ziemi przez Korwina → wciśnij ↓ (lub S) w trakcie upadku na plecy',
+        k_backfall_vault: 'W trakcie upadku na plecy po przeskoku Nieuczesanej wciśnij ↓ (lub S) mając laskę → niski fikołek po ziemi i sprężyste wybicie na lasce',
         k_on_ladder: 'W + S (↑ + ↓) w locie (bez gipsu i z kapeluszem)',
         k_ladder_abandoned: 'Zejdź (A/D) lub zeskocz (W) z drabiny',
         k_ladder_wobble: '1 spell Nieuczesanej w stojącą drabinę',
@@ -1503,6 +1522,7 @@
         k_prosze_pana_depleted: ['s_clean', 's_mid_range', 'k_prosze_pana'],
         k_prosze_pana_window: ['s_clean', 's_mid_range'],
         k_backfall_roll: ['s_clean', 's_close_range'],
+        k_backfall_vault: ['s_clean', 's_close_range', 'k_backfall_roll'],
         n_crazy_laugh_left: ['s_clean', 's_close_range'],
         n_crazy_laugh_right: ['s_clean', 's_close_range'],
         n_steal_hat: ['s_clean', 's_close_range'],
@@ -1604,7 +1624,7 @@
         const chainIds = [...(STATE_CHAIN_PREFIX[st.id] || []), st.id];
         const chainNames = chainIds.filter((id) => id !== 's_clean').map((id) => STATE_MAP[id]?.label || id);
         const memeNote = MEME_EXPLANATIONS_STATE[st.id] || 'brak opisu mema';
-        let tip = `${st.desc}\n• W grze: ${how}`;
+        let tip = `${st.label}\n${st.desc}\n• W grze: ${how}`;
         if (chainNames.length > 1) tip += `\n• Sekwencja 🎬: ${chainNames.join(' → ')}`;
         if (seqs.length > 0) tip += `\n• W scenariuszach: ${seqs.join(', ')}`;
         tip += `\n\n• Mem/lore: ${memeNote}`;
@@ -2032,6 +2052,16 @@
     const KEY_ACTION_CATALOG = [
         // KORWIN
         {
+            id: 'ka_k_backfall_vault',
+            char: 'korwin',
+            keys: '↓ / S (podczas upadku na plecy)',
+            label: 'Wybicie na lasce z upadku na plecy',
+            ctx: 'dol s strzalka w dol upadek plecy przewracanie fikolek wybicie laska odbicie korwin',
+            tip: 'Klawisz: ↓ (lub S w 2P) podczas przewracania się na plecy (gdy Korwin ma laskę).\n• Co robi: Niski fikołek po ziemi, wbicie czubka laski w podłoże i sprężyste wybicie z powrotem na nogi.',
+            chainStateId: 'k_backfall_roll',
+            sim: { kind: 'hold', field: 'down', duration: 0.14 }
+        },
+        {
             id: 'ka_k_l_close',
             char: 'korwin',
             keys: 'L (krótki klik z bliska)',
@@ -2283,6 +2313,7 @@
         nieu: 'Sprawdzasz zabranie kapelusza z bliska, pochylenie pod wysokim AJSEM, super-skok, porcje _-^ (1/2/3 spele na drabinę) i Wyrzut Emocji.',
         shared: 'Ustawiasz dokładne dystanse (110px Foto / 220px Proszę Pana) i ręcznie przeskakujesz między fazami Foto (okno kontry drabiną vs brednia vs miłe foto).',
         history: 'Ostatnie 12 wywołań (stany, kombinacje, sekwencje). Klik ▶ powtarza dokładnie ten wpis bez zmiany bieżącego celu.',
+        dev_modes: 'Wszystkie tryby gry — w tym ukryte w menu głównym (2 Graczy na jednej klawiaturze, Bot vs Bot, Korwin vs Korwin 2P) oraz szybki start vs Bot i Online P2P.',
         live_inspector: 'Surowe pola obiektu Wizard aktualizowane na bieżąco. Złote podświetlenie oznacza aktywny stan lub timer wpływający na zachowanie postaci.',
         live_actions: 'Wylicza 1:1 z logiki gry, które akcje są teraz dozwolone, zmienione albo zablokowane — wraz z dokładnym powodem blokady z kodu.',
         key_actions: 'Pełna mapa akcji klawiszowych w kontekście (klik, przytrzymanie, z bliska, w locie, w foto). Klik i pętla ♾️ symulują prawdziwe wciskanie klawisza (respektując aktualną sytuację gry), a 🎬 odtwarza sekwencję prowadzącą do tej sytuacji.',
@@ -3317,15 +3348,34 @@
             upgradeTitles(document);
 
             document.addEventListener('mouseover', (e) => {
-                const el = e.target && e.target.closest ? e.target.closest('[data-dev-tip], [title]') : null;
+                const rawTarget = e.target;
+                let el = rawTarget && rawTarget.closest ? rawTarget.closest('[data-dev-tip], [title]') : null;
+                // Jeśli najechano na obcięty (ellipsis) element menuitemu bez własnego tooltipa, też pokaż pełny tekst!
+                const truncNode = rawTarget && rawTarget.closest
+                    ? rawTarget.closest('.dev-state-trigger, .dev-list-label, .dev-text-val, .dev-btn, .ctrl-title')
+                    : null;
+                if (!el && truncNode && truncNode.scrollWidth > truncNode.clientWidth + 1) {
+                    el = truncNode;
+                }
                 if (!el) return;
                 if (el === activeTarget) return;
-                const tipText = el.getAttribute('data-dev-tip') || el.getAttribute('title') || '';
-                if (!tipText) return;
+                let tipText = el.getAttribute('data-dev-tip') || el.getAttribute('title') || '';
                 if (!el.getAttribute('data-dev-tip') && el.getAttribute('title')) {
                     el.setAttribute('data-dev-tip', tipText);
                     el.removeAttribute('title');
                 }
+                // Gwarancja: jeśli treść menuitemu (lub jego etykiety) jest obcięta, pełna treść ZAWSZE jest na górze tooltipa!
+                const labelEl = truncNode && el.contains(truncNode)
+                    ? truncNode
+                    : (el.querySelector ? el.querySelector('.dev-state-trigger, .dev-list-label, .dev-text-val') : null);
+                const checkEl = labelEl || el;
+                if (checkEl && checkEl.scrollWidth > checkEl.clientWidth + 1) {
+                    const fullLabel = (checkEl.textContent || '').replace(/\s+/g, ' ').trim();
+                    if (fullLabel && !tipText.includes(fullLabel)) {
+                        tipText = tipText ? `${fullLabel}\n${tipText}` : fullLabel;
+                    }
+                }
+                if (!tipText) return;
                 activeTarget = el;
                 tipEl.style.whiteSpace = 'pre-line';
                 tipEl.textContent = tipText;
@@ -3410,7 +3460,7 @@
                             <button class="dev-btn xs" id="devNoCdBtn" title="Zeruje cooldowny">⚡ 0s CD</button>
                             <button class="dev-btn xs" id="devGodBtn" title="Wyłącza utratę życia (HP nie spada)">🛡️ God</button>
                             <button class="dev-btn xs" id="devGod2Btn" title="HP spada normalnie, a przy 0 HP natychmiast oddaje 100% i leci dalej bez przerwy">♻️ God#2</button>
-                            <button class="dev-btn xs" id="devFreezeAiBtn" title="Zatrzymuje AI">🤖 Stop AI</button>
+                            <button class="dev-btn xs" id="devFreezeAiBtn" title="Zatrzymuje Bota">🤖 Stop Bot</button>
                         </div>
                         <div class="dev-search-wrap" title="Szukaj we wszystkich panelach: stany, akcje, teksty, mechaniki, sekwencje">
                             <span>🔍</span>
@@ -3863,6 +3913,16 @@
             if (!body) return;
 
             body.innerHTML =
+                this._sectionHtml('dev_modes', '🎮 Tryby gry (ukryte + Bot)', 'gold', `
+                    <div class="dev-grid-2" style="gap:5px;">
+                        <button class="dev-btn xs" data-dev-mode="0" title="Ukryty w menu: 2 Graczy na jednej klawiaturze (WASD + L ; ' vs Strzałki + Num1–3)">⚔️ 2 Graczy (1 Kl.)</button>
+                        <button class="dev-btn xs" data-dev-mode="3" title="Ukryty w menu: Tryb Pokazowy (Bot vs Bot)">🤖 Bot vs Bot</button>
+                        <button class="dev-btn xs" data-dev-mode="4" title="Ukryty w menu: Korwin vs Korwin (2P — „Proszę Pani!”)">🎩⚔️🎩 Korwin vs Korwin</button>
+                        <button class="dev-btn xs" data-dev-mode="1" title="1P: Korwin vs Bot (Strzałki + Z X C)">🎩 Korwin vs Bot</button>
+                        <button class="dev-btn xs" data-dev-mode="2" title="1P: Nieuczesana vs Bot (Strzałki + Z X C)">🎧 Nieuczesana vs Bot</button>
+                        <button class="dev-btn xs" data-dev-mode="online" title="Otwórz pokój Online P2P">🌐 Online P2P</button>
+                    </div>
+                `) +
                 this._sectionHtml('live_inspector', '🔍 Live Inspektor Stanu', '', `
                     <div class="dev-row-between">
                         <div class="dev-row">
@@ -3884,6 +3944,17 @@
                 this._sectionHtml('mechanics', '⚙️ Mechaniki & Stałe', '', this._mechanicsHtml());
 
             this._bindSectionToggles(body);
+
+            body.querySelectorAll('[data-dev-mode]').forEach((b) => {
+                b.addEventListener('click', () => {
+                    const m = b.dataset.devMode;
+                    if (m === 'online') {
+                        if (window.OnlineP2P) window.OnlineP2P.openModal();
+                    } else if (typeof startModeByIndex === 'function') {
+                        startModeByIndex(Number(m));
+                    }
+                });
+            });
 
             body.querySelectorAll('[data-av]').forEach((b) => {
                 b.addEventListener('click', () => {
@@ -3911,7 +3982,7 @@
                 const isLooping = this.keyActionLoop.active && this.keyActionLoop.keyId === ka.id;
                 const st = ka.chainStateId ? STATE_MAP[ka.chainStateId] : null;
                 const meme = st ? (MEME_EXPLANATIONS_STATE[st.id] || 'brak opisu mema') : 'brak opisu mema';
-                const fullTip = `${ka.tip}\n\n• Mem/lore: ${meme}`;
+                const fullTip = `${ka.keys} → ${ka.label}\n${ka.tip}\n\n• Mem/lore: ${meme}`;
                 const badgeCol = ka.char === 'korwin' ? '#38bdf8' : '#f472b6';
                 return `
                     <div class="dev-state-item dev-key-item" data-dev-tip="${this._esc(fullTip)}" data-search-ctx="${this._esc(ka.ctx)}">

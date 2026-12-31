@@ -1,4 +1,4 @@
-const CACHE_NAME = 'korwin-nieu-pwa-20261231-2058';
+const CACHE_NAME = 'korwin-nieu-pwa-20261231-2118';
 const CORE_ASSETS = [
     './',
     './index.html',

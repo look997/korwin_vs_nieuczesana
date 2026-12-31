@@ -1,8 +1,8 @@
-# ⚔️ Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha • 20:58 31-12-2026) ⚔️
+# ⚔️ Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha • 21:18 31-12-2026) ⚔️
 
 Z okazji powrotu Berkowicza do Korwina, wywajbowałem w **Neon Rozszerzony** w około godzinę gierkę: pojedynek z rzucania zaklęć przez Korwina i taką streamerkę Nieuczesaną, co też słynie z rzucania speli.
 
-Gra jest niewyważona, niedopracowana, a gracz AI bezczelnie czituje, więc na razie jej nie udostępniam (chyba że ktoś serio chce), ale ma kilka absurdalnie śmiesznych mechanik nawiązujących do Korwina i internetowego lore — więc pokazuję! Nie chce mi się jej dalej dłubać, ale może ktoś przejmie pochodnię i pobiegnie wajbować dalej? 🔥
+Gra jest niewyważona, niedopracowana, ale ma kilka absurdalnie śmiesznych mechanik nawiązujących do Korwina i internetowego lore — więc pokazuję! Nie chce mi się jej dalej dłubać, ale może ktoś przejmie pochodnię i pobiegnie wajbować dalej? 🔥
 
 ---
 
@@ -10,7 +10,7 @@ Gra jest niewyważona, niedopracowana, a gracz AI bezczelnie czituje, więc na r
 
 To klasyczna **dwuwymiarowa bijatyka czarodziejów z widokiem z boku (2D)** w stylu starych gier zręcznościowych. Dwie postacie stają naprzeciwko siebie na nocnej arenie debat (każda ma po **1000 HP**), a pojedynek toczy się **bez limitu czasu — aż jedna ze stron padnie** (stoper na górze tylko odmierza, jak długo trwała ta „merytoryczna dyskusja”).
 
-Do wyboru jest 5 trybów (z domyślnym **2 Graczy na jednej klawiaturze**, walkami przeciwko oszukującemu AI, trybem pokazowym AI vs AI oraz ukrytym memicznym trybem **Korwin vs Korwin**).
+W menu głównym dostępne są walki z **Botem** (Korwin vs Bot, Nieuczesana vs Bot — sterowanie **Strzałki + Z, X, C**) oraz **Online P2P**; ukryte tryby (**2 Graczy na jednej klawiaturze**, **Bot vs Bot** oraz **Korwin vs Korwin**) dostępne są w panelu Dev (`?dev`).
 
 **Główny cel:** wykorzystać kompletnie asymetryczne style walki obu postaci — unikać pocisków, przełamywać zaklęcia przeciwnika w powietrzu, kontrować specjalne zagrywki i zbić pasek zdrowia rywala do zera.
 
@@ -77,6 +77,6 @@ Obecny system nie polega na wbijaniu sztywnych kombinacji klawiszy, tylko na **�
 
 ## 🔦 Kto przejmuje pochodnię?
 
-Całość powstała w czystym HTML5 Canvas + Web Audio API w jednym pliku, więc aż się prosi, żeby ktoś to dopieścił: zbalansował obrażenia, oduczył AI oszukiwania, dorzucił jakieś nowe postacie (może powracającego Berkowicza jako postać grywalną albo summon? 😄), efekty dźwiękowe z prawdziwych cytatów czy tryb online.
+Całość powstała w czystym HTML5 Canvas + Web Audio API w jednym pliku, więc aż się prosi, żeby ktoś to dopieścił: zbalansował obrażenia, dopracował Bota, dorzucił jakieś nowe postacie (może powracającego Berkowicza jako postać grywalną albo summon? 😄) czy efekty dźwiękowe z prawdziwych cytatów.
 
 Jak ktoś ma ochotę pobiec z tą pochodnią dalej — śmiało!
