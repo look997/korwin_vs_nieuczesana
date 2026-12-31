@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="color-scheme" content="dark">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha 21:18 31-12-2026)</title>
+    <title>Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha 22:05 31-12-2026)</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="manifest" href="manifest.webmanifest">
@@ -15,8 +15,8 @@
     <style>html,body{background:#050816!important;color:#f8fafc;}</style>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="dev-mode.css?v=20261231-2118">
-    <link rel="stylesheet" href="online-p2p.css?v=20261231-2118">
+    <link rel="stylesheet" href="dev-mode.css?v=20261231-2205">
+    <link rel="stylesheet" href="online-p2p.css?v=20261231-2205">
     <style>
         * {
             box-sizing: border-box;
@@ -48,18 +48,33 @@
             gap: 10px;
         }
 
-        /* Górny pasek HUD — zero layout shift przy zmianach tekstu i liczb */
+        /* Górny HUD nałożony bezpośrednio na niebo w okienku gry — bez panelu i tła, zero layout shift */
         .hud-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 25;
             width: 100%;
             display: grid;
             grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-            align-items: center;
+            align-items: start;
             gap: 12px;
-            background: rgba(15, 23, 42, 0.85);
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            border-radius: 16px;
-            padding: 10px 14px;
-            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            padding: 8px 14px 0;
+            box-shadow: none;
+            pointer-events: none;
+        }
+
+        .hud-mini-btns {
+            pointer-events: auto;
+        }
+
+        .hud-name-row,
+        .status-strip {
+            text-shadow: 0 1px 4px rgba(2, 6, 23, 0.96), 0 0 8px rgba(2, 6, 23, 0.82);
         }
 
         .hud-fighter {
@@ -227,7 +242,7 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 4px;
+            gap: 10px;
             min-width: 96px;
             flex-shrink: 0;
         }
@@ -319,6 +334,18 @@
             text-align: center;
         }
 
+        #pauseBtn {
+            width: 84px;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        #menuBtn {
+            width: 78px;
+            text-align: center;
+            white-space: nowrap;
+        }
+
         .hud-mini-btns {
             display: flex;
             gap: 6px;
@@ -372,9 +399,23 @@
             display: inline-flex;
         }
 
-        #updateAvailableBtn:hover {
+        #updateAvailableBtn:hover:not([aria-disabled="true"]) {
             background: rgba(30, 41, 59, 0.98);
             transform: translateY(-1px);
+        }
+
+        /* Ukrywanie elementów górnego HUD w menu i poza Online — ZERO layout shift (zachowują miejsce w układzie!) */
+        body.in-menu .hud-fighter,
+        body.in-menu #roundDisplay,
+        body.in-menu #pauseBtn {
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        body.in-menu:not(.menu-from-match) #menuBtn,
+        body.game-paused:not(.menu-from-match) #menuBtn {
+            visibility: hidden;
+            pointer-events: none;
         }
 
         :fullscreen,
@@ -634,6 +675,25 @@
             100% { transform: translateX(220%); }
         }
 
+        #menuOverlay {
+            justify-content: flex-start;
+            padding: 40px 18px 18px;
+        }
+
+        .menu-hero {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding-bottom: 18px;
+        }
+
+        .menu-hero .subtitle-text {
+            margin: 0;
+        }
+
         .subtitle-text {
             color: #cbd5e1;
             font-size: clamp(0.76rem, 1.4vw, 0.92rem);
@@ -880,7 +940,7 @@
         .mobile-status-toasts {
             display: none;
             position: absolute;
-            top: 6px;
+            top: 52px;
             left: 8px;
             right: 8px;
             z-index: 6;
@@ -937,7 +997,7 @@
             display: none !important;
         }
 
-        /* Mobilki (wąski ekran lub niski ekran w poziomie): bez panelu skrótów, ultrakompaktowy górny pasek + toasty zmian statusu */
+        /* Mobilki (wąski ekran lub niski ekran w poziomie): bez panelu skrótów, pełny HUD wewnątrz okienka gry przeskalowany pod mniejszy ekran */
         @media (max-width: 900px), (pointer: coarse) and (max-height: 540px) {
             .game-shell {
                 padding: 4px 6px 8px;
@@ -947,12 +1007,19 @@
                 display: none !important;
             }
             .hud-bar {
-                padding: 4px 8px;
+                padding: 5px 8px 0;
                 gap: 6px;
-                border-radius: 10px;
+            }
+            .hud-fighter {
+                gap: 3px;
             }
             .hud-name-row {
-                font-size: 0.7rem;
+                font-size: 0.68rem;
+                height: 16px;
+            }
+            #p1HpText,
+            #p2HpText {
+                min-width: 66px;
             }
             .hp-track {
                 height: 10px;
@@ -964,25 +1031,36 @@
                 height: 4px;
             }
             .status-strip {
-                display: none !important;
+                font-size: 0.58rem;
+                line-height: 12px;
+                height: 26px;
+                grid-template-rows: 12px 12px;
+                column-gap: 4px;
             }
-            .mobile-status-toasts {
-                display: flex;
+            .hud-center {
+                gap: 5px;
+                min-width: 78px;
             }
             .round-pill {
                 min-width: 78px;
                 padding: 2px 6px;
             }
             .round-score-row {
-                font-size: 0.86rem;
+                font-size: 0.84rem;
                 gap: 4px;
             }
             .round-sub-label {
                 font-size: 7.5px;
             }
             .mini-btn {
-                padding: 2px 6px;
-                font-size: 0.68rem;
+                padding: 2px 5px;
+                font-size: 0.64rem;
+            }
+            #pauseBtn {
+                width: 68px;
+            }
+            #menuBtn {
+                width: 64px;
             }
             .menu-grid {
                 grid-template-columns: 1fr;
@@ -992,7 +1070,7 @@
                 grid-column: span 1;
             }
             .arena-wrap {
-                max-height: calc(100vh - 66px);
+                max-height: calc(100vh - 14px);
                 border-radius: 12px;
             }
             .arena-version-badge {
@@ -1028,7 +1106,7 @@
                 <span class="game-logo-genre">✦ Pojedynki Czarodziejów ✦</span>
                 <div class="game-logo-main">KORWIN i NIEUCZESANA</div>
                 <div class="game-logo-sub">Zaklęcia i Spele</div>
-                <span class="game-version-pill">Early Access v0.1 Alpha • 21:18 31-12-2026</span>
+                <span class="game-version-pill">Early Access v0.1 Alpha • 22:05 31-12-2026</span>
             </div>
         </div>
         <div class="boot-loader-bar"><div class="boot-loader-fill"></div></div>
@@ -1046,79 +1124,80 @@
         })();
     </script>
     <div class="game-shell">
-        <!-- Górny pasek stanu walki -->
-        <div class="hud-bar">
-            <div class="hud-fighter">
-                <div class="hud-name-row">
-                    <span id="p1Name" class="text-sky-300">🎩 ARCYMAG KORWIN</span>
-                    <span id="p1HpText" class="text-sky-200 font-mono">1000 / 1000</span>
-                </div>
-                <div class="hp-track">
-                    <div id="p1HpFill" class="hp-fill p1"></div>
-                </div>
-                <div class="sub-track" title="Ładowanie AJSEM → TIBITI → OOOOO!! (3 stopnie)">
-                    <div id="p1SubFill" class="sub-fill bg-sky-400"></div>
-                    <div class="sub-ticks"></div>
-                </div>
-                <div class="sub-track tier-track" title="Stopień ładowania FAJAJAJAJ!! (1: FAJ! | 2: FAJAJ!! | 3: FAJAJAJAJ!!)">
-                    <div id="p1FajFill" class="sub-fill" style="width:0%;background:#fb923c;"></div>
-                    <div class="sub-ticks"></div>
-                </div>
-                <div class="status-strip">
-                    <span id="p1StatusA">🛡️ 100% (4/4)</span>
-                    <span id="ladderStatusP1">🪜 DRABINA (W+S w locie)</span>
-                    <span id="p1StatusC">🎩 PROSZĘ PANA GOTOWE</span>
-                </div>
-            </div>
+        <button id="devModeBtn" class="mini-btn" title="Tryb developerski (F2)">🛠️ Dev</button>
+        <button id="updateAvailableBtn" type="button" aria-live="polite"></button>
 
-            <div class="hud-center">
-                <div id="roundDisplay" class="round-pill" data-dev-tip="System 3 rund (do 2 wygranych; dogrywka przy remisie)">
-                    <div class="round-score-row">
-                        <span class="round-dots" id="p1RoundDots"><span class="round-dot"></span><span class="round-dot"></span></span>
-                        <span id="roundScoreText">0 : 0</span>
-                        <span class="round-dots" id="p2RoundDots"><span class="round-dot"></span><span class="round-dot"></span></span>
-                    </div>
-                    <span class="round-sub-label" id="roundLabel">RUNDA 1</span>
-                </div>
-                <div class="hud-mini-btns">
-                    <button id="soundToggleBtn" class="mini-btn" title="Włącz/wyłącz dźwięk">🔊</button>
-                    <button id="fullscreenBtn" class="mini-btn" title="Tryb pełnoekranowy">⛶</button>
-                    <button id="pauseBtn" class="mini-btn" title="Pauza (Esc)">⏸ Esc</button>
-                    <button id="menuBtn" class="mini-btn" title="Menu główne">📋 Menu</button>
-                    <button id="onlineHudBtn" class="mini-btn" title="Online P2P (link z ID + widzowie + czat)" onclick="window.OnlineP2P && window.OnlineP2P.openModal()">🌐 Online</button>
-                </div>
-            </div>
-            <button id="devModeBtn" class="mini-btn" title="Tryb developerski (F2)">🛠️ Dev</button>
-            <button id="updateAvailableBtn" type="button" aria-live="polite"></button>
-
-            <div class="hud-fighter right">
-                <div class="hud-name-row">
-                    <span id="p2Name" class="text-pink-300">⚡ NIEUCZESANA</span>
-                    <span id="p2HpText" class="text-pink-200 font-mono">1000 / 1000</span>
-                </div>
-                <div class="hp-track">
-                    <div id="p2HpFill" class="hp-fill p2"></div>
-                </div>
-                <div class="sub-track" title="Wyrzut Emocji (3 trafienia) / Ładowanie zaklęcia (3 stopnie)">
-                    <div id="p2SubFill" class="sub-fill bg-fuchsia-400"></div>
-                    <div class="sub-ticks"></div>
-                </div>
-                <div class="sub-track tier-track" title="Stopień porcji _-^ (1 | 2 | 3) lub ładowania FAJAJAJAJ!!">
-                    <div id="p2FajFill" class="sub-fill" style="width:0%;background:#f472b6;"></div>
-                    <div class="sub-ticks"></div>
-                </div>
-                <div class="status-strip">
-                    <span id="p2StatusA">⚡ WYRZUT: 0/3</span>
-                    <span id="p2StatusB">📸 TRZYMAJ Num1 (FOTO)</span>
-                    <span id="p2StatusC">💨 UNIK GOTOWY</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Główna arena 2D Canvas -->
+        <!-- Główna arena 2D Canvas (z elementami HUD bezpośrednio na tle nieba gry) -->
         <div class="arena-wrap" id="arenaWrap">
             <canvas id="gameCanvas"></canvas>
-            <div class="arena-version-badge">Early Access v0.1 Alpha • 21:18 31-12-2026</div>
+
+            <!-- Elementy górnego HUD bezpośrednio nad grą na tle nieba (bez panelu i tła) -->
+            <div class="hud-bar">
+                <div class="hud-fighter">
+                    <div class="hud-name-row">
+                        <span id="p1Name" class="text-sky-300">🎩 ARCYMAG KORWIN</span>
+                        <span id="p1HpText" class="text-sky-200 font-mono">1000 / 1000</span>
+                    </div>
+                    <div class="hp-track">
+                        <div id="p1HpFill" class="hp-fill p1"></div>
+                    </div>
+                    <div class="sub-track" title="Ładowanie AJSEM → TIBITI → OOOOO!! (3 stopnie)">
+                        <div id="p1SubFill" class="sub-fill bg-sky-400"></div>
+                        <div class="sub-ticks"></div>
+                    </div>
+                    <div class="sub-track tier-track" title="Stopień ładowania FAJAJAJAJ!! (1: FAJ! | 2: FAJAJ!! | 3: FAJAJAJAJ!!)">
+                        <div id="p1FajFill" class="sub-fill" style="width:0%;background:#fb923c;"></div>
+                        <div class="sub-ticks"></div>
+                    </div>
+                    <div class="status-strip">
+                        <span id="p1StatusA">🛡️ 100% (4/4)</span>
+                        <span id="ladderStatusP1">🪜 DRABINA (W+S w locie)</span>
+                        <span id="p1StatusC">🎩 PROSZĘ PANA GOTOWE</span>
+                    </div>
+                </div>
+
+                <div class="hud-center">
+                    <div class="hud-mini-btns">
+                        <button id="pauseBtn" class="mini-btn" title="Pauza / Wznów (Esc)">⏸ Pauza</button>
+                        <button id="soundToggleBtn" class="mini-btn" title="Włącz/wyłącz dźwięk">🔊</button>
+                        <button id="fullscreenBtn" class="mini-btn" title="Tryb pełnoekranowy">⛶</button>
+                        <button id="menuBtn" class="mini-btn" title="Menu główne">📋 Menu</button>
+                    </div>
+                    <div id="roundDisplay" class="round-pill" data-dev-tip="System 3 rund (do 2 wygranych; dogrywka przy remisie)">
+                        <div class="round-score-row">
+                            <span class="round-dots" id="p1RoundDots"><span class="round-dot"></span><span class="round-dot"></span></span>
+                            <span id="roundScoreText">0 : 0</span>
+                            <span class="round-dots" id="p2RoundDots"><span class="round-dot"></span><span class="round-dot"></span></span>
+                        </div>
+                        <span class="round-sub-label" id="roundLabel">RUNDA 1</span>
+                    </div>
+                </div>
+
+                <div class="hud-fighter right">
+                    <div class="hud-name-row">
+                        <span id="p2Name" class="text-pink-300">⚡ NIEUCZESANA</span>
+                        <span id="p2HpText" class="text-pink-200 font-mono">1000 / 1000</span>
+                    </div>
+                    <div class="hp-track">
+                        <div id="p2HpFill" class="hp-fill p2"></div>
+                    </div>
+                    <div class="sub-track" title="Wyrzut Emocji (3 trafienia) / Ładowanie zaklęcia (3 stopnie)">
+                        <div id="p2SubFill" class="sub-fill bg-fuchsia-400"></div>
+                        <div class="sub-ticks"></div>
+                    </div>
+                    <div class="sub-track tier-track" title="Stopień porcji _-^ (1 | 2 | 3) lub ładowania FAJAJAJAJ!!">
+                        <div id="p2FajFill" class="sub-fill" style="width:0%;background:#f472b6;"></div>
+                        <div class="sub-ticks"></div>
+                    </div>
+                    <div class="status-strip">
+                        <span id="p2StatusA">⚡ WYRZUT: 0/3</span>
+                        <span id="p2StatusB">📸 TRZYMAJ Num1 (FOTO)</span>
+                        <span id="p2StatusC">💨 UNIK GOTOWY</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="arena-version-badge">Early Access v0.1 Alpha • 22:05 31-12-2026</div>
 
             <!-- Mobilne toasty istotnych zmian statusu (widoczne tylko na mobilkach, gdy status się zmieni) -->
             <div class="mobile-status-toasts" aria-hidden="true">
@@ -1143,34 +1222,36 @@
 
             <!-- Menu Główne -->
             <div id="menuOverlay" class="overlay-screen">
-                <div class="game-logo-lockup">
-                    <svg class="game-logo-emblem" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <defs>
-                            <radialGradient id="mnBg" cx="50%" cy="35%" r="70%"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="65%" stop-color="#090d22"/><stop offset="100%" stop-color="#020617"/></radialGradient>
-                            <linearGradient id="mnGold" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#facc15"/><stop offset="100%" stop-color="#ca8a04"/></linearGradient>
-                            <linearGradient id="mnCyan" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#0284c7"/></linearGradient>
-                            <linearGradient id="mnPink" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f9a8d4"/><stop offset="50%" stop-color="#f472b6"/><stop offset="100%" stop-color="#a855f7"/></linearGradient>
-                        </defs>
-                        <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#mnBg)" stroke="url(#mnGold)" stroke-width="4.5"/>
-                        <circle class="logo-ring-spin" cx="64" cy="64" r="50" fill="none" stroke="rgba(125,211,252,0.28)" stroke-width="1.8" stroke-dasharray="7 5"/>
-                        <line x1="26" y1="102" x2="90" y2="38" stroke="#92400e" stroke-width="8" stroke-linecap="round"/>
-                        <line x1="28" y1="100" x2="88" y2="40" stroke="#b45309" stroke-width="3" stroke-linecap="round"/>
-                        <g class="logo-orb-pulse"><circle cx="94" cy="34" r="13" fill="url(#mnCyan)" stroke="#e0f2fe" stroke-width="2.5"/><circle cx="90" cy="30" r="4" fill="#ffffff" opacity="0.9"/></g>
-                        <path d="M26 32 L54 56 L44 64 L82 96" fill="none" stroke="url(#mnPink)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-                        <path d="M26 32 L54 56 L44 64 L82 96" fill="none" stroke="#fdf2f8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                        <g class="logo-hat-float"><rect x="-18" y="-26" width="36" height="28" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/><rect x="-17" y="-8" width="34" height="6" fill="url(#mnGold)"/><ellipse cx="0" cy="2" rx="26" ry="5.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/></g>
-                        <g class="logo-hp-float"><path d="M-16 0 A16 16 0 0 1 16 0" fill="none" stroke="url(#mnPink)" stroke-width="5" stroke-linecap="round"/><rect x="-20" y="-2" width="8" height="14" rx="4" fill="#ec4899" stroke="#fdf2f8" stroke-width="1.6"/><rect x="12" y="-2" width="8" height="14" rx="4" fill="#ec4899" stroke="#fdf2f8" stroke-width="1.6"/></g>
-                        <path class="logo-spark-a" d="M104 60 L107 66 L113 69 L107 72 L104 78 L101 72 L95 69 L101 66 Z" fill="#fde047"/>
-                        <path class="logo-spark-b" d="M24 66 L26 70 L30 72 L26 74 L24 78 L22 74 L18 72 L22 70 Z" fill="#7dd3fc"/>
-                    </svg>
-                    <div class="game-logo-text">
-                        <span class="game-logo-genre">✦ Pojedynki Czarodziejów ✦</span>
-                        <h1 class="game-logo-main">KORWIN i NIEUCZESANA</h1>
-                        <div class="game-logo-sub">Zaklęcia i Spele</div>
-                        <span class="game-version-pill">Early Access v0.1 Alpha • 21:18 31-12-2026</span>
+                <div class="menu-hero">
+                    <div class="game-logo-lockup">
+                        <svg class="game-logo-emblem" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <defs>
+                                <radialGradient id="mnBg" cx="50%" cy="35%" r="70%"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="65%" stop-color="#090d22"/><stop offset="100%" stop-color="#020617"/></radialGradient>
+                                <linearGradient id="mnGold" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#facc15"/><stop offset="100%" stop-color="#ca8a04"/></linearGradient>
+                                <linearGradient id="mnCyan" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#0284c7"/></linearGradient>
+                                <linearGradient id="mnPink" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f9a8d4"/><stop offset="50%" stop-color="#f472b6"/><stop offset="100%" stop-color="#a855f7"/></linearGradient>
+                            </defs>
+                            <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#mnBg)" stroke="url(#mnGold)" stroke-width="4.5"/>
+                            <circle class="logo-ring-spin" cx="64" cy="64" r="50" fill="none" stroke="rgba(125,211,252,0.28)" stroke-width="1.8" stroke-dasharray="7 5"/>
+                            <line x1="26" y1="102" x2="90" y2="38" stroke="#92400e" stroke-width="8" stroke-linecap="round"/>
+                            <line x1="28" y1="100" x2="88" y2="40" stroke="#b45309" stroke-width="3" stroke-linecap="round"/>
+                            <g class="logo-orb-pulse"><circle cx="94" cy="34" r="13" fill="url(#mnCyan)" stroke="#e0f2fe" stroke-width="2.5"/><circle cx="90" cy="30" r="4" fill="#ffffff" opacity="0.9"/></g>
+                            <path d="M26 32 L54 56 L44 64 L82 96" fill="none" stroke="url(#mnPink)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M26 32 L54 56 L44 64 L82 96" fill="none" stroke="#fdf2f8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <g class="logo-hat-float"><rect x="-18" y="-26" width="36" height="28" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/><rect x="-17" y="-8" width="34" height="6" fill="url(#mnGold)"/><ellipse cx="0" cy="2" rx="26" ry="5.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/></g>
+                            <g class="logo-hp-float"><path d="M-16 0 A16 16 0 0 1 16 0" fill="none" stroke="url(#mnPink)" stroke-width="5" stroke-linecap="round"/><rect x="-20" y="-2" width="8" height="14" rx="4" fill="#ec4899" stroke="#fdf2f8" stroke-width="1.6"/><rect x="12" y="-2" width="8" height="14" rx="4" fill="#ec4899" stroke="#fdf2f8" stroke-width="1.6"/></g>
+                            <path class="logo-spark-a" d="M104 60 L107 66 L113 69 L107 72 L104 78 L101 72 L95 69 L101 66 Z" fill="#fde047"/>
+                            <path class="logo-spark-b" d="M24 66 L26 70 L30 72 L26 74 L24 78 L22 74 L18 72 L22 70 Z" fill="#7dd3fc"/>
+                        </svg>
+                        <div class="game-logo-text">
+                            <span class="game-logo-genre">✦ Pojedynki Czarodziejów ✦</span>
+                            <h1 class="game-logo-main">KORWIN i NIEUCZESANA</h1>
+                            <div class="game-logo-sub">Zaklęcia i Spele</div>
+                            <span class="game-version-pill">Early Access v0.1 Alpha • 22:05 31-12-2026</span>
+                        </div>
                     </div>
+                    <p class="subtitle-text">Aluminiowa drabina, gips i laska, logiczne argumenty, porcje zaklęć _-^ oraz pamiątkowe foto!</p>
                 </div>
-                <p class="subtitle-text">Aluminiowa drabina, gips i laska, logiczne argumenty, porcje zaklęć _-^ oraz pamiątkowe foto!</p>
 
                 <div class="menu-grid" id="menuGrid">
                     <button class="menu-btn mode-korwin selected" data-index="1" onclick="startModeByIndex(1)">
@@ -1509,6 +1590,7 @@
         // STAN GRY I ŚWIATA
         // =========================================================================
         let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'gameover'
+        let menuOpenDuringMatch = false; // Czy menu zostało otwarte w trakcie aktywnej gry (przycisk „↩ Wróć” zamiast przerywania meczu)
         let selectedMenuIndex = 1; // Domyślnie Korwin (vs Bot) na 1. miejscu w menu!
         let menuNavCol = 0;        // Zapamiętana kolumna (0=lewa, 1=prawa) dla intuicyjnej nawigacji 2D góra/dół!
         const MENU_ONLINE_INDEX = 5;
@@ -1585,14 +1667,21 @@
                 || (mode.p1Control === 'ai' && mode.p2Control === 'human1');
         }
 
+        function usesSinglePlayerArrowsZXC(mode = currentMode) {
+            if (window.OnlineP2P && typeof window.OnlineP2P.isActive === 'function' && window.OnlineP2P.isActive()) {
+                return true;
+            }
+            return isSinglePlayerVsBotMode(mode);
+        }
+
         function isH1Atk1Code(code) {
-            return code === 'KeyL' || (isSinglePlayerVsBotMode() && code === 'KeyZ');
+            return code === 'KeyL' || code === 'KeyF' || (usesSinglePlayerArrowsZXC() && code === 'KeyZ');
         }
         function isH2Atk1Code(code) {
             return code === 'Numpad1' || code === 'Comma';
         }
         function isH1Atk2Code(code) {
-            return code === 'Semicolon' || (isSinglePlayerVsBotMode() && code === 'KeyX');
+            return code === 'Semicolon' || code === 'KeyG' || (usesSinglePlayerArrowsZXC() && code === 'KeyX');
         }
         function isH2Atk2Code(code) {
             return code === 'Numpad2' || code === 'Period';
@@ -1647,7 +1736,11 @@
             if (e.repeat) return;
 
             // Globalne skróty menu / pauza / restart (nawigacja 2D po siatce + Online P2P!)
-            if (gameState === 'menu') {
+            if (gameState === 'menu' || menuOpenDuringMatch) {
+                if (code === 'Escape' && menuOpenDuringMatch) {
+                    resumeFromMenu();
+                    return;
+                }
                 if (code === 'ArrowUp' || code === 'KeyW') {
                     navigateMenu2D('up');
                     return;
@@ -1772,17 +1865,17 @@
                 const taps2 = tapCounters.h1Atk2;
                 tapCounters.h1Atk1 = 0;
                 tapCounters.h1Atk2 = 0;
-                const vsBot = isSinglePlayerVsBotMode();
+                const singleZXC = usesSinglePlayerArrowsZXC();
                 return {
-                    left: (vsBot && keysDown.has('ArrowLeft')) || keysDown.has('KeyA') || touchState.left,
-                    right: (vsBot && keysDown.has('ArrowRight')) || keysDown.has('KeyD') || touchState.right,
-                    jump: (vsBot && keysDown.has('ArrowUp')) || keysDown.has('KeyW') || touchState.jump,
-                    down: (vsBot && keysDown.has('ArrowDown')) || keysDown.has('KeyS') || touchState.down,
-                    atk1Held: (vsBot && keysDown.has('KeyZ')) || keysDown.has('KeyL') || touchState.atk1Held,
+                    left: (singleZXC && keysDown.has('ArrowLeft')) || keysDown.has('KeyA') || touchState.left,
+                    right: (singleZXC && keysDown.has('ArrowRight')) || keysDown.has('KeyD') || touchState.right,
+                    jump: (singleZXC && keysDown.has('ArrowUp')) || keysDown.has('KeyW') || touchState.jump,
+                    down: (singleZXC && keysDown.has('ArrowDown')) || keysDown.has('KeyS') || touchState.down,
+                    atk1Held: (singleZXC && keysDown.has('KeyZ')) || keysDown.has('KeyL') || keysDown.has('KeyF') || touchState.atk1Held,
                     atk1Taps: taps1,
-                    atk2: (vsBot && keysDown.has('KeyX')) || keysDown.has('Semicolon') || touchState.atk2,
+                    atk2: (singleZXC && keysDown.has('KeyX')) || keysDown.has('Semicolon') || keysDown.has('KeyG') || touchState.atk2,
                     atk2Taps: taps2,
-                    def: (vsBot && keysDown.has('KeyC')) || keysDown.has('Quote') || touchState.def
+                    def: (singleZXC && keysDown.has('KeyC')) || keysDown.has('Quote') || keysDown.has('KeyH') || touchState.def
                 };
             }
             if (controlType === 'human2') {
@@ -1954,7 +2047,7 @@
             }
 
             getKeyLabel(action) {
-                if (this.controlType === 'human1' && isSinglePlayerVsBotMode()) {
+                if (usesSinglePlayerArrowsZXC()) {
                     if (action === 'atk1') return 'Z';
                     if (action === 'atk2') return 'X';
                     if (action === 'def')  return 'C';
@@ -5000,14 +5093,25 @@
             }
 
             const emptyInp = { left: false, right: false, jump: false, down: false, atk1Held: false, atk1Taps: 0, atk2: false, atk2Taps: 0, def: false };
-            const inp1 = p1.controlType === 'ai'
-                ? ((window.DevMode && window.DevMode.shouldFreezeAI(p1)) ? emptyInp : getAIInput(p1, p2, dt))
-                : getHumanInput(p1.controlType);
-            const inp2 = (window.OnlineP2P && window.OnlineP2P.isHost())
-                ? window.OnlineP2P.getRemoteP2Input()
-                : (p2.controlType === 'ai'
+            let inp1, inp2;
+            if (window.OnlineP2P && window.OnlineP2P.isHost()) {
+                const hostLocalInp = getHumanInput('human1');
+                const remoteP2Inp = window.OnlineP2P.getRemoteP2Input();
+                if (window.OnlineP2P.swappedSlots) {
+                    inp1 = remoteP2Inp;
+                    inp2 = hostLocalInp;
+                } else {
+                    inp1 = hostLocalInp;
+                    inp2 = remoteP2Inp;
+                }
+            } else {
+                inp1 = p1.controlType === 'ai'
+                    ? ((window.DevMode && window.DevMode.shouldFreezeAI(p1)) ? emptyInp : getAIInput(p1, p2, dt))
+                    : getHumanInput(p1.controlType);
+                inp2 = p2.controlType === 'ai'
                     ? ((window.DevMode && window.DevMode.shouldFreezeAI(p2)) ? emptyInp : getAIInput(p2, p1, dt))
-                    : getHumanInput(p2.controlType));
+                    : getHumanInput(p2.controlType);
+            }
 
             if (window.DevMode && window.DevMode.active && typeof window.DevMode.applySimulatedInputs === 'function') {
                 window.DevMode.applySimulatedInputs(dt, inp1, inp2);
@@ -7423,7 +7527,25 @@
             };
 
             const panel = document.getElementById('controlsPanel');
-            if (vsBot) {
+            const isOnline = Boolean(window.OnlineP2P && typeof window.OnlineP2P.isActive === 'function' && window.OnlineP2P.isActive());
+            if (isOnline) {
+                panel.classList.add('single-col');
+                const role = window.OnlineP2P.role;
+                const swapped = Boolean(window.OnlineP2P.swappedSlots);
+                const myIsLeft = (role === 'host' && !swapped) || (role === 'p2' && swapped);
+                const myIsKorwin = myIsLeft || mode.p2Char === 'korwin';
+                if (myIsKorwin) {
+                    leftCol.classList.remove('hidden');
+                    rightCol.classList.add('hidden');
+                    leftCol.innerHTML = korwinLeftHtml(false, true);
+                    rightCol.innerHTML = '';
+                } else {
+                    leftCol.classList.add('hidden');
+                    rightCol.classList.remove('hidden');
+                    leftCol.innerHTML = '';
+                    rightCol.innerHTML = nieuHtml(true, false);
+                }
+            } else if (vsBot) {
                 panel.classList.add('single-col');
                 if (mode.p1Control === 'human1') {
                     leftCol.classList.remove('hidden');
@@ -7486,7 +7608,10 @@
             startModeByIndex(selectedMenuIndex);
         }
 
-        function startModeByIndex(idx) {
+        function startModeByIndex(idx, opts = {}) {
+            if (!opts.keepOnline && window.OnlineP2P && typeof window.OnlineP2P.isActive === 'function' && window.OnlineP2P.isActive()) {
+                window.OnlineP2P.disconnect(true);
+            }
             selectMenuIndex(idx);
             currentMode = MENU_MODES[idx];
             startMatch(currentMode);
@@ -7518,11 +7643,20 @@
             roundBannerText = '';
             aiState[1] = createAIBrain();
             aiState[2] = createAIBrain();
+            aiState[1].decisionCd = 0.75;
+            aiState[2].decisionCd = 0.75;
             matchElapsed = 0;
             screenShake = 0;
             cameraFlash = 0;
             tapCounters.h1Atk1 = 0;
             tapCounters.h2Atk1 = 0;
+            tapCounters.h1Atk2 = 0;
+            tapCounters.h2Atk2 = 0;
+            keysDown.clear();
+            Object.keys(touchState).forEach((k) => { touchState[k] = false; });
+            if (window.DevMode && typeof window.DevMode.onModeChanged === 'function') {
+                window.DevMode.onModeChanged();
+            }
 
             // Dopasuj nazwy i kolory paska P2
             document.getElementById('p1Name').textContent = '🎩 ARCYMAG KORWIN';
@@ -7541,10 +7675,18 @@
             renderControlsLegend(mode);
             updateHUD();
 
+            menuOpenDuringMatch = false;
+            document.body.classList.remove('in-menu', 'menu-from-match', 'game-paused');
+            const mBtn = document.getElementById('menuBtn');
+            if (mBtn) {
+                mBtn.textContent = '📋 Menu';
+                mBtn.setAttribute('data-dev-tip', 'Menu główne (pauzuje walkę bez utraty postępu)');
+            }
             document.getElementById('menuOverlay').classList.add('hidden');
             document.getElementById('pauseOverlay').classList.add('hidden');
             document.getElementById('gameOverOverlay').classList.add('hidden');
             gameState = 'playing';
+            syncPauseBtnLabel();
 
             p1.say("Zaczynajmy debatę!", 1.3);
             p2.say(p2.isKorwin ? "To jest absolutna bzdura!" : "Okej, lecimy z tym! ⚡", 1.3);
@@ -7554,21 +7696,89 @@
             startMatch(currentMode);
         }
 
+        function syncPauseBtnLabel() {
+            const pBtn = document.getElementById('pauseBtn');
+            if (!pBtn) return;
+            pBtn.textContent = (gameState === 'paused' && !menuOpenDuringMatch) ? '▶ Wznów' : '⏸ Pauza';
+        }
+
         function togglePause() {
+            if (window.OnlineP2P && window.OnlineP2P.isActive()) {
+                window.OnlineP2P.handlePauseToggle();
+                return;
+            }
+            if (menuOpenDuringMatch) {
+                resumeFromMenu();
+                return;
+            }
             if (gameState === 'playing') {
                 gameState = 'paused';
+                document.body.classList.add('game-paused');
                 document.getElementById('pauseOverlay').classList.remove('hidden');
             } else if (gameState === 'paused') {
                 gameState = 'playing';
+                document.body.classList.remove('game-paused');
                 document.getElementById('pauseOverlay').classList.add('hidden');
+            }
+            syncPauseBtnLabel();
+        }
+
+        function openMenuDuringMatch() {
+            if (menuOpenDuringMatch) {
+                resumeFromMenu();
+                return;
+            }
+            if (gameState === 'playing' || gameState === 'paused') {
+                menuOpenDuringMatch = true;
+                if (!(window.OnlineP2P && window.OnlineP2P.isActive())) {
+                    gameState = 'paused';
+                }
+                document.body.classList.remove('game-paused');
+                document.getElementById('pauseOverlay').classList.add('hidden');
+                document.getElementById('menuOverlay').classList.remove('hidden');
+                document.body.classList.add('in-menu', 'menu-from-match');
+                const mBtn = document.getElementById('menuBtn');
+                if (mBtn) {
+                    mBtn.textContent = '↩ Wróć';
+                    mBtn.setAttribute('data-dev-tip', 'Wróć do przerwanej gry');
+                }
+                if (selectedMenuIndex !== 1 && selectedMenuIndex !== 2 && selectedMenuIndex !== MENU_ONLINE_INDEX) {
+                    selectedMenuIndex = 1;
+                }
+                selectMenuIndex(selectedMenuIndex);
+            } else {
+                openMenu();
             }
         }
 
+        function resumeFromMenu() {
+            if (!menuOpenDuringMatch) return;
+            menuOpenDuringMatch = false;
+            document.body.classList.remove('in-menu', 'menu-from-match', 'game-paused');
+            document.getElementById('menuOverlay').classList.add('hidden');
+            const mBtn = document.getElementById('menuBtn');
+            if (mBtn) {
+                mBtn.textContent = '📋 Menu';
+                mBtn.setAttribute('data-dev-tip', 'Menu główne (pauzuje walkę bez utraty postępu)');
+            }
+            if (gameState === 'paused') {
+                gameState = 'playing';
+            }
+            syncPauseBtnLabel();
+            renderControlsLegend(currentMode);
+        }
+
         function openMenu() {
+            menuOpenDuringMatch = false;
             gameState = 'menu';
+            document.body.classList.remove('menu-from-match', 'game-paused');
+            document.body.classList.add('in-menu');
+            const mBtn = document.getElementById('menuBtn');
+            if (mBtn) mBtn.textContent = '📋 Menu';
             document.getElementById('pauseOverlay').classList.add('hidden');
             document.getElementById('gameOverOverlay').classList.add('hidden');
             document.getElementById('menuOverlay').classList.remove('hidden');
+            syncPauseBtnLabel();
             if (selectedMenuIndex !== 1 && selectedMenuIndex !== 2 && selectedMenuIndex !== MENU_ONLINE_INDEX) {
                 selectedMenuIndex = 1;
             }
@@ -7682,7 +7892,7 @@
         document.getElementById('pauseBtn').addEventListener('click', () => {
             if (gameState === 'playing' || gameState === 'paused') togglePause();
         });
-        document.getElementById('menuBtn').addEventListener('click', openMenu);
+        document.getElementById('menuBtn').addEventListener('click', openMenuDuringMatch);
 
         // Responsywne skalowanie Canvas (bez fixed pixel width/height)
         function resizeCanvas() {
@@ -7705,6 +7915,9 @@
             const dt = Math.min(0.05, Math.max(0.001, (timestamp - lastFrameTime) / 1000));
             lastFrameTime = timestamp;
 
+            if (window.OnlineP2P && typeof window.OnlineP2P.tickProposalsAndPause === 'function') {
+                window.OnlineP2P.tickProposalsAndPause(dt);
+            }
             updateWorld(dt);
             render();
             requestAnimationFrame(gameLoop);
@@ -7771,14 +7984,21 @@
                 });
             }
             // Sprawdzanie dostępności nowszej wersji (version.json) — bez przerywania gry, bez zasłaniania i 0px layout shift!
-            const APP_VERSION = 'Early Access v0.1 Alpha • 21:18 31-12-2026';
-            const APP_BUILD = '20261231-2118';
+            const APP_VERSION = 'Early Access v0.1 Alpha • 22:05 31-12-2026';
+            const APP_BUILD = '20261231-2205';
             const updBtn = document.getElementById('updateAvailableBtn');
             let lastVersionCheckAt = 0;
+
+            if (updBtn) {
+                updBtn.setAttribute('aria-disabled', 'true');
+                updBtn.textContent = '🔄 Wersja aktualna';
+                updBtn.setAttribute('data-dev-tip', `Obecna wersja: ${APP_VERSION}\n\nBrak nowszej wersji — przycisk uaktywni się automatycznie po wykryciu aktualizacji.`);
+            }
 
             const showUpdateButton = (remote) => {
                 if (!updBtn || !remote || !remote.version) return;
                 const shortVer = remote.version.replace(/^Early Access\s*/i, '');
+                updBtn.removeAttribute('aria-disabled');
                 updBtn.textContent = `🔄 Aktualizuj → ${shortVer}`;
                 updBtn.setAttribute('data-dev-tip', `Dostępna nowsza wersja: ${remote.version}\nObecna wersja: ${APP_VERSION}\n\nKliknij, aby zaktualizować (gra nie zostanie przerwana dopóki nie klikniesz).`);
                 updBtn.classList.add('visible');
@@ -7801,6 +8021,7 @@
 
             if (updBtn) {
                 updBtn.addEventListener('click', async () => {
+                    if (!updBtn.classList.contains('visible')) return;
                     updBtn.disabled = true;
                     updBtn.textContent = '🔄 Aktualizowanie...';
                     try {
@@ -7835,6 +8056,7 @@
         })();
 
         window.onload = function () {
+            document.body.classList.add('in-menu');
             // Inicjalizuj podgląd postaci w tle menu
             p1 = new Wizard(1, 'korwin', 'human1');
             p2 = new Wizard(2, 'nieu', 'ai');
@@ -7843,7 +8065,7 @@
             requestAnimationFrame(gameLoop);
         };
     </script>
-    <script src="dev-mode.js?v=20261231-2118"></script>
-    <script src="online-p2p.js?v=20261231-2118"></script>
+    <script src="dev-mode.js?v=20261231-2205"></script>
+    <script src="online-p2p.js?v=20261231-2205"></script>
 </body>
 </html>

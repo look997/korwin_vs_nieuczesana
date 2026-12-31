@@ -273,6 +273,10 @@
         // Stan Hosta (lista gości: peerId -> { id, nick, role, ctrl, fast })
         guests: new Map(),
         p2GuestId: null,
+        swappedSlots: false,          // Czy Host i P2 zamienili się postaciami (P1 ↔ P2)
+        pendingProposal: null,        // { kind: 'swap' | 'two_korwins', from: 'host' | 'p2', timer: number }
+        pauseReq: null,               // { from: 'host' | 'p2', timer: number } (3s odliczanie zgody na pauzę!)
+        resumeReady: { host: false, p2: false },
 
         // Stan Klienta/Widza
         roster: [],
@@ -369,6 +373,14 @@
             this.active = true;
             this.roomId = roomId;
             this.transport = forceLocal ? 'local' : 'webrtc';
+            // Ukryj menu główne PRZED zamknięciem modala, żeby nie mignęło podczas łączenia WebRTC!
+            document.body.classList.remove('in-menu', 'menu-from-match');
+            const menuOv = document.getElementById('menuOverlay');
+            if (menuOv) menuOv.classList.add('hidden');
+            const pauseOv = document.getElementById('pauseOverlay');
+            if (pauseOv) pauseOv.classList.add('hidden');
+            const goOv = document.getElementById('gameOverOverlay');
+            if (goOv) goOv.classList.add('hidden');
             this.closeModal();
 
             // Zaktualizuj URL bez przeładowania strony
@@ -495,7 +507,9 @@
             this.bc = bc;
 
             let hostFound = false;
-            const probeTimeout = setTimeout(() => {
+            clearTimeout(this._probeTimeout);
+            clearTimeout(this._probeRetryTimeout);
+            this._probeTimeout = setTimeout(() => {
                 if (!hostFound && this.active && this.role === 'none') {
                     this._becomeHost();
                     bc.postMessage({ t: 'host_announced', from: this.myPeerId });
@@ -513,7 +527,7 @@
                 }
                 if ((pkt.t === 'host_here' || pkt.t === 'host_announced') && !hostFound && this.role === 'none') {
                     hostFound = true;
-                    clearTimeout(probeTimeout);
+                    clearTimeout(this._probeTimeout);
                     this._bcSend('ctrl', { t: 'hello', nick: this.nick, peerId: this.myPeerId });
                     this._startPingLoop();
                     return;
@@ -529,7 +543,7 @@
             };
 
             bc.postMessage({ t: 'probe_host', from: this.myPeerId });
-            setTimeout(() => {
+            this._probeRetryTimeout = setTimeout(() => {
                 if (!hostFound && this.active && this.role === 'none' && this.bc) {
                     bc.postMessage({ t: 'probe_host', from: this.myPeerId });
                 }
@@ -569,14 +583,19 @@
         _becomeHost() {
             this.role = 'host';
             this.p2GuestId = null;
+            this.swappedSlots = false;
+            this.pendingProposal = null;
+            this.pauseReq = null;
+            this.resumeReady = { host: false, p2: false };
             this.guests.clear();
             this._setStatus('ok', `Host (P1) • Pokój ${this.roomId}`);
             this._appendSystemMsg(`Utworzono pokój ${this.roomId}! Jesteś P1 (Korwin). Wyślij link znajomemu — pierwsza osoba wejdzie jako P2, kolejne jako Widzowie/Wyborcy.`);
 
             // Uruchom arenę 2P (P1 = human1, P2 = zdalny input)
-            startModeByIndex(0);
+            startModeByIndex(0, { keepOnline: true });
             this._broadcastRoster();
             this._updateRoleUI();
+            this._renderProposalBar();
         },
 
         _onHostCtrlMsg(pid, msg) {
@@ -601,7 +620,7 @@
                     entry.role = 'spec';
                     this._broadcastChat({ sys: true, text: `🗳️ ${entry.nick} dołączył(a) jako Widz / Wyborca.` });
                 }
-                this._sendToGuest(entry, 'ctrl', { t: 'welcome', role: entry.role, roomId: this.roomId, modeId: currentMode.id });
+                this._sendToGuest(entry, 'ctrl', { t: 'welcome', role: entry.role, roomId: this.roomId, modeId: currentMode.id, swappedSlots: this.swappedSlots });
                 this._broadcastRoster();
                 this._updateRoleUI();
             } else if (msg.t === 'leave_seat') {
@@ -639,6 +658,14 @@
                 this._broadcastChat({ nick: entry.nick, role: entry.role, text });
             } else if (msg.t === 'ping') {
                 this._sendToGuest(entry, 'ctrl', { t: 'pong', ts: msg.ts });
+            } else if (msg.t === 'proposal' && this.p2GuestId === pid) {
+                this._onIncomingProposal('p2', msg.kind);
+            } else if (msg.t === 'proposal_reply' && this.p2GuestId === pid) {
+                this._onProposalReply('p2', msg.kind, Boolean(msg.accept));
+            } else if (msg.t === 'pause_req' && this.p2GuestId === pid) {
+                this._onIncomingPauseReq('p2');
+            } else if (msg.t === 'resume_ready' && this.p2GuestId === pid) {
+                this._onResumeReady('p2');
             }
         },
 
@@ -714,13 +741,16 @@
             if (!msg || !msg.t) return;
             if (msg.t === 'welcome') {
                 this.role = msg.role;
+                this.swappedSlots = Boolean(msg.swappedSlots);
                 const modeIdx = msg.modeId === '2p_korwins' ? 4 : 0;
-                startModeByIndex(modeIdx);
+                startModeByIndex(modeIdx, { keepOnline: true });
                 this._setStatus('ok', this.role === 'p2' ? `Gracz 2 • Pokój ${this.roomId}` : `Widz / Wyborca • Pokój ${this.roomId}`);
                 this._appendSystemMsg(this.role === 'p2'
-                    ? 'Połączono jako GRACZ 2! Sterujesz zarówno WASD + L ; \' jak i Strzałkami + Num1–3.'
+                    ? 'Połączono jako GRACZ 2! Sterujesz: Strzałki + Z, X, C.'
                     : 'Połączono jako WIDZ / WYBORCA! Oglądasz walkę na żywo i możesz pisać na czacie.');
                 this._updateRoleUI();
+                this._renderProposalBar();
+                if (typeof renderControlsLegend === 'function') renderControlsLegend(currentMode);
             } else if (msg.t === 'role') {
                 this.role = msg.role;
                 this._setStatus('ok', this.role === 'p2' ? `Gracz 2 • Pokój ${this.roomId}` : `Widz / Wyborca • Pokój ${this.roomId}`);
@@ -735,6 +765,31 @@
                 this.rttMs = Math.max(1, Math.round(performance.now() - msg.ts));
                 const pingEl = document.getElementById('onlPing');
                 if (pingEl) pingEl.textContent = `⚡ ${this.rttMs} ms`;
+            } else if (msg.t === 'proposal') {
+                this.pendingProposal = { kind: msg.kind, from: 'host', timer: 10.0 };
+                this._renderProposalBar();
+            } else if (msg.t === 'proposal_clear') {
+                this.pendingProposal = null;
+                this._renderProposalBar();
+            } else if (msg.t === 'apply_change') {
+                this.pendingProposal = null;
+                this.swappedSlots = Boolean(msg.swappedSlots);
+                const modeIdx = msg.modeId === '2p_korwins' ? 4 : 0;
+                if (currentMode.id !== msg.modeId) startModeByIndex(modeIdx, { keepOnline: true });
+                this._updateRoleUI();
+                this._renderProposalBar();
+                if (typeof renderControlsLegend === 'function') renderControlsLegend(currentMode);
+            } else if (msg.t === 'pause_req') {
+                this.pauseReq = { from: msg.from || 'host', timer: 3.0 };
+                this._renderProposalBar();
+            } else if (msg.t === 'pause_req_clear') {
+                this.pauseReq = null;
+                this._renderProposalBar();
+            } else if (msg.t === 'pause_state') {
+                this.pauseReq = null;
+                this.resumeReady = { host: Boolean(msg.readyHost), p2: Boolean(msg.readyP2) };
+                this._applyOnlinePauseOverlay(Boolean(msg.paused));
+                this._renderProposalBar();
             }
         },
 
@@ -755,6 +810,8 @@
 
         _startPingLoop() {
             clearInterval(this._pingTimer);
+            clearTimeout(this._probeTimeout);
+            clearTimeout(this._probeRetryTimeout);
             this._pingTimer = setInterval(() => {
                 if (!this.active || this.role === 'host') return;
                 this._sendToHost('ctrl', { t: 'ping', ts: performance.now() });
@@ -830,8 +887,8 @@
             const s = this.lastSnap;
             if (!s || !p1 || !p2) return;
 
-            if (s.m === '2p_korwins' && !p2.isKorwin) startModeByIndex(4);
-            else if (s.m !== '2p_korwins' && p2.isKorwin) startModeByIndex(0);
+            if (s.m === '2p_korwins' && !p2.isKorwin) startModeByIndex(4, { keepOnline: true });
+            else if (s.m !== '2p_korwins' && p2.isKorwin) startModeByIndex(0, { keepOnline: true });
 
             matchElapsed = s.el;
             screenShake = s.sh;
@@ -925,17 +982,24 @@
                 this._sendToHost('ctrl', { t: 'leave_room' });
             }
             clearInterval(this._pingTimer);
+            clearTimeout(this._probeTimeout);
+            clearTimeout(this._probeRetryTimeout);
             if (this.bc) { this.bc.close(); this.bc = null; }
             if (this.peer) { try { this.peer.destroy(); } catch {} this.peer = null; }
             this.hostCtrlConn = null;
             this.hostFastConn = null;
             this.guests.clear();
             this.p2GuestId = null;
+            this.swappedSlots = false;
+            this.pendingProposal = null;
+            this.pauseReq = null;
+            this.resumeReady = { host: false, p2: false };
             this.active = false;
             this.role = 'none';
             this.lastSnap = null;
             this.lastSnapSeq = -1;
             this.showBar(false);
+            this._renderProposalBar();
             if (clearUrl) {
                 try {
                     const u = new URL(window.location.href);
@@ -1004,12 +1068,14 @@
                         <button class="onl-btn gold hidden" id="onlClaimP2Btn">⚔️ Wejdź jako P2</button>
                         <button class="onl-btn hidden" id="onlLeaveSeatBtn">🚪 Zejdź na widownię</button>
                         <button class="onl-btn gold hidden" id="onlClaimHostBtn">👑 Przejmij jako Host</button>
-                        <button class="onl-btn hidden" id="onlHostModeBtn" title="Przełącz Korwin vs Nieuczesana / Korwin vs Korwin">🔁 Tryb</button>
+                        <button class="onl-btn hidden" id="onlSwapCharsBtn" title="Zaproponuj zamianę postaci między graczami (wymaga zgody obu stron, gdy jest 2. gracz)">🔄 Zamień postacie</button>
+                        <button class="onl-btn hidden" id="onlTwoKorwinsBtn" title="Zaproponuj tryb Korwinów Dwóch / Korwin vs Nieuczesana (wymaga zgody obu stron, gdy jest 2. gracz)">🎩⚔️🎩 Korwinów dwóch</button>
                         <button class="onl-btn hidden" id="onlHostRestartBtn">🔄 Rewanż</button>
                         <button class="onl-btn" id="onlToggleChatBtn">💬 Czat ▾</button>
                         <button class="onl-btn danger" id="onlDisconnectBtn">✕ Wyjdź</button>
                     </div>
                 </div>
+                <div class="onl-proposal-bar hidden" id="onlProposalBar"></div>
                 <div class="onl-chat-wrap" id="onlChatWrap">
                     <div class="onl-chat-main">
                         <div class="onl-chat-log" id="onlChatLog"></div>
@@ -1054,9 +1120,11 @@
             bar.querySelector('#onlClaimHostBtn').addEventListener('click', () => {
                 if (this.roomId) this.joinOrCreateRoom(this.roomId, this.transport === 'local');
             });
-            bar.querySelector('#onlHostModeBtn').addEventListener('click', () => {
-                if (!this.isHost()) return;
-                startModeByIndex(currentMode.id === '2p_korwins' ? 0 : 4);
+            bar.querySelector('#onlSwapCharsBtn').addEventListener('click', () => {
+                this.requestChange('swap');
+            });
+            bar.querySelector('#onlTwoKorwinsBtn').addEventListener('click', () => {
+                this.requestChange('two_korwins');
             });
             bar.querySelector('#onlHostRestartBtn').addEventListener('click', () => {
                 if (this.isHost()) restartCurrentMatch();
@@ -1113,18 +1181,309 @@
             }
         },
 
+        // -----------------------------------------------------------------
+        // PROPOZYCJE ZAMIANY POSTACI / KORWINÓW DWÓCH + PROŚBA O PAUZĘ (3s)
+        // -----------------------------------------------------------------
+        isActive() {
+            return Boolean(this.active);
+        },
+
+        _hasOpponent() {
+            if (this.role === 'host') return Boolean(this.p2GuestId);
+            if (this.role === 'p2') return true;
+            return false;
+        },
+
+        _mySide() {
+            return this.role === 'host' ? 'host' : (this.role === 'p2' ? 'p2' : null);
+        },
+
+        _sendToP2(msg) {
+            if (!this.p2GuestId) return;
+            const g = this.guests.get(this.p2GuestId);
+            if (g) this._sendToGuest(g, 'ctrl', msg);
+        },
+
+        _broadcastCtrl(msg) {
+            for (const g of this.guests.values()) {
+                this._sendToGuest(g, 'ctrl', msg);
+            }
+        },
+
+        _proposalLabel(kind) {
+            if (kind === 'swap') return '🔄 Zamiana postaci (P1 ↔ P2)';
+            return currentMode.id === '2p_korwins'
+                ? '🎩 Powrót do: Korwin vs Nieuczesana'
+                : '🎩⚔️🎩 Tryb: Korwinów dwóch';
+        },
+
+        requestChange(kind) {
+            const side = this._mySide();
+            if (!side) return;
+            // Jeśli brak 2. gracza (solo w pokoju na Hoście) -> natychmiast bez zgody!
+            if (this.role === 'host' && !this.p2GuestId) {
+                this._applyHostChange(kind);
+                return;
+            }
+            // Jeśli druga strona już zaproponowała tę samą zmianę -> traktuj klik jako zgodę!
+            if (this.pendingProposal && this.pendingProposal.kind === kind && this.pendingProposal.from !== side) {
+                this.respondProposal(true);
+                return;
+            }
+            this.pendingProposal = { kind, from: side, timer: 10.0 };
+            if (this.role === 'host') {
+                this._sendToP2({ t: 'proposal', kind });
+            } else {
+                this._sendToHost('ctrl', { t: 'proposal', kind });
+            }
+            this._renderProposalBar();
+        },
+
+        _onIncomingProposal(fromSide, kind) {
+            if (this.pendingProposal && this.pendingProposal.kind === kind && this.pendingProposal.from !== fromSide) {
+                this._applyHostChange(kind);
+                return;
+            }
+            this.pendingProposal = { kind, from: fromSide, timer: 10.0 };
+            this._renderProposalBar();
+        },
+
+        respondProposal(accept) {
+            const prop = this.pendingProposal;
+            const side = this._mySide();
+            if (!prop || !side) return;
+            if (this.role === 'host') {
+                this._onProposalReply('host', prop.kind, accept);
+            } else {
+                this._sendToHost('ctrl', { t: 'proposal_reply', kind: prop.kind, accept: Boolean(accept) });
+                this.pendingProposal = null;
+                this._renderProposalBar();
+            }
+        },
+
+        _onProposalReply(fromSide, kind, accept) {
+            if (!this.pendingProposal || this.pendingProposal.kind !== kind) return;
+            this.pendingProposal = null;
+            if (accept) {
+                this._applyHostChange(kind);
+            } else {
+                this._broadcastCtrl({ t: 'proposal_clear' });
+                this._broadcastChat({ sys: true, text: `✖ Propozycja (${this._proposalLabel(kind)}) została odrzucona / anulowana.` });
+                this._renderProposalBar();
+            }
+        },
+
+        _applyHostChange(kind) {
+            this.pendingProposal = null;
+            if (kind === 'swap') {
+                this.swappedSlots = !this.swappedSlots;
+                this._broadcastChat({ sys: true, text: this.swappedSlots
+                    ? '🔄 Zamieniono postacie! Host gra prawą postacią, a Gracz 2 lewą.'
+                    : '🔄 Przywrócono standardowe strony (Host = P1, Gracz 2 = P2).' });
+            } else if (kind === 'two_korwins') {
+                const nextIdx = currentMode.id === '2p_korwins' ? 0 : 4;
+                startModeByIndex(nextIdx, { keepOnline: true });
+                this._broadcastChat({ sys: true, text: nextIdx === 4
+                    ? '🎩⚔️🎩 Zmieniono tryb na: Korwinów dwóch!'
+                    : '⚔️ Zmieniono tryb na: Korwin vs Nieuczesana!' });
+            }
+            this._broadcastCtrl({ t: 'apply_change', kind, swappedSlots: this.swappedSlots, modeId: currentMode.id });
+            this._updateRoleUI();
+            this._renderProposalBar();
+            if (typeof renderControlsLegend === 'function') renderControlsLegend(currentMode);
+        },
+
+        handlePauseToggle() {
+            const side = this._mySide();
+            if (!side) return;
+            // Jeśli brak 2. gracza -> normalna lokalna pauza
+            if (this.role === 'host' && !this.p2GuestId) {
+                if (gameState === 'playing') {
+                    gameState = 'paused';
+                    document.getElementById('pauseOverlay').classList.remove('hidden');
+                } else if (gameState === 'paused') {
+                    gameState = 'playing';
+                    document.getElementById('pauseOverlay').classList.add('hidden');
+                }
+                return;
+            }
+            if (gameState === 'playing') {
+                if (this.pauseReq && this.pauseReq.from !== side) {
+                    // Druga strona nacisnęła Pauzę w oknie 3s -> PAUZA!
+                    if (this.role === 'host') {
+                        this._enterOnlinePause();
+                    } else {
+                        this._sendToHost('ctrl', { t: 'pause_req' });
+                    }
+                } else if (!this.pauseReq) {
+                    // Wyślij prośbę o pauzę (3s odliczanie)
+                    this.pauseReq = { from: side, timer: 3.0 };
+                    if (this.role === 'host') {
+                        this._sendToP2({ t: 'pause_req', from: 'host' });
+                    } else {
+                        this._sendToHost('ctrl', { t: 'pause_req' });
+                    }
+                    this._renderProposalBar();
+                }
+            } else if (gameState === 'paused') {
+                // Wznowienie wymaga zgody OBU graczy!
+                if (this.role === 'host') {
+                    this._onResumeReady('host');
+                } else {
+                    this.resumeReady.p2 = true;
+                    this._sendToHost('ctrl', { t: 'resume_ready' });
+                    this._applyOnlinePauseOverlay(true);
+                }
+            }
+        },
+
+        _onIncomingPauseReq(fromSide) {
+            if (gameState !== 'playing') return;
+            if (this.pauseReq && this.pauseReq.from !== fromSide) {
+                this._enterOnlinePause();
+            } else {
+                this.pauseReq = { from: fromSide, timer: 3.0 };
+                this._renderProposalBar();
+            }
+        },
+
+        _enterOnlinePause() {
+            this.pauseReq = null;
+            this.resumeReady = { host: false, p2: false };
+            this._applyOnlinePauseOverlay(true);
+            this._broadcastCtrl({ t: 'pause_state', paused: true, readyHost: false, readyP2: false });
+            this._broadcastChat({ sys: true, text: '⏸ Obaj gracze zgodzili się na pauzę. Wznowienie wymaga potwierdzenia obu stron.' });
+            this._renderProposalBar();
+        },
+
+        _onResumeReady(side) {
+            if (gameState !== 'paused') return;
+            this.resumeReady[side] = true;
+            if (this.resumeReady.host && this.resumeReady.p2) {
+                this.resumeReady = { host: false, p2: false };
+                this._applyOnlinePauseOverlay(false);
+                this._broadcastCtrl({ t: 'pause_state', paused: false, readyHost: false, readyP2: false });
+                this._broadcastChat({ sys: true, text: '▶ Obaj gracze gotowi — wznowiono pojedynek!' });
+            } else {
+                this._applyOnlinePauseOverlay(true);
+                this._broadcastCtrl({ t: 'pause_state', paused: true, readyHost: this.resumeReady.host, readyP2: this.resumeReady.p2 });
+            }
+        },
+
+        _applyOnlinePauseOverlay(paused) {
+            const ov = document.getElementById('pauseOverlay');
+            const sub = ov ? ov.querySelector('.subtitle-text') : null;
+            if (paused) {
+                gameState = 'paused';
+                document.body.classList.add('game-paused');
+                if (ov) ov.classList.remove('hidden');
+                if (sub) {
+                    const side = this._mySide();
+                    const meReady = side ? this.resumeReady[side] : false;
+                    const otherReady = side ? this.resumeReady[side === 'host' ? 'p2' : 'host'] : false;
+                    if (meReady && !otherReady) {
+                        sub.textContent = '⏳ Jesteś gotowy — czekam na potwierdzenie wznowienia przez drugiego gracza...';
+                    } else if (!meReady && otherReady) {
+                        sub.textContent = '▶ Drugi gracz chce wznowić! Naciśnij Wznów (Esc / Spacja), aby kontynuować.';
+                    } else {
+                        sub.textContent = '⏸ Pauza Online — aby wrócić do walki, obaj gracze muszą kliknąć Wznów (Esc / Spacja).';
+                    }
+                }
+            } else {
+                gameState = 'playing';
+                document.body.classList.remove('game-paused');
+                if (ov) ov.classList.add('hidden');
+                if (sub) sub.textContent = 'Debata chwilowo wstrzymana. Wróć na arenę lub powtórz pojedynek!';
+            }
+            if (typeof syncPauseBtnLabel === 'function') syncPauseBtnLabel();
+        },
+
+        tickProposalsAndPause(dt) {
+            if (!this.active) return;
+            let changed = false;
+            if (this.pauseReq) {
+                this.pauseReq.timer -= dt;
+                if (this.pauseReq.timer <= 0) {
+                    this.pauseReq = null;
+                    if (this.role === 'host') this._sendToP2({ t: 'pause_req_clear' });
+                }
+                changed = true;
+            }
+            if (this.pendingProposal) {
+                this.pendingProposal.timer -= dt;
+                if (this.pendingProposal.timer <= 0) {
+                    this.pendingProposal = null;
+                    if (this.role === 'host') this._broadcastCtrl({ t: 'proposal_clear' });
+                }
+                changed = true;
+            }
+            if (changed) this._renderProposalBar();
+        },
+
+        _renderProposalBar() {
+            const box = document.getElementById('onlProposalBar');
+            if (!box) return;
+            const side = this._mySide();
+            if (!this.active || (!this.pauseReq && !this.pendingProposal)) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
+            }
+            box.classList.remove('hidden');
+            if (this.pauseReq) {
+                const sec = Math.max(0, this.pauseReq.timer).toFixed(1);
+                if (this.pauseReq.from === side) {
+                    box.innerHTML = `<span>⏳ Prośba o pauzę (${sec}s) — czekam aż drugi gracz naciśnie Esc / Pauza...</span>`;
+                } else {
+                    box.innerHTML = `
+                        <span>⏸ Drugi gracz prosi o pauzę (${sec}s)!</span>
+                        <button class="onl-btn gold" id="onlAcceptPauseBtn">⏸ Zgoda na pauzę (Esc)</button>
+                    `;
+                    const btn = box.querySelector('#onlAcceptPauseBtn');
+                    if (btn) btn.addEventListener('click', () => this.handlePauseToggle());
+                }
+                return;
+            }
+            const prop = this.pendingProposal;
+            const lbl = this._proposalLabel(prop.kind);
+            if (prop.from === side) {
+                box.innerHTML = `
+                    <span>⏳ Propozycja: <b>${lbl}</b> — czekam na zgodę drugiego gracza...</span>
+                    <button class="onl-btn danger" id="onlCancelPropBtn">✖ Anuluj</button>
+                `;
+                const btn = box.querySelector('#onlCancelPropBtn');
+                if (btn) btn.addEventListener('click', () => this.respondProposal(false));
+            } else {
+                box.innerHTML = `
+                    <span>🤝 Drugi gracz proponuje: <b>${lbl}</b></span>
+                    <button class="onl-btn gold" id="onlAcceptPropBtn">✅ Zgoda</button>
+                    <button class="onl-btn danger" id="onlRejectPropBtn">✖ Odrzuć</button>
+                `;
+                const acc = box.querySelector('#onlAcceptPropBtn');
+                const rej = box.querySelector('#onlRejectPropBtn');
+                if (acc) acc.addEventListener('click', () => this.respondProposal(true));
+                if (rej) rej.addEventListener('click', () => this.respondProposal(false));
+            }
+        },
+
         _updateRoleUI(p2FreeOverride) {
             const p2Free = typeof p2FreeOverride === 'boolean' ? p2FreeOverride : !this.p2GuestId;
             const claimBtn = document.getElementById('onlClaimP2Btn');
             const leaveSeatBtn = document.getElementById('onlLeaveSeatBtn');
             const claimHostBtn = document.getElementById('onlClaimHostBtn');
-            const modeBtn = document.getElementById('onlHostModeBtn');
+            const swapBtn = document.getElementById('onlSwapCharsBtn');
+            const twoKBtn = document.getElementById('onlTwoKorwinsBtn');
             const restBtn = document.getElementById('onlHostRestartBtn');
+            const isPlayer = this.role === 'host' || this.role === 'p2';
 
             if (claimBtn) claimBtn.classList.toggle('hidden', !(this.role === 'spec' && p2Free));
             if (leaveSeatBtn) leaveSeatBtn.classList.toggle('hidden', this.role !== 'p2');
             if (claimHostBtn) claimHostBtn.classList.add('hidden');
-            if (modeBtn) modeBtn.classList.toggle('hidden', this.role !== 'host');
+            if (swapBtn) swapBtn.classList.toggle('hidden', !isPlayer);
+            if (twoKBtn) {
+                twoKBtn.classList.toggle('hidden', !isPlayer);
+                twoKBtn.textContent = currentMode.id === '2p_korwins' ? '⚔️ Korwin vs Nieuczesana' : '🎩⚔️🎩 Korwinów dwóch';
+            }
             if (restBtn) restBtn.classList.toggle('hidden', this.role !== 'host');
         },
 

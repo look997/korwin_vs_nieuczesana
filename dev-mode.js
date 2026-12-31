@@ -12,7 +12,12 @@
     function ensurePlaying(preferModeIdx) {
         if (gameState !== 'playing' || !p1 || !p2) {
             const idx = typeof preferModeIdx === 'number' ? preferModeIdx : selectedMenuIndex;
-            startModeByIndex(idx);
+            DevMode._internalModeSwitch = true;
+            try {
+                startModeByIndex(idx);
+            } finally {
+                DevMode._internalModeSwitch = false;
+            }
         }
     }
 
@@ -2313,7 +2318,7 @@
         nieu: 'Sprawdzasz zabranie kapelusza z bliska, pochylenie pod wysokim AJSEM, super-skok, porcje _-^ (1/2/3 spele na drabinę) i Wyrzut Emocji.',
         shared: 'Ustawiasz dokładne dystanse (110px Foto / 220px Proszę Pana) i ręcznie przeskakujesz między fazami Foto (okno kontry drabiną vs brednia vs miłe foto).',
         history: 'Ostatnie 12 wywołań (stany, kombinacje, sekwencje). Klik ▶ powtarza dokładnie ten wpis bez zmiany bieżącego celu.',
-        dev_modes: 'Wszystkie tryby gry — w tym ukryte w menu głównym (2 Graczy na jednej klawiaturze, Bot vs Bot, Korwin vs Korwin 2P) oraz szybki start vs Bot i Online P2P.',
+        dev_modes: 'Ukryte tryby gry niewystępujące w menu głównym: 2 Graczy na jednej klawiaturze, Bot vs Bot oraz Korwin vs Korwin (2P).',
         live_inspector: 'Surowe pola obiektu Wizard aktualizowane na bieżąco. Złote podświetlenie oznacza aktywny stan lub timer wpływający na zachowanie postaci.',
         live_actions: 'Wylicza 1:1 z logiki gry, które akcje są teraz dozwolone, zmienione albo zablokowane — wraz z dokładnym powodem blokady z kodu.',
         key_actions: 'Pełna mapa akcji klawiszowych w kontekście (klik, przytrzymanie, z bliska, w locie, w foto). Klik i pętla ♾️ symulują prawdziwe wciskanie klawisza (respektując aktualną sytuację gry), a 🎬 odtwarza sekwencję prowadzącą do tej sytuacji.',
@@ -2742,6 +2747,8 @@
         },
 
         _triggerHotReload() {
+            if (this._reloadingNow) return;
+            this._reloadingNow = true;
             try {
                 const snap = {
                     wasPlaying: gameState === 'playing',
@@ -2819,6 +2826,15 @@
                 return 0;
             }
             return dt * this.timeScale;
+        },
+
+        onModeChanged() {
+            this._snap = null;
+            if (this._internalModeSwitch) return;
+            if (this.simInput) this.simInput = null;
+            if (this.seqRunner && this.seqRunner.running) this.stopSequence();
+            if (this.stateLoop && this.stateLoop.active) this.stopStateLoop();
+            if (this.keyActionLoop && this.keyActionLoop.active) this.stopKeyActionLoop();
         },
 
         shouldFreezeAI() {
@@ -3412,7 +3428,27 @@
                 <div class="dev-dock-body" id="devLeftBody"></div>
             `;
 
-            // 2. PRAWY PANEL: Live Akcje, Live Inspektor, Teksty, Mechaniki
+            // 2. PRAWY STOS: ukryte tryby gry (pod przyciskiem Dev, nad Inspektorem) + Inspektor, Teksty & Mechaniki
+            const rightStack = document.createElement('div');
+            rightStack.id = 'devRightStack';
+
+            const hiddenModes = document.createElement('aside');
+            hiddenModes.id = 'devHiddenModes';
+            hiddenModes.className = 'dev-dock dev-hidden-modes-card';
+            hiddenModes.innerHTML = `
+                <div class="dev-dock-header dev-hm-header" id="devHiddenModesHeader" data-dev-tip="${this._esc(PANEL_TIPS.dev_modes)}">
+                    <span class="dev-dock-title">🎮 UKRYTE TRYBY GRY</span>
+                    <span class="dev-sec-chev" id="devHiddenModesChev">▾</span>
+                </div>
+                <div class="dev-hm-body" id="devHiddenModesBody">
+                    <div class="dev-hm-grid">
+                        <button class="dev-btn xs" data-dev-mode="0" title="Ukryty w menu: 2 Graczy na jednej klawiaturze (WASD + L ; ' vs Strzałki + Num1–3)">⚔️ 2 Graczy (1 Kl.)</button>
+                        <button class="dev-btn xs" data-dev-mode="3" title="Ukryty w menu: Tryb Pokazowy (Bot vs Bot)">🤖 Bot vs Bot</button>
+                        <button class="dev-btn xs" data-dev-mode="4" title="Ukryty w menu: Korwin vs Korwin (2P — „Proszę Pani!”)">🎩⚔️🎩 Korwin vs Korwin</button>
+                    </div>
+                </div>
+            `;
+
             const right = document.createElement('aside');
             right.id = 'devRight';
             right.className = 'dev-dock';
@@ -3423,6 +3459,8 @@
                 </div>
                 <div class="dev-dock-body" id="devRightBody"></div>
             `;
+            rightStack.appendChild(hiddenModes);
+            rightStack.appendChild(right);
 
             // 3. DOLNY PANEL: Sterowanie, Czas, Limity, Hot Reload & Sekwencje
             const bottom = document.createElement('section');
@@ -3480,8 +3518,27 @@
 
             const shell = document.querySelector('.game-shell');
             document.body.insertBefore(left, shell);
-            document.body.appendChild(right);
+            document.body.appendChild(rightStack);
             (shell || document.body).appendChild(bottom);
+
+            // Obsługa zwijania i klikania ukrytych trybów gry (pod przyciskiem Dev, nad Inspektorem)
+            const syncHiddenModesCollapse = () => {
+                const col = Boolean(this.sectionCollapsed.dev_modes);
+                hiddenModes.classList.toggle('collapsed', col);
+                const chev = hiddenModes.querySelector('#devHiddenModesChev');
+                if (chev) chev.textContent = col ? '▸' : '▾';
+            };
+            hiddenModes.querySelector('#devHiddenModesHeader').addEventListener('click', () => {
+                this.sectionCollapsed.dev_modes = !this.sectionCollapsed.dev_modes;
+                syncHiddenModesCollapse();
+                this._saveSettings();
+            });
+            hiddenModes.querySelectorAll('[data-dev-mode]').forEach((b) => {
+                b.addEventListener('click', () => {
+                    if (typeof startModeByIndex === 'function') startModeByIndex(Number(b.dataset.devMode));
+                });
+            });
+            syncHiddenModesCollapse();
             this._initTooltips();
 
             // Podpięcie przycisków paska narzędziowego i zwijania skrzydeł
@@ -3913,16 +3970,6 @@
             if (!body) return;
 
             body.innerHTML =
-                this._sectionHtml('dev_modes', '🎮 Tryby gry (ukryte + Bot)', 'gold', `
-                    <div class="dev-grid-2" style="gap:5px;">
-                        <button class="dev-btn xs" data-dev-mode="0" title="Ukryty w menu: 2 Graczy na jednej klawiaturze (WASD + L ; ' vs Strzałki + Num1–3)">⚔️ 2 Graczy (1 Kl.)</button>
-                        <button class="dev-btn xs" data-dev-mode="3" title="Ukryty w menu: Tryb Pokazowy (Bot vs Bot)">🤖 Bot vs Bot</button>
-                        <button class="dev-btn xs" data-dev-mode="4" title="Ukryty w menu: Korwin vs Korwin (2P — „Proszę Pani!”)">🎩⚔️🎩 Korwin vs Korwin</button>
-                        <button class="dev-btn xs" data-dev-mode="1" title="1P: Korwin vs Bot (Strzałki + Z X C)">🎩 Korwin vs Bot</button>
-                        <button class="dev-btn xs" data-dev-mode="2" title="1P: Nieuczesana vs Bot (Strzałki + Z X C)">🎧 Nieuczesana vs Bot</button>
-                        <button class="dev-btn xs" data-dev-mode="online" title="Otwórz pokój Online P2P">🌐 Online P2P</button>
-                    </div>
-                `) +
                 this._sectionHtml('live_inspector', '🔍 Live Inspektor Stanu', '', `
                     <div class="dev-row-between">
                         <div class="dev-row">
@@ -3944,17 +3991,6 @@
                 this._sectionHtml('mechanics', '⚙️ Mechaniki & Stałe', '', this._mechanicsHtml());
 
             this._bindSectionToggles(body);
-
-            body.querySelectorAll('[data-dev-mode]').forEach((b) => {
-                b.addEventListener('click', () => {
-                    const m = b.dataset.devMode;
-                    if (m === 'online') {
-                        if (window.OnlineP2P) window.OnlineP2P.openModal();
-                    } else if (typeof startModeByIndex === 'function') {
-                        startModeByIndex(Number(m));
-                    }
-                });
-            });
 
             body.querySelectorAll('[data-av]').forEach((b) => {
                 b.addEventListener('click', () => {
