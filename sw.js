@@ -1,4 +1,4 @@
-const CACHE_NAME = 'korwin-nieu-pwa-v0.2.2';
+const CACHE_NAME = 'korwin-nieu-pwa-v0.2.3';
 const CORE_ASSETS = [
     './',
     './index.html',
@@ -15,7 +15,9 @@ const CORE_ASSETS = [
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME)
-            .then((cache) => cache.addAll(CORE_ASSETS))
+            .then((cache) => Promise.all(
+                CORE_ASSETS.map((u) => fetch(new Request(u, { cache: 'no-cache' })).then((r) => (r.ok ? cache.put(u, r) : null)).catch(() => {}))
+            ))
             .then(() => self.skipWaiting())
     );
 });
@@ -38,9 +40,9 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Network-first z fallbackiem do cache: online zawsze najświeższa wersja, offline działa z cache!
+    // Network-first z wymuszoną rewalidacją ETag (cache: 'no-cache') — przebija max-age=600 GitHub Pages!
     event.respondWith(
-        fetch(req)
+        fetch(new Request(req, { cache: 'no-cache' }))
             .then((res) => {
                 if (res && res.ok) {
                     const copy = res.clone();
