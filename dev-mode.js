@@ -63,6 +63,7 @@
         w.shieldEnergy = w.shieldMaxEnergy;
         w.shieldActive = false;
         w.shieldDepleted = false;
+        w.shieldHoldTimer = 0;
         w.shieldRechargeTimer = 0;
         w.onLadder = null;
         w.ladderCooldown = 0;
@@ -763,16 +764,40 @@
             id: 'k_shield_on',
             group: 'korwin_magic',
             char: 'korwin',
-            label: '🛡️ Tarcza Logiki (100%)',
-            desc: 'Aktywuje tarczę na 100% z losowym argumentem logicznym',
+            label: '🛡️ Tarcza Logiki (użycie 100%)',
+            desc: 'Aktywuje i podtrzymuje tarczę na 100% przez 2.2s (argument pojawia się dopiero przy odbiciu ciosu)',
             apply(w) {
                 if (!w.isKorwin) return;
                 w.shieldEnergy = w.shieldMaxEnergy;
                 w.shieldDepleted = false;
                 w.shieldActive = true;
-                w.shieldArgText = KORWIN_LOGICAL_ARGUMENTS[Math.floor(Math.random() * KORWIN_LOGICAL_ARGUMENTS.length)];
-                w.shieldArgTimer = 0.85;
+                w.shieldHoldTimer = 2.2;
                 w.say('LOGIKA I ARGUMENTY CHROŃCIE!', 1.2);
+            }
+        },
+        {
+            id: 'k_shield_block',
+            group: 'korwin_magic',
+            char: 'korwin',
+            label: '⚖️ Tarcza + blok ataku (argument przy zwarciu)',
+            desc: 'Stawia tarczę Korwina i wysyła w nią zaklęcie rywala — w punkcie zwarcia wyskakuje logiczny argument odbijający atak!',
+            apply(w, foe) {
+                if (!w.isKorwin) return;
+                w.shieldEnergy = w.shieldMaxEnergy;
+                w.shieldDepleted = false;
+                w.shieldActive = true;
+                w.shieldHoldTimer = 2.2;
+                if (foe) {
+                    foe.x = Math.max(80, Math.min(WORLD_W - 80, w.x + w.facing * 200));
+                    foe.facing = -w.facing;
+                    if (typeof foe.fireSingleNieuBolt === 'function' && !foe.isKorwin) {
+                        foe.fireSingleNieuBolt(0, 1, ++foe.burstCounter);
+                    } else {
+                        w.takeDamage(28, -w.facing * 40, false);
+                    }
+                } else {
+                    w.takeDamage(28, -w.facing * 40, false);
+                }
             }
         },
         {
@@ -780,12 +805,13 @@
             group: 'korwin_magic',
             char: 'korwin',
             label: '🛡️ Tarcza (1/4 energii)',
-            desc: 'Ustawia energię tarczy na 25% (1 z 4 etapów)',
+            desc: 'Ustawia energię tarczy na 25% (1 z 4 etapów) i podtrzymuje ją przez 2s',
             apply(w) {
                 if (!w.isKorwin) return;
                 w.shieldEnergy = w.shieldStageEnergy;
                 w.shieldDepleted = false;
                 w.shieldActive = true;
+                w.shieldHoldTimer = 2.0;
             }
         },
         {
@@ -1264,6 +1290,7 @@
         k_prosze_pana_depleted: 'Przytrzymaj L (Num1) ≥0.30s na cooldownie (pełna animacja, niewyraźnie)',
         k_prosze_pana_window: 'Przez 1.9s po użyciu Proszę Pana (okno kontry Foto)',
         k_shield_on: 'Trzymaj \' (Num3)',
+        k_shield_block: 'Trzymaj \' (Num3) gdy leci zaklęcie Nieuczesanej — argument wyskakuje przy zwarciu!',
         k_shield_low: 'Po 1 odepchnięciu lub kilku blokach tarczą',
         k_shield_depleted: 'Zużycie energii tarczy do 0% (odbudowa 4×1.3s)',
         n_crazy_laugh_left: 'Num2 (;) z bliska (≤125px) gdy Korwin patrzy w lewo (lewe ucho)',
@@ -1382,6 +1409,7 @@
         k_prosze_pana: 'Słynny mem JKM z odwracaniem/myleniem zwrotów („Proszę Pana!” do kobiety, „Proszę Pani!” do mężczyzny).',
         k_prosze_pana_depleted: 'Niewyraźna dykcja JKM — mimo pełnego gestu wychodzi niezrozumiałe mamrotanie.',
         k_shield_on: 'Tarcza „Logika i argumenty” — nawiązanie do powtarzanych przez JKM argumentów (m.in. rurkowce, wolny rynek, chcącemu nie dzieje się krzywda).',
+        k_shield_block: 'Przy zwarciu zaklęcia rywala z tarczą Korwina pojawia się konkretny logiczny argument (np. rurkowce, wolny rynek), który odbija atak.',
         k_steal_headphones: 'Zabranie słuchawek Nieuczesanej odcina ją od kolegów/streamerów podpowiadających jej na Discordzie.',
         k_raise_headphones: 'Podnoszenie słuchawek na czubku laski — podczas gdy słychać przecieki głosowe z Discorda.',
         n_crazy_laugh_left: 'Atak w lewe (zdrowe) ucho JKM — w przeciwieństwie do prawego, na które JKM przyznał w wywiadzie, że nie słyszy.',

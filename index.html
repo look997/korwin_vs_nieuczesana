@@ -1569,6 +1569,7 @@
                 this.shieldEnergy = this.shieldMaxEnergy;
                 this.shieldActive = false;
                 this.shieldDepleted = false;
+                this.shieldHoldTimer = 0;        // Wymuszone podtrzymanie tarczy (np. podgląd w DevMode)
                 this.shieldRechargeTimer = 0;
                 this.shieldStageDuration = 1.3; // 4 etapy = 5.2s
                 this.shieldArgText = KORWIN_LOGICAL_ARGUMENTS[0];
@@ -1671,20 +1672,24 @@
             takeDamage(amount, knockX = 0, heavy = false) {
                 if (this.invulnTimer > 0) return false;
 
-                // Tarcza Korwina blokuje ataki z przodu (lub większość trafień)
+                // Tarcza Korwina blokuje ataki — logiczny argument pojawia się DOPIERO przy zwarciu i odbija atak!
                 if (this.isKorwin && this.shieldActive) {
                     const drain = Math.max(0.22, amount * 0.0085);
                     this.shieldEnergy = Math.max(0, this.shieldEnergy - drain);
                     this.shieldRechargeTimer = 0;
                     const arg = KORWIN_LOGICAL_ARGUMENTS[Math.floor(Math.random() * KORWIN_LOGICAL_ARGUMENTS.length)];
                     this.shieldArgText = arg;
+                    const clashX = this.x + this.facing * 46;
+                    const clashY = this.y - 54;
                     sound.playShieldBlock();
-                    spawnParticles(this.x + this.facing * 24, this.y - 48, '#fde047', 10, 160, 140);
-                    addFloatingText(this.x, this.y - 104, `🛡️ ${arg}`, '#fde047', 12);
+                    spawnParticles(clashX, clashY, '#fde047', 14, 180, 150);
+                    spawnParticles(clashX, clashY, '#38bdf8', 8, 150, 140);
+                    addFloatingText(clashX, clashY - 12, `⚖️ ${arg}`, '#fde047', 13);
 
                     if (this.shieldEnergy <= 0.03) {
                         this.shieldEnergy = 0;
                         this.shieldActive = false;
+                        this.shieldHoldTimer = 0;
                         this.shieldDepleted = true;
                         addFloatingText(this.x, this.y - 122, '🛡️ TARCZA WYCZERPANA!', '#fb7185', 13);
                     }
@@ -1802,6 +1807,7 @@
                 if (this.meleeAnim > 0) this.meleeAnim = Math.max(0, this.meleeAnim - dt);
                 if (this.meleeCd > 0) this.meleeCd = Math.max(0, this.meleeCd - dt);
                 if (this.shieldPushCd > 0) this.shieldPushCd = Math.max(0, this.shieldPushCd - dt);
+                if (this.shieldHoldTimer > 0) this.shieldHoldTimer = Math.max(0, this.shieldHoldTimer - dt);
                 if (this.knockbackTimer > 0) this.knockbackTimer = Math.max(0, this.knockbackTimer - dt);
                 if (this.wobbleAirTimer > 0) this.wobbleAirTimer = Math.max(0, this.wobbleAirTimer - dt);
                 if (this.scoopAnim > 0) this.scoopAnim = Math.max(0, this.scoopAnim - dt);
@@ -2122,7 +2128,7 @@
                 // ---------------------------------------------------------
                 // TARCZA W KAWAŁKACH + ODBUDOWA SKOKOWA W 4 ETAPACH
                 // ---------------------------------------------------------
-                const wantsShield = inp.def && !this.charging && this.fajajajAnim <= 0 && this.airCaneWindup <= 0;
+                const wantsShield = (inp.def || this.shieldHoldTimer > 0) && !this.charging && this.fajajajAnim <= 0 && this.airCaneWindup <= 0;
                 if (wantsShield && !this.shieldDepleted && this.shieldEnergy > 0.04) {
                     if (!this.shieldActive) {
                         this.shieldActive = true;
@@ -4764,29 +4770,33 @@
         let frameLabelBoxes = [];
 
         function placeLabelBox(cx, bottomY, w, h) {
-            const pad = 4;
+            const pad = 6;
             let bx = Math.max(10, Math.min(WORLD_W - w - 10, cx - w / 2));
             let by = Math.max(10, Math.min(GROUND_Y - h - 6, bottomY - h));
 
-            const overlaps = (x, y) => frameLabelBoxes.some((b) =>
+            const findHit = (x, y) => frameLabelBoxes.find((b) =>
                 x < b.x + b.w + pad &&
                 x + w + pad > b.x &&
                 y < b.y + b.h + pad &&
                 y + h + pad > b.y
             );
 
-            // Najpierw próbuj przesuwać w górę
+            // Najpierw przesuwaj dokładnie ponad kolidujące pudełko (w górę)
             let tries = 0;
-            while (overlaps(bx, by) && by > 10 && tries < 18) {
-                by = Math.max(10, by - (h + pad + 2));
+            let hit = findHit(bx, by);
+            while (hit && by > 10 && tries < 24) {
+                by = Math.max(10, hit.y - h - pad);
+                hit = findHit(bx, by);
                 tries++;
             }
-            // Jeśli dotknęło sufitu i nadal koliduje -> próbuj w dół
-            if (overlaps(bx, by)) {
+            // Jeśli dotknęło sufitu i nadal koliduje -> przesuwaj dokładnie pod kolidujące pudełko (w dół)
+            if (hit) {
                 by = Math.max(10, bottomY - h);
                 tries = 0;
-                while (overlaps(bx, by) && by + h < GROUND_Y - 12 && tries < 18) {
-                    by += h + pad + 2;
+                hit = findHit(bx, by);
+                while (hit && by + h < GROUND_Y - 12 && tries < 24) {
+                    by = hit.y + hit.h + pad;
+                    hit = findHit(bx, by);
                     tries++;
                 }
             }
@@ -5943,17 +5953,12 @@
                 ctx.fill();
                 ctx.stroke();
 
-                // Złoty łuk aktualnej energii tarczy
+                // Złoty łuk aktualnej energii tarczy (argumenty pojawiają się dopiero przy zwarciu/odbiciu ataku!)
                 ctx.strokeStyle = '#fde047';
                 ctx.lineWidth = 6;
                 ctx.beginPath();
                 ctx.arc(w.x, w.y - 46, 57, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
                 ctx.stroke();
-
-                // Krążąca etykieta logicznego argumentu (bezkolizyjna!)
-                const orbitX = w.x + Math.cos(worldTime * 3.2) * 34;
-                const orbitY = w.y - 106 + Math.sin(worldTime * 4.5) * 6;
-                drawNonOverlappingText(orbitX, orbitY, `⚖️ ${w.shieldArgText}`, '900 11px Inter, sans-serif', '#fde047');
                 ctx.restore();
             }
 
@@ -6211,18 +6216,15 @@
                 const canCounter = foe.proszepanaActiveTimer > 0 && dist <= PROSZE_PANA_RANGE + 15;
                 const canClose = dist <= CLOSE_FOTO_RANGE && foe.castBrokenDownTimer <= 0 && foe.tumbleTimer <= 0;
                 if (canCounter || canClose) {
-                    ctx.save();
-                    ctx.font = '900 11px Inter, sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillStyle = canCounter ? '#fde047' : '#f9a8d4';
-                    ctx.fillText(
+                    drawNonOverlappingText(
+                        w.x,
+                        w.y - 98,
                         canCounter
                             ? `📸 TRZYMAJ ${w.getKeyLabel('atk1')} — KONTRA FOTO!`
                             : `📸 TRZYMAJ ${w.getKeyLabel('atk1')} (FOTO!)`,
-                        w.x,
-                        w.y - 98
+                        '900 11px Inter, sans-serif',
+                        canCounter ? '#fde047' : '#f9a8d4'
                     );
-                    ctx.restore();
                 }
             }
 
