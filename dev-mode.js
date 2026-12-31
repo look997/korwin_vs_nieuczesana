@@ -2227,6 +2227,11 @@
         // -----------------------------------------------------------------
         // INICJALIZACJA I OTWIERANIE / ZAMYKANIE
         // -----------------------------------------------------------------
+        isLocalDevHost() {
+            const h = window.location.hostname;
+            return h === 'localhost' || h === '127.0.0.1' || h === '::1' || h === '[::1]';
+        },
+
         init() {
             const urlHasDev = this.hasUrlDevParam();
             const storedActive = this._readStore('kvn_dev_active', '0') === '1';
@@ -2234,7 +2239,7 @@
             this.hideArena = this._readStore('kvn_dev_hide_arena', '0') === '1';
             this.hideOnline = this._readStore('kvn_dev_hide_online', '0') === '1';
             this.hideControls = this._readStore('kvn_dev_hide_controls', '0') === '1';
-            this.hotReloadEnabled = this._readStore('kvn_dev_hot_reload', '1') !== '0';
+            this.hotReloadEnabled = this.isLocalDevHost() && this._readStore('kvn_dev_hot_reload', '1') !== '0';
             this.dockCollapsed = this._readJsonStore('kvn_dev_docks', { left: false, right: false, bottom: false });
             this.dockCollapsed.bottom = false; // Dolny panel zwijany przez własne podpanele
             this.sectionCollapsed = this._readJsonStore('kvn_dev_sections', { ...DEFAULT_COLLAPSED });
@@ -2251,12 +2256,18 @@
                 this.timeScale = Number(savedCfg.timeScale) || 1.0;
             }
 
+            // Ładne ciemne tooltipy działają w całej grze (HUD, menu, przyciski i panele dev — zero domyślnych tooltipów przeglądarki!)
+            this._initTooltips();
+
             if (urlHasDev) {
                 document.body.classList.add('dev-param-enabled');
                 const devBtn = document.getElementById('devModeBtn');
                 if (devBtn) {
                     devBtn.addEventListener('click', () => this.toggle());
                 }
+            } else {
+                document.body.classList.remove('dev-param-enabled', 'dev-mode-open', 'dev-hide-hud', 'dev-hide-arena', 'dev-hide-online', 'dev-hide-controls');
+                return;
             }
 
             if (urlHasDev && storedActive) {
@@ -2359,6 +2370,13 @@
         // -----------------------------------------------------------------
         syncHotReload() {
             this.stopHotReload();
+            // Hot Reload działa WYŁĄCZNIE na lokalnym hoście (localhost / 127.0.0.1) — nigdy na GitHub Pages ani innych domenach!
+            if (!this.isLocalDevHost()) {
+                this.hotReloadEnabled = false;
+                this.hotReloadStatus = 'off';
+                this._updateHotReloadBadge();
+                return;
+            }
             if (!this.active || !this.hotReloadEnabled) {
                 this.hotReloadStatus = 'off';
                 this._updateHotReloadBadge();
@@ -2404,7 +2422,7 @@
         },
 
         _startHeadPolling() {
-            if (!this.active || !this.hotReloadEnabled) return;
+            if (!this.isLocalDevHost() || !this.active || !this.hotReloadEnabled) return;
             this.hotReloadStatus = 'poll';
             this._updateHotReloadBadge();
 
@@ -2506,6 +2524,11 @@
         _updateHotReloadBadge() {
             const btn = document.getElementById('devHotReloadBtn');
             if (!btn) return;
+            if (!this.isLocalDevHost()) {
+                btn.style.display = 'none';
+                return;
+            }
+            btn.style.display = '';
             const st = this.hotReloadStatus;
             const dotCls = st === 'sse' ? 'sse' : (st === 'poll' ? 'poll' : 'off');
             const txt = st === 'sse'
@@ -2513,9 +2536,10 @@
                 : (st === 'poll' ? 'Hot Reload (HTTP)' : (st === 'file' ? 'Hot Reload (file://)' : 'Hot Reload: OFF'));
             btn.innerHTML = `<span class="dev-hr-dot ${dotCls}"></span> ${txt}`;
             btn.classList.toggle('active', this.hotReloadEnabled && (st === 'sse' || st === 'poll'));
-            btn.title = st === 'file'
+            btn.setAttribute('data-dev-tip', st === 'file'
                 ? 'Na file:// Hot Reload nie działa — uruchom: node dev-server.mjs'
-                : 'Automatyczne odświeżanie przy zmianie plików (CSS na żywo, HTML/JS z zachowaniem stanu dev)';
+                : 'Automatyczne odświeżanie przy zmianie plików (CSS na żywo, HTML/JS z zachowaniem stanu dev)');
+            btn.removeAttribute('title');
         },
 
         // -----------------------------------------------------------------
@@ -2962,9 +2986,22 @@
                 tipEl.style.top = `${Math.round(top)}px`;
             };
 
+            // Zamień wszystkie istniejące atrybuty title w dokumencie na data-dev-tip (eliminuje domyślne systemowe tooltipy!)
+            const upgradeTitles = (root = document) => {
+                if (!root || !root.querySelectorAll) return;
+                root.querySelectorAll('[title]').forEach((node) => {
+                    const t = node.getAttribute('title');
+                    if (t && !node.getAttribute('data-dev-tip')) {
+                        node.setAttribute('data-dev-tip', t);
+                    }
+                    node.removeAttribute('title');
+                });
+            };
+            upgradeTitles(document);
+
             document.addEventListener('mouseover', (e) => {
-                const el = e.target && e.target.closest ? e.target.closest('[data-dev-tip], .dev-dock [title]') : null;
-                if (!el || !this.active) return;
+                const el = e.target && e.target.closest ? e.target.closest('[data-dev-tip], [title]') : null;
+                if (!el) return;
                 if (el === activeTarget) return;
                 const tipText = el.getAttribute('data-dev-tip') || el.getAttribute('title') || '';
                 if (!tipText) return;
