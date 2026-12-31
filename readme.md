@@ -1,6 +1,6 @@
-# ⚔️ Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha • 22:49 31-12-2026) ⚔️
+# ⚔️ Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha • 23:17 31-12-2026) ⚔️
 
-Z okazji powrotu Berkowicza do Korwina, wywajbowałem w **Neon Rozszerzony** w około godzinę gierkę: pojedynek z rzucania zaklęć przez Korwina i taką streamerkę Nieuczesaną, co też słynie z rzucania speli.
+Z okazji powrotu Berkowicza do Korwina, wywajbowałem w **Gemini Neon Rozszerzony** i **Gemini Neon Medium** gierkę: pojedynek z rzucania zaklęć przez Korwina i taką streamerkę Nieuczesaną, co też słynie z rzucania speli.
 
 Gra jest niewyważona, niedopracowana, ale ma kilka absurdalnie śmiesznych mechanik nawiązujących do Korwina i internetowego lore — więc pokazuję! Nie chce mi się jej dalej dłubać, ale może ktoś przejmie pochodnię i pobiegnie wajbować dalej? 🔥
 
@@ -69,9 +69,11 @@ Obecny system nie polega na wbijaniu sztywnych kombinacji klawiszy, tylko na **�
 * **Łańcuch Foto i kontr**: bliskość lub okno po `PROSZĘ PANA!` → prośba o Foto → w fazie `REQUEST` kontra skokiem na drabinę (`W`), a w fazie `POSE` wyścig: `„Zawsze się trochę...”` (`L`) vs lewacka brednia (`Num1`) vs miłe foto leczące Korwina.
 * **Konteksty z bliska i sytuacyjne**: pac laską w pupę (`L`), strącenie cylindra (`Num1`) i popychanie go o ścianę, śmiech w lewe vs głuche prawe ucho (`Num2`), poziomy dash przez Korwina → fikołek i wyskok laską (`S`), odepchnięcie tarczą (`'`).
 
+* **Finiszer Korwina: 🎆 Petardowy piesek Odi** — w decydującej rundzie tuż przed 0 HP Nieuczesana traci sterowanie, chwieje się, a wokół jej głowy kręcą się **grzebienie z rączką** (*DOBIJ JĄ!*). Korwin rzuca wtedy petardy → bucha gęsty siwy i czarny dym → wpada jego foksterier Odi (słychać pisk Nieuczesanej i radosne szczekanie Odiego) → dym opada, Odi radośnie skacze na tylnych łapach do głaszczącego go Korwina, a Nieuczesana leży z krzyżykami zamiast oczu!
+
 ### 🚧 Czego jeszcze NIE MA (TODO — kolejne wersje):
 * **Klasyczne Kombosy (input combos)** — konkretna sekwencja przycisków wciśniętych w odpowiedniej kolejności, która odpala osobny, dedykowany atak specjalny.
-* **Finiszery** — specjalne, widowiskowe wykończenia przy dobijaniu przeciwnika na koniec rundy/meczu.
+* **Kolejne Finiszery** — m.in. dedykowany finiszer Nieuczesanej.
 
 ---
 

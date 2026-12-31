@@ -104,6 +104,10 @@
         w.backfallTimer = 0;
         w.rollSpringTimer = 0;
         w.dashTripCd = 0;
+        w.finishHimTimer = 0;
+        w.deadPose = false;
+        w.pettingOdiTimer = 0;
+        if (typeof finisherEvent !== 'undefined') finisherEvent = null;
         droppedHeadphones = null;
         w.crouching = false;
         w.dashCd = 0;
@@ -149,6 +153,41 @@
     // ---------------------------------------------------------------------
     const STATE_CATALOG = [
         // --- KORWIN: DRABINA I GIPS ---
+        {
+            id: 'k_finisher_odi',
+            group: 'korwin_magic',
+            char: 'korwin',
+            label: '🎆 Finiszer: Petardowy piesek Odi!',
+            desc: 'Korwin rzuca petardy w Nieuczesaną → gęsty siwy i czarny dym → wpada piesek Odi (pisk i szczekanie) → dym opada, Odi skacze do Korwina, Korwin go głaszcze, Nieuczesana leży z krzyżykami zamiast oczu',
+            apply(w) {
+                if (!w.isKorwin) return;
+                const foe = w === p1 ? p2 : p1;
+                if (!foe || foe.isKorwin) return;
+                finisherEvent = null;
+                foe.deadPose = false;
+                foe.hp = 1;
+                foe.finishHimTimer = 4.6;
+                startOdiFinisher(w, foe);
+            }
+        },
+        {
+            id: 'n_finish_him_dizzy',
+            group: 'nieu',
+            char: 'nieu',
+            label: '💫 Finish Her! (chwieje się + grzebienie)',
+            desc: 'Ustawia Nieuczesaną na 1 HP tuż przed końcem — nie może sterować, chwieje się, wokół głowy kręcą się grzebienie (gotowa na Finiszer Korwina)',
+            apply(w) {
+                if (w.isKorwin) return;
+                finisherEvent = null;
+                w.deadPose = false;
+                w.hp = 1;
+                w.finishHimTimer = 4.6;
+                w.vx = 0;
+                w.y = GROUND_Y;
+                w.onGround = true;
+                w.say('Ojoj... kręci mi się w głowie...', 2.0);
+            }
+        },
         {
             id: 'k_backfall_roll',
             group: 'korwin_ladder',
@@ -1419,6 +1458,8 @@
 
     // Mapa: jak WPROST w grze wywołać dany stan (klawisze / warunek)
     const STATE_TRIGGERS = {
+        k_finisher_odi: 'W decydującej rundzie sprowadź Nieuczesaną do 1 HP (chwieje się z grzebieniami) → naciśnij Z / X (lub L / ;)',
+        n_finish_him_dizzy: 'Sprowadź HP Nieuczesanej do 0 w decydującej rundzie (Korwin ma już 1 wygraną rundę lub trwa dogrywka)',
         k_backfall_roll: 'Poziomy dash (C / Num3) Nieuczesanej po ziemi przez Korwina → wciśnij ↓ (lub S) w trakcie upadku na plecy',
         k_backfall_vault: 'W trakcie upadku na plecy po przeskoku Nieuczesanej wciśnij ↓ (lub S) mając laskę → niski fikołek po ziemi i sprężyste wybicie na lasce',
         k_on_ladder: 'W + S (↑ + ↓) w locie (bez gipsu i z kapeluszem)',
@@ -1526,6 +1567,8 @@
         k_prosze_pana: ['s_clean', 's_mid_range'],
         k_prosze_pana_depleted: ['s_clean', 's_mid_range', 'k_prosze_pana'],
         k_prosze_pana_window: ['s_clean', 's_mid_range'],
+        k_finisher_odi: ['s_clean', 's_mid_range', 'n_finish_him_dizzy'],
+        n_finish_him_dizzy: ['s_clean', 's_mid_range'],
         k_backfall_roll: ['s_clean', 's_close_range'],
         k_backfall_vault: ['s_clean', 's_close_range', 'k_backfall_roll'],
         n_crazy_laugh_left: ['s_clean', 's_close_range'],
@@ -1563,6 +1606,8 @@
 
     // Wyjaśnienia prawdziwych memów / nawiązań lore dla stanów, mechanik i akcji
     const MEME_EXPLANATIONS_STATE = {
+        k_finisher_odi: 'Prawdziwy lore Korwina: jego pies Odi uwielbia petardy i fajerwerki — Korwin wielokrotnie podawał Odiego jako przykład w dyskusjach przeciwko zakazowi fajerwerków w Sylwestra.',
+        n_finish_him_dizzy: 'Nawiązanie do pseudonimu Nieuczesanej — w stanie oszołomienia tuż przed nokautem zamiast gwiazdek kręcą się wokół jej głowy grzebienie.',
         k_on_ladder: 'Nawiązanie do słynnej aluminiowej drabiny, z której JKM spadł podczas prac w domu i złamał stopę.',
         k_ladder_abandoned: 'Aluminiowa drabina z realnego incydentu JKM pozostawiona na arenie jako przeszkoda.',
         k_ladder_wobble: 'Chwiejąca się aluminiowa drabina tuż przed słynnym upadkiem JKM.',
@@ -2455,7 +2500,8 @@
                 freezeFlags: this.freezeFlags,
                 freezeAI: this.freezeAI,
                 showOverlay: this.showOverlay,
-                timeScale: this.timeScale
+                timeScale: this.timeScale,
+                globalSearch: this.globalSearch
             }));
         },
 
@@ -2468,6 +2514,8 @@
             this.showOverlay = false;
             this.simPaused = false;
             this.timeScale = 1.0;
+            this.globalSearch = '';
+            this.textSearch = '';
             this.hideHud = false;
             this.hideArena = false;
             this.hideOnline = false;
@@ -2476,6 +2524,12 @@
             this.sectionCollapsed = { ...DEFAULT_COLLAPSED };
             this.stopSequence();
             this.stopStateLoop();
+            this.stopKeyActionLoop();
+
+            const gSearch = document.getElementById('devGlobalSearch');
+            const gClear = document.getElementById('devGlobalSearchClear');
+            if (gSearch) gSearch.value = '';
+            if (gClear) gClear.style.display = 'none';
 
             this._writeStore('kvn_dev_hide_hud', '0');
             this._writeStore('kvn_dev_hide_arena', '0');
@@ -2485,6 +2539,7 @@
             this._saveCollapsedState();
             this._applyLayoutClasses();
             this.renderAll();
+            this.applyGlobalSearch();
         },
 
         hasUrlDevParam() {
@@ -2524,6 +2579,7 @@
                 this.freezeAI = Boolean(savedCfg.freezeAI);
                 this.showOverlay = Boolean(savedCfg.showOverlay);
                 this.timeScale = Number(savedCfg.timeScale) || 1.0;
+                this.globalSearch = typeof savedCfg.globalSearch === 'string' ? savedCfg.globalSearch : '';
             }
 
             // Ładne ciemne tooltipy działają w całej grze (HUD, menu, przyciski i panele dev — zero domyślnych tooltipów przeglądarki!)
@@ -3635,15 +3691,19 @@
 
             const gSearch = bottom.querySelector('#devGlobalSearch');
             const gClear = bottom.querySelector('#devGlobalSearchClear');
+            gSearch.value = this.globalSearch || '';
+            gClear.style.display = this.globalSearch ? 'inline-flex' : 'none';
             gSearch.addEventListener('input', (e) => {
                 this.globalSearch = e.target.value;
                 gClear.style.display = this.globalSearch ? 'inline-flex' : 'none';
+                this._saveSettings();
                 this.applyGlobalSearch();
             });
             gClear.addEventListener('click', () => {
                 this.globalSearch = '';
                 gSearch.value = '';
                 gClear.style.display = 'none';
+                this._saveSettings();
                 this.applyGlobalSearch();
                 gSearch.focus();
             });

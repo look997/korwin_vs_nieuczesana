@@ -77,6 +77,8 @@
         '⌨️': '<rect x="2.8" y="6" width="18.4" height="12" rx="2.4" fill="#1e293b" stroke="#7dd3fc" stroke-width="1.6"/><path d="M6 10h2M10 10h2M14 10h2M7 14h10" stroke="#fde047" stroke-width="1.8" stroke-linecap="round"/>',
 
         // Efekty, emocje, stany, kropki
+        '🎆': '<circle cx="12" cy="12" r="2.2" fill="#fde047"/><path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21M5.6 5.6l3.2 3.2M15.2 15.2l3.2 3.2M18.4 5.6l-3.2 3.2M8.8 15.2l-3.2 3.2" stroke="#f97316" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="3" r="1.3" fill="#fde047"/><circle cx="21" cy="12" r="1.3" fill="#38bdf8"/><circle cx="3" cy="12" r="1.3" fill="#f472b6"/>',
+        '🐾': '<ellipse cx="12" cy="15.2" rx="4.2" ry="3.4" fill="#d97706" stroke="#fde68a" stroke-width="1"/><circle cx="7" cy="9.8" r="1.7" fill="#d97706"/><circle cx="10.3" cy="7.5" r="1.7" fill="#d97706"/><circle cx="13.7" cy="7.5" r="1.7" fill="#d97706"/><circle cx="17" cy="9.8" r="1.7" fill="#d97706"/>',
         '✦': '<path d="M12 2.5L14.5 9.5 21.5 12 14.5 14.5 12 21.5 9.5 14.5 2.5 12 9.5 9.5 12 2.5z" fill="#fde047"/>',
         '✨': '<path d="M10 3l1.7 4.8L16.5 9.5 11.7 11.2 10 16 8.3 11.2 3.5 9.5 8.3 7.8 10 3z" fill="#fde047"/><path d="M18 13l.9 2.6L21.5 16.5l-2.6.9L18 20l-.9-2.6-2.6-.9 2.6-.9L18 13z" fill="#7dd3fc"/>',
         '💥': '<path d="M12 2l2.3 5.2L20 5l-2.8 5.2L22 13l-5.5 1.8L18 21l-5.5-3L8 21l.8-6.2L3 12.5l4.8-2.5L5.5 4.5l5.2 2.7L12 2z" fill="#fb923c" stroke="#fde047" stroke-width="1.1" stroke-linejoin="round"/>',
