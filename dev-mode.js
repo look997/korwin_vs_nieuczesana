@@ -2259,7 +2259,7 @@
                 }
             }
 
-            if (storedActive) {
+            if (urlHasDev && storedActive) {
                 this.open();
                 this._restoreHotReloadSnapshot();
             }
