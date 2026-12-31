@@ -38,11 +38,11 @@
             gap: 10px;
         }
 
-        /* Górny pasek HUD */
+        /* Górny pasek HUD — zero layout shift przy zmianach tekstu i liczb */
         .hud-bar {
             width: 100%;
             display: grid;
-            grid-template-columns: 1fr auto 1fr;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
             align-items: center;
             gap: 12px;
             background: rgba(15, 23, 42, 0.85);
@@ -69,10 +69,30 @@
             align-items: center;
             justify-content: space-between;
             width: 100%;
+            height: 22px;
             gap: 8px;
             font-weight: 800;
             font-size: 0.92rem;
             letter-spacing: 0.01em;
+            white-space: nowrap;
+        }
+
+        .hud-name-row > span:first-child {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #p1HpText,
+        #p2HpText {
+            flex-shrink: 0;
+            min-width: 92px;
+            font-variant-numeric: tabular-nums;
+            text-align: right;
+        }
+
+        .hud-fighter.right #p2HpText {
+            text-align: left;
         }
 
         .hud-fighter.right .hud-name-row {
@@ -131,17 +151,34 @@
         }
 
         .status-strip {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            grid-template-rows: 16px 16px;
+            column-gap: 8px;
+            row-gap: 2px;
+            width: 100%;
+            height: 34px;
             font-size: 0.72rem;
+            line-height: 16px;
             font-weight: 700;
+            font-variant-numeric: tabular-nums;
             color: #cbd5e1;
-            min-height: 18px;
+            overflow: hidden;
         }
 
-        .hud-fighter.right .status-strip {
-            justify-content: flex-end;
+        .status-strip > span {
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .status-strip > span:nth-child(3) {
+            grid-column: 1 / -1;
+        }
+
+        .hud-fighter.right .status-strip > span {
+            text-align: right;
         }
 
         .hud-center {
@@ -151,18 +188,26 @@
             justify-content: center;
             gap: 4px;
             min-width: 96px;
+            flex-shrink: 0;
         }
 
         .timer-pill {
             font-variant-numeric: tabular-nums;
             font-size: 1.35rem;
             font-weight: 900;
+            min-width: 84px;
+            text-align: center;
             padding: 4px 12px;
             border-radius: 12px;
             background: rgba(30, 41, 59, 0.9);
             border: 1px solid rgba(250, 204, 21, 0.45);
             color: #fde047;
             box-shadow: 0 0 14px rgba(250, 204, 21, 0.2);
+        }
+
+        #soundToggleBtn {
+            min-width: 32px;
+            text-align: center;
         }
 
         .hud-mini-btns {
@@ -639,6 +684,17 @@
         const PROSZE_PANA_RANGE = 265;
         const CLOSE_FOTO_RANGE = 130;
 
+        const KORWIN_MUMBLED_PROSZE_PANA = [
+            "prszpn... mrml...!",
+            "p-p-prszpnaa...!",
+            "pszzzpana... eee..."
+        ];
+        const KORWIN_MUMBLED_PROSZE_PANI = [
+            "prszpni... mrml...!",
+            "p-p-prszpnii...!",
+            "pszzzpani... eee..."
+        ];
+
         // Listy tekstów i memów
         const KORWIN_LOGICAL_ARGUMENTS = [
             "RURKOWCE!",
@@ -894,7 +950,9 @@
         const keysDown = new Set();
         const tapCounters = {
             h1Atk1: 0,
-            h2Atk1: 0
+            h2Atk1: 0,
+            h1Atk2: 0,
+            h2Atk2: 0
         };
         const touchState = {
             left: false,
@@ -912,6 +970,34 @@
         function isH2Atk1Code(code) {
             return code === 'Numpad1' || code === 'Comma';
         }
+        function isH1Atk2Code(code) {
+            return code === 'Semicolon';
+        }
+        function isH2Atk2Code(code) {
+            return code === 'Numpad2' || code === 'Period';
+        }
+
+        function isEditableTarget(target) {
+            if (!target || target.nodeType !== 1) return false;
+            const tag = target.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+            return Boolean(target.isContentEditable || (target.closest && target.closest('[contenteditable="true"]')));
+        }
+
+        const GAME_PREVENT_CODES = new Set([
+            'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+            'Quote', 'Slash', 'Semicolon', 'Comma', 'Period'
+        ]);
+
+        function isBrowserQuickFindKey(e) {
+            return e.code === 'Quote' || e.code === 'Slash' || e.key === "'" || e.key === '/' || e.key === '"' || e.key === '?';
+        }
+
+        function shouldPreventGameKey(e) {
+            if (e.ctrlKey || e.metaKey || e.altKey) return false;
+            if (isEditableTarget(e.target)) return false;
+            return GAME_PREVENT_CODES.has(e.code) || isBrowserQuickFindKey(e);
+        }
 
         window.addEventListener('keydown', (e) => {
             const code = e.code;
@@ -921,16 +1007,20 @@
                 if (window.DevMode) window.DevMode.toggle();
                 return;
             }
-            if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) {
+            if (isEditableTarget(e.target)) {
                 return;
             }
             if (window.DevMode && window.DevMode.handleKeydown(e)) {
                 return;
             }
 
-            // Blokuj domyślne przewijanie strony klawiszami gry
-            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+            // Twarde blokowanie akcji przeglądarki (Firefox Quick Find na ' i /, przewijanie na Space/Strzałkach)
+            // ZAWSZE przed e.repeat, bo trzymanie tarczy (') wysyła ciąg zdarzeń repeat!
+            if (shouldPreventGameKey(e)) {
                 e.preventDefault();
+                if (isBrowserQuickFindKey(e)) {
+                    e.stopPropagation();
+                }
             }
 
             if (e.repeat) return;
@@ -997,25 +1087,45 @@
             }
 
             keysDown.add(code);
+            if (e.key === "'" && code !== 'Quote') keysDown.add('Quote');
+            if (e.key === '/' && code !== 'Slash') keysDown.add('Slash');
             if (isH1Atk1Code(code)) tapCounters.h1Atk1++;
             if (isH2Atk1Code(code)) tapCounters.h2Atk1++;
-        });
+            if (isH1Atk2Code(code)) tapCounters.h1Atk2++;
+            if (isH2Atk2Code(code)) tapCounters.h2Atk2++;
+        }, { capture: true });
+
+        // Dodatkowe obwarowanie keypress dla Firefoksa (Quick Find na ' i /)
+        window.addEventListener('keypress', (e) => {
+            if (shouldPreventGameKey(e)) {
+                e.preventDefault();
+                if (isBrowserQuickFindKey(e)) {
+                    e.stopPropagation();
+                }
+            }
+        }, { capture: true });
 
         window.addEventListener('keyup', (e) => {
             keysDown.delete(e.code);
-        });
+            if (e.key === "'") keysDown.delete('Quote');
+            if (e.key === '/') keysDown.delete('Slash');
+            if (shouldPreventGameKey(e) && isBrowserQuickFindKey(e)) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }, { capture: true });
 
         window.addEventListener('blur', () => {
             keysDown.clear();
         });
 
-        function bindTouchButton(id, field, isTapAtk1 = false) {
+        function bindTouchButton(id, field, tapField = null) {
             const el = document.getElementById(id);
             if (!el) return;
             const onStart = (ev) => {
                 ev.preventDefault();
                 touchState[field] = true;
-                if (isTapAtk1) tapCounters.h1Atk1++;
+                if (tapField) tapCounters[tapField]++;
             };
             const onEnd = (ev) => {
                 ev.preventDefault();
@@ -1033,40 +1143,46 @@
         bindTouchButton('tRight', 'right');
         bindTouchButton('tJump', 'jump');
         bindTouchButton('tDown', 'down');
-        bindTouchButton('tAtk1', 'atk1Held', true);
-        bindTouchButton('tAtk2', 'atk2');
+        bindTouchButton('tAtk1', 'atk1Held', 'h1Atk1');
+        bindTouchButton('tAtk2', 'atk2', 'h1Atk2');
         bindTouchButton('tDef', 'def');
 
         function getHumanInput(controlType) {
             if (controlType === 'human1') {
-                const taps = tapCounters.h1Atk1;
+                const taps1 = tapCounters.h1Atk1;
+                const taps2 = tapCounters.h1Atk2;
                 tapCounters.h1Atk1 = 0;
+                tapCounters.h1Atk2 = 0;
                 return {
                     left: keysDown.has('KeyA') || touchState.left,
                     right: keysDown.has('KeyD') || touchState.right,
                     jump: keysDown.has('KeyW') || touchState.jump,
                     down: keysDown.has('KeyS') || touchState.down,
                     atk1Held: keysDown.has('KeyL') || touchState.atk1Held,
-                    atk1Taps: taps,
+                    atk1Taps: taps1,
                     atk2: keysDown.has('Semicolon') || touchState.atk2,
+                    atk2Taps: taps2,
                     def: keysDown.has('Quote') || touchState.def
                 };
             }
             if (controlType === 'human2') {
-                const taps = tapCounters.h2Atk1;
+                const taps1 = tapCounters.h2Atk1;
+                const taps2 = tapCounters.h2Atk2;
                 tapCounters.h2Atk1 = 0;
+                tapCounters.h2Atk2 = 0;
                 return {
                     left: keysDown.has('ArrowLeft'),
                     right: keysDown.has('ArrowRight'),
                     jump: keysDown.has('ArrowUp'),
                     down: keysDown.has('ArrowDown'),
                     atk1Held: keysDown.has('Numpad1') || keysDown.has('Comma'),
-                    atk1Taps: taps,
+                    atk1Taps: taps1,
                     atk2: keysDown.has('Numpad2') || keysDown.has('Period'),
+                    atk2Taps: taps2,
                     def: keysDown.has('Numpad3') || keysDown.has('Slash')
                 };
             }
-            return { left: false, right: false, jump: false, down: false, atk1Held: false, atk1Taps: 0, atk2: false, def: false };
+            return { left: false, right: false, jump: false, down: false, atk1Held: false, atk1Taps: 0, atk2: false, atk2Taps: 0, def: false };
         }
 
         // =========================================================================
@@ -1097,21 +1213,25 @@
                 this.stunTimer = 0;
                 this.tumbleTimer = 0;
 
-                // Ładowanie Korwina (mashowanie L / Num1)
+                // Ładowanie Korwina: AJSEM->TIBITI->OOOOO!! na ; / Num2 (odblokowane po 3 trafieniach!)
+                this.ajsemHits = 0;
                 this.charging = false;
                 this.chargeTime = 0;
                 this.maxCharge = 1.65;
                 this.mashWindow = 0;
                 this.atk1HeldTime = 0;
                 this.atk1WasHeld = false;
+                this.atk2WasHeld = false;
                 this.proszePanaTriggeredOnHold = false;
                 this.proszepanaCd = 0;
                 this.proszepanaActiveTimer = 0;
 
-                // Osobne falujące FAJAJAJJ!!
+                // Falujące FAJAJAJJ!! na L / Num1 (3 stopnie siły jak porcje Nieuczesanej!)
                 this.fajajajCd = 0;
                 this.fajajajAnim = 0;
                 this.fajajajStaff = null;
+                this.fajajajQueued = 0;
+                this.fajajajReleaseTimer = 0;
 
                 // Tarcza Korwina w kawałkach + skokowa odbudowa w 4 etapach
                 this.shieldMaxEnergy = 2.6;
@@ -1231,7 +1351,54 @@
                 if (this.castWarnCd > 0) this.castWarnCd = Math.max(0, this.castWarnCd - dt);
                 if (this.fajajajAnim > 0) {
                     this.fajajajAnim = Math.max(0, this.fajajajAnim - dt);
-                    if (this.fajajajAnim <= 0) this.fajajajStaff = null;
+                }
+
+                // Fizyka laski odłożonej/upuszczonej przy FAJAJAJJ!! (spadanie z dowolnej wysokości + magiczny powrót do ręki)
+                if (this.fajajajStaff) {
+                    const st = this.fajajajStaff;
+                    if (st.state === 'falling') {
+                        st.vy += GRAVITY * 0.95 * dt;
+                        st.x += st.vx * dt;
+                        st.y += st.vy * dt;
+                        st.rot += st.vrot * dt;
+                        st.x = Math.max(40, Math.min(WORLD_W - 40, st.x));
+                        if (st.y >= GROUND_Y - 5) {
+                            st.y = GROUND_Y - 5;
+                            st.vx = 0;
+                            st.vy = 0;
+                            st.vrot = 0;
+                            st.rot = 0;
+                            st.state = 'grounded';
+                            sound.tone(240, 120, 0.06, 'triangle', 0.05);
+                        }
+                    } else if (st.state === 'grounded') {
+                        if (this.fajajajAnim <= 0) {
+                            st.state = 'returning';
+                            st.returnTimer = 0;
+                            sound.tone(360, 780, 0.14, 'sine', 0.06);
+                        }
+                    } else if (st.state === 'returning') {
+                        st.returnTimer = (st.returnTimer || 0) + dt;
+                        const handX = this.x + this.facing * 15;
+                        const handY = this.y - 44;
+                        const dx = handX - st.x;
+                        const dy = handY - st.y;
+                        const dist = Math.hypot(dx, dy);
+                        const pullSpeed = Math.max(620, dist * 10.5);
+                        const step = pullSpeed * dt;
+                        if (dist <= Math.max(18, step) || st.returnTimer > 0.55) {
+                            this.fajajajStaff = null;
+                            spawnParticles(handX, handY, '#38bdf8', 8, 120, 120);
+                        } else {
+                            st.x += (dx / dist) * step;
+                            st.y += (dy / dist) * step;
+                            const targetRot = -Math.PI * 0.42 * this.facing;
+                            st.rot += (targetRot - st.rot) * Math.min(1, dt * 14);
+                            if (Math.random() < 0.75) {
+                                spawnParticles(st.x, st.y, Math.random() < 0.5 ? '#38bdf8' : '#fde047', 1, 70, 70);
+                            }
+                        }
+                    }
                 }
                 if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
                 if (this.speechTimer > 0) {
@@ -1625,8 +1792,9 @@
                 }
 
                 // ---------------------------------------------------------
-                // KLAWISZ L (lub Num1): MASH AJSEM->TIBITI->OOOOO | PRZYTRZYMANIE: PROSZĘ PANA/PANI!
-                // W gipsie: podczas chodzenia (podpiera się laską) oraz w locie NIE MOŻNA ładować ani rzucać AJSEM!
+                // ZAMIANA KLAWISZY KORWINA:
+                // L (Num1): klikanie 1-3x -> FAJAJAJJ!! (3 stopnie siły) | trzymanie -> PROSZĘ PANA/PANI! (zawsze puszczane!)
+                // ; (Num2): mashowanie -> AJSEM -> TIBITI -> OOOOO!! (odblokowane po 3 trafieniach!)
                 // ---------------------------------------------------------
                 const walkingInCast = inCast && this.onGround && !this.onLadder && (moveDir !== 0 || Math.abs(this.vx) > 35);
                 const airborneInCast = inCast && !this.onGround && !this.onLadder;
@@ -1636,8 +1804,79 @@
                     this.charging = false;
                     this.chargeTime = 0;
                     this.mashWindow = 0;
+                    this.fajajajQueued = 0;
                 }
 
+                // 1) Przytrzymanie L / Num1 (0.30s) -> PROSZĘ PANA! / PROSZĘ PANI! (PUSZCZANE ZAWSZE!)
+                if (inp.atk1Held) {
+                    this.atk1HeldTime += dt;
+                    this.atk1WasHeld = true;
+
+                    if (this.atk1HeldTime >= 0.30 && !this.proszePanaTriggeredOnHold) {
+                        this.proszePanaTriggeredOnHold = true;
+                        this.charging = false;
+                        this.chargeTime = 0;
+                        this.mashWindow = 0;
+                        this.fajajajQueued = 0;
+                        this.castProszePana(foe);
+                    }
+                } else {
+                    this.atk1HeldTime = 0;
+                    this.atk1WasHeld = false;
+                    this.proszePanaTriggeredOnHold = false;
+                }
+
+                // 2) Klikanie L / Num1 -> FAJAJAJJ!! (3 stopnie siły: 1/2/3 kliknięcia, jak spele Nieuczesanej)
+                if (inp.atk1Taps > 0 && !this.proszePanaTriggeredOnHold && !this.shieldActive) {
+                    if (walkingInCast) {
+                        if (this.castWarnCd <= 0) {
+                            this.castWarnCd = 0.85;
+                            addFloatingText(this.x, this.y - 102, '🦯 PODPIERA SIĘ LASKĄ — STAŃ!', '#fca5a5', 12);
+                        }
+                    } else if (airborneInCast) {
+                        if (!this.droppedStaff && this.airCaneWindup <= 0 && this.fajajajCd <= 0 && this.confusedTimer <= 0) {
+                            this.airCaneWindup = 0.25;
+                            this.fajajajCd = 1.55;
+                            this.say("FA-JA-JAJJ?! OOO LASKA!!", 1.1);
+                            sound.playFajajaj();
+                            addFloatingText(this.x, this.y - 108, `⚡ NIESTABILNE! ŁAP LASKĘ (${castDownKey})!`, '#fde047', 12);
+                        }
+                    } else if (this.confusedTimer > 0) {
+                        if (this.confusedCastCd <= 0) {
+                            this.fireConfusedMaleYyy();
+                            this.confusedCastCd = 0.62;
+                        }
+                    } else if (this.fajajajCd <= 0) {
+                        for (let t = 0; t < inp.atk1Taps; t++) {
+                            if (this.fajajajQueued < 3) {
+                                this.fajajajQueued++;
+                            }
+                            this.fajajajReleaseTimer = 0.18;
+                            sound.playMashTick(this.fajajajQueued / 3);
+                            spawnParticles(this.x + this.facing * 26, this.y - 58, '#fb923c', 3, 90, 90);
+                        }
+                    }
+                }
+
+                // Odpalanie zebranego stopnia siły FAJAJAJJ!! (1, 2 lub 3)
+                // Gdy klawisz L jest przytrzymany (inp.atk1Held), czekamy na puszczenie — żeby nie strzelać FAJ! przy trzymaniu PROSZĘ PANA!
+                if (this.fajajajQueued > 0) {
+                    if (this.shieldActive || this.confusedTimer > 0 || walkingInCast || airborneInCast || this.proszePanaTriggeredOnHold) {
+                        this.fajajajQueued = 0;
+                    } else if (this.fajajajQueued >= 3) {
+                        this.fajajajQueued = 0;
+                        this.fireFajajaj(3);
+                    } else if (!inp.atk1Held) {
+                        this.fajajajReleaseTimer -= dt;
+                        if (this.fajajajReleaseTimer <= 0) {
+                            const tier = this.fajajajQueued;
+                            this.fajajajQueued = 0;
+                            this.fireFajajaj(tier);
+                        }
+                    }
+                }
+
+                // 3) Mashowanie ; / Num2 -> AJSEM -> TIBITI -> OOOOO!! (odblokowane po 3 trafieniach!)
                 const canChargeAjsem = !this.shieldActive
                     && this.fajajajAnim <= 0
                     && this.airCaneWindup <= 0
@@ -1645,41 +1884,25 @@
                     && !walkingInCast
                     && !airborneInCast;
 
-                if (inp.atk1Held) {
-                    this.atk1HeldTime += dt;
-                    this.atk1WasHeld = true;
+                const atk2TapsCount = (inp.atk2Taps || 0) + (atk2Pressed && !inp.atk2Taps ? 1 : 0);
 
-                    // Przytrzymanie L (0.34s) -> PROSZĘ PANA! / PROSZĘ PANI! (nigdy nie puszcza krótkiego AJSEM!)
-                    if (this.atk1HeldTime >= 0.34 && !this.proszePanaTriggeredOnHold) {
-                        this.proszePanaTriggeredOnHold = true;
-                        this.charging = false;
-                        this.chargeTime = 0;
-                        this.mashWindow = 0;
-                        if (this.proszepanaCd <= 0 && !this.shieldActive && this.confusedTimer <= 0 && !walkingInCast && !airborneInCast) {
-                            this.castProszePana(foe);
-                        } else if (this.proszepanaCd > 0 && !walkingInCast && !airborneInCast) {
-                            const phrase = this.getGenderFlipPhrase(foe);
-                            addFloatingText(this.x, this.y - 102, `🎩 ${phrase}: ${this.proszepanaCd.toFixed(1)}s`, '#94a3b8', 12);
-                        }
-                    }
+                if (inp.atk2) {
+                    this.atk2WasHeld = true;
                 } else {
-                    if (this.atk1WasHeld && !this.proszePanaTriggeredOnHold && this.charging) {
+                    if (this.atk2WasHeld && this.charging) {
                         this.mashWindow = Math.min(this.mashWindow, 0.24);
                     }
-                    this.atk1HeldTime = 0;
-                    this.atk1WasHeld = false;
-                    this.proszePanaTriggeredOnHold = false;
+                    this.atk2WasHeld = false;
                 }
 
-                // Obsługa mashowania L / Num1
-                if (inp.atk1Taps > 0 && !this.proszePanaTriggeredOnHold && !this.shieldActive) {
+                if (atk2TapsCount > 0 && !this.shieldActive) {
                     if (walkingInCast || airborneInCast) {
                         if (this.castWarnCd <= 0) {
                             this.castWarnCd = 0.85;
                             addFloatingText(
                                 this.x,
                                 this.y - 102,
-                                walkingInCast ? '🦯 PODPIERA SIĘ LASKĄ — STAŃ!' : '🦴 W LOCIE W GIPSIE TYLKO ; FAJAJAJJ!',
+                                walkingInCast ? '🦯 PODPIERA SIĘ LASKĄ — STAŃ!' : `🦴 W LOCIE W GIPSIE TYLKO ${castSpellKey} FAJAJAJJ!`,
                                 '#fca5a5',
                                 12
                             );
@@ -1690,12 +1913,13 @@
                             this.confusedCastCd = 0.62;
                         }
                     } else if (canChargeAjsem) {
-                        for (let t = 0; t < inp.atk1Taps; t++) {
+                        const chargeCap = this.ajsemHits >= 3 ? this.maxCharge : this.maxCharge * 0.44;
+                        for (let t = 0; t < atk2TapsCount; t++) {
                             if (!this.charging) {
                                 this.charging = true;
                                 this.chargeTime = 0.22;
                             } else {
-                                this.chargeTime = Math.min(this.maxCharge, this.chargeTime + 0.28);
+                                this.chargeTime = Math.min(chargeCap, this.chargeTime + 0.28);
                             }
                             this.mashWindow = 0.36;
                             sound.playMashTick(this.chargeTime / this.maxCharge);
@@ -1704,37 +1928,17 @@
                     }
                 }
 
-                // Wypuszczanie naładowanego AJSEM -> TIBITI -> OOOOO!! po puszczeniu klawisza
+                // Wypuszczanie naładowanego AJSEM -> TIBITI -> OOOOO!! po puszczeniu klawisza ; / Num2
                 if (this.charging) {
                     if (!canChargeAjsem) {
                         this.charging = false;
                         this.chargeTime = 0;
                         this.mashWindow = 0;
-                    } else if (!inp.atk1Held) {
+                    } else if (!inp.atk2) {
                         this.mashWindow -= dt;
                         if (this.mashWindow <= 0) {
                             this.fireKorwinCharged();
                         }
-                    }
-                }
-
-                // Osobne falujące zaklęcie FAJAJAJJ!! (; / Num2)
-                if (atk2Pressed && this.fajajajCd <= 0 && !this.shieldActive && this.confusedTimer <= 0) {
-                    if (walkingInCast) {
-                        if (this.castWarnCd <= 0) {
-                            this.castWarnCd = 0.85;
-                            addFloatingText(this.x, this.y - 102, '🦯 PODPIERA SIĘ LASKĄ — STAŃ!', '#fca5a5', 12);
-                        }
-                    } else if (airborneInCast) {
-                        if (!this.droppedStaff && this.airCaneWindup <= 0) {
-                            this.airCaneWindup = 0.25;
-                            this.fajajajCd = 1.55;
-                            this.say("FA-JA-JAJJ?! OOO LASKA!!", 1.1);
-                            sound.playFajajaj();
-                            addFloatingText(this.x, this.y - 108, `⚡ NIESTABILNE! ŁAP LASKĘ (${castDownKey})!`, '#fde047', 12);
-                        }
-                    } else {
-                        this.fireFajajaj();
                     }
                 }
             }
@@ -1832,12 +2036,17 @@
                     fromHigh,
                     isFajajaj: false,
                     isUnstableFajajaj: false,
+                    isAjsemCharged: true,
+                    isAjsemSuper: stage >= 1,
                     burstSize: stage + 1,
                     burstId: ++this.burstCounter,
                     trail: [{ x: spawnX, y: spawnY }],
                     life: 2.8
                 });
 
+                if (stage >= 1) {
+                    this.ajsemHits = 0;
+                }
                 this.charging = false;
                 this.chargeTime = 0;
                 this.mashWindow = 0;
@@ -1848,24 +2057,36 @@
                 spawnParticles(spawnX, spawnY, color, 10 + stage * 8, 160 + stage * 50, 140);
             }
 
-            fireFajajaj() {
+            fireFajajaj(tier = 3) {
                 // Przerwij ewentualne ładowanie AJSEM
                 this.charging = false;
                 this.chargeTime = 0;
                 this.mashWindow = 0;
 
-                const label = "FAJAJAJJ!!";
+                const t = Math.max(1, Math.min(3, Math.round(tier || 3)));
+                const cfg = t === 1
+                    ? { label: 'FAJ!',       dmg: 28, clashHP: 3,  radius: 12, speed: 475, knock: 55,  cd: 0.45, waveAmp: 16, anim: 0.36, stage: 0 }
+                    : (t === 2
+                        ? { label: 'FAJAJ!!',    dmg: 50, clashHP: 6,  radius: 16, speed: 455, knock: 85,  cd: 0.85, waveAmp: 22, anim: 0.46, stage: 1 }
+                        : { label: 'FAJAJAJJ!!', dmg: 74, clashHP: 10, radius: 20, speed: 435, knock: 125, cd: 1.35, waveAmp: 28, anim: 0.56, stage: 1 });
+
                 const spawnX = this.x + this.facing * 44;
                 const spawnY = this.y - 58;
 
-                // Laska zostaje na ZIEMI (GROUND_Y) na czas machania obiema dłońmi!
+                // Laska spada z ręki Korwina (z dowolnej wysokości skoku/drabiny!), a po animacji magicznie wraca do dłoni!
                 this.fajajajStaff = {
-                    x: this.x - this.facing * 18,
-                    y: GROUND_Y - 5,
-                    facing: this.facing
+                    x: this.x + this.facing * 14,
+                    y: this.y - 48,
+                    vx: -this.facing * 55 + this.vx * 0.2,
+                    vy: 80,
+                    rot: -0.25 * this.facing,
+                    vrot: -this.facing * 6.5,
+                    facing: this.facing,
+                    state: 'falling', // 'falling' -> 'grounded' -> 'returning'
+                    returnTimer: 0
                 };
-                this.fajajajAnim = 0.56;
-                this.fajajajCd = 1.45;
+                this.fajajajAnim = cfg.anim;
+                this.fajajajCd = cfg.cd;
                 this.castAnim = 0.22;
 
                 projectiles.push({
@@ -1874,30 +2095,32 @@
                     x: spawnX,
                     y: spawnY,
                     baseY: spawnY,
-                    vx: this.facing * 445,
+                    vx: this.facing * cfg.speed,
                     vy: 0,
                     wavePhase: 0,
-                    radius: 17,
-                    dmg: 68,
-                    clashHP: 8,
-                    maxClashHP: 8,
-                    color: '#fb923c',
+                    waveAmp: cfg.waveAmp,
+                    radius: cfg.radius,
+                    dmg: cfg.dmg,
+                    clashHP: cfg.clashHP,
+                    maxClashHP: cfg.clashHP,
+                    color: t === 1 ? '#fdba74' : (t === 2 ? '#fb923c' : '#f97316'),
                     core: '#fef08a',
-                    label,
-                    stage: 1,
-                    knock: this.facing * 110,
+                    label: cfg.label,
+                    stage: cfg.stage,
+                    knock: this.facing * cfg.knock,
                     fromHigh: false,
                     isFajajaj: true,
                     isUnstableFajajaj: false,
-                    burstSize: 2,
+                    fajajajTier: t,
+                    burstSize: t,
                     burstId: ++this.burstCounter,
                     trail: [{ x: spawnX, y: spawnY }],
                     life: 2.7
                 });
 
-                this.say(label, 1.05);
+                this.say(cfg.label, 0.95);
                 sound.playFajajaj();
-                spawnParticles(spawnX, spawnY, '#fb923c', 14, 150, 120);
+                spawnParticles(spawnX, spawnY, '#fb923c', 8 + t * 4, 130 + t * 20, 110);
             }
 
             fireUnstableAirFajajaj() {
@@ -1986,13 +2209,16 @@
 
             castProszePana(foe) {
                 const phrase = this.getGenderFlipPhrase(foe);
-                this.proszepanaCd = 14.0;
-                this.proszepanaActiveTimer = 1.9;
+                const distFoe = foe ? Math.hypot(foe.x - this.x, (foe.y - 45) - (this.y - 50)) : 9999;
+                const isDepleted = this.proszepanaCd > 0;
+                const isTooFar = distFoe > PROSZE_PANA_RANGE;
+
+                // Puszczane ZAWSZE (nawet gdy wyczerpane na CD, z tarczą, w ruchu czy w locie)
+                this.shieldActive = false;
                 this.castAnim = 0.35;
-                this.say(phrase, 1.5);
                 sound.playProszePana();
 
-                // Fala o dokładnym zasięgu PROSZE_PANA_RANGE (265 px)
+                // CAŁA animacja wizualna fali i baniek wykonuje się ZAWSZE!
                 shockwaves.push({
                     x: this.x,
                     y: this.y - 50,
@@ -2002,6 +2228,25 @@
                     life: 0.42,
                     maxLife: 0.42
                 });
+                spawnBubbles(this.x + this.facing * 26, this.y - 52, 8);
+
+                if (isDepleted) {
+                    // Wyczerpane (na cooldownie): pełna animacja wizualna, ale mówi niewyraźnie — rywal nie słyszy i nie działa!
+                    const pool = foe && foe.gender === 'male' ? KORWIN_MUMBLED_PROSZE_PANI : KORWIN_MUMBLED_PROSZE_PANA;
+                    const mumble = pool[Math.floor(Math.random() * pool.length)];
+                    this.say(mumble, 1.45);
+                    if (!isTooFar && foe) {
+                        foe.say(foe.gender === 'female' ? 'co?? nie słyszę!' : 'co pan mamrocze?!', 1.1);
+                        addFloatingText(this.x, this.y - 105, `🗣️ NIEWYRAŹNIE (${this.proszepanaCd.toFixed(1)}s) — NIE USŁYSZAŁA!`, '#cbd5e1', 12);
+                    } else {
+                        addFloatingText(this.x, this.y - 105, `🗣️ NIEWYRAŹNIE (za daleko, ${this.proszepanaCd.toFixed(1)}s)`, '#94a3b8', 12);
+                    }
+                    return;
+                }
+
+                this.proszepanaCd = 14.0;
+                this.proszepanaActiveTimer = 1.9;
+                this.say(phrase, 1.5);
 
                 // Zamień wszystkie pociski przeciwnika w zasięgu w pryskające bańki mydlane!
                 let popped = 0;
@@ -2018,9 +2263,7 @@
                     }
                 }
 
-                // Sprawdź odległość 2D do przeciwnika (ograniczony zasięg 265 px!)
-                const distFoe = Math.hypot(foe.x - this.x, (foe.y - 45) - (this.y - 50));
-                if (distFoe <= PROSZE_PANA_RANGE) {
+                if (!isTooFar && foe) {
                     foe.confusedTimer = 1.9;
                     foe.burstQueued = 0;
                     foe.burstFiringRemaining = 0;
@@ -2030,7 +2273,7 @@
                     addFloatingText(foe.x, foe.y - 102, `🫧 ROZBROJENIE! (${phrase})`, '#7dd3fc', 14);
                     spawnBubbles(foe.x, foe.y - 50, 10);
                 } else {
-                    addFloatingText(this.x, this.y - 105, `🎩 ${phrase} (za daleko! ${Math.round(distFoe)}px)`, '#94a3b8', 12);
+                    addFloatingText(this.x, this.y - 105, `🎩 ${phrase} (nie doleciało! ${Math.round(distFoe)}px)`, '#94a3b8', 12);
                 }
 
                 if (popped > 0) {
@@ -2529,7 +2772,7 @@
         // SZTUCZNA INTELIGENCJA (AI)
         // =========================================================================
         function getAIInput(me, foe, dt) {
-            const inp = { left: false, right: false, jump: false, down: false, atk1Held: false, atk1Taps: 0, atk2: false, def: false };
+            const inp = { left: false, right: false, jump: false, down: false, atk1Held: false, atk1Taps: 0, atk2: false, atk2Taps: 0, def: false };
             const dx = foe.x - me.x;
             const absDx = Math.abs(dx);
             const incoming = projectiles.find((pr) =>
@@ -2611,16 +2854,17 @@
                     inp.down = true;
                 }
 
-                // Ładowanie AJSEM / TIBITI / OOOOO lub FAJAJAJJ!!
+                // Ładowanie AJSEM / TIBITI / OOOOO (po 3 trafieniach, na ;) lub FAJAJAJJ!! (1-3 stopnie, na L)
                 if (aiState.p1Timer <= 0) {
-                    if (me.fajajajCd <= 0 && Math.random() < 0.28) {
+                    if (me.ajsemHits >= 3 && me.chargeTime < 1.15) {
                         inp.atk2 = true;
-                        aiState.p1Timer = 0.4;
-                    } else if (me.chargeTime < 1.15) {
-                        inp.atk1Taps = 1;
+                        inp.atk2Taps = 1;
                         aiState.p1Timer = 0.17 + Math.random() * 0.1;
-                    } else {
-                        aiState.p1Timer = 0.45; // Zatrzymaj mashowanie by wystrzelić!
+                    } else if (me.charging) {
+                        aiState.p1Timer = 0.45; // Puść ; aby wystrzelić AJSEM/TIBITI/OOOOO!!
+                    } else if (me.fajajajCd <= 0) {
+                        inp.atk1Taps = 1 + Math.floor(Math.random() * 3);
+                        aiState.p1Timer = 0.55 + Math.random() * 0.25;
                     }
                 }
                 return inp;
@@ -2722,7 +2966,7 @@
                 if (polaroidBanner.timer <= 0) polaroidBanner = null;
             }
 
-            const emptyInp = { left: false, right: false, jump: false, down: false, atk1Held: false, atk1Taps: 0, atk2: false, def: false };
+            const emptyInp = { left: false, right: false, jump: false, down: false, atk1Held: false, atk1Taps: 0, atk2: false, atk2Taps: 0, def: false };
             const inp1 = p1.controlType === 'ai'
                 ? ((window.DevMode && window.DevMode.shouldFreezeAI(p1)) ? emptyInp : getAIInput(p1, p2, dt))
                 : getHumanInput(p1.controlType);
@@ -2805,7 +3049,7 @@
                     } else {
                         pr.baseY += (targetY - pr.baseY) * Math.min(1, 3.8 * dt);
                         pr.wavePhase += dt * 13;
-                        pr.y = pr.baseY + Math.sin(pr.wavePhase) * 24;
+                        pr.y = pr.baseY + Math.sin(pr.wavePhase) * (pr.waveAmp || 24);
                     }
                 } else {
                     pr.y += pr.vy * dt;
@@ -2896,6 +3140,14 @@
                             if (pr.owner.emotionHits === 3) {
                                 sound.playHeal();
                                 addFloatingText(pr.owner.x, pr.owner.y - 106, '⚡ WYRZUT EMOCJI GOTOWY (3/3)!', '#d8b4fe', 14);
+                            }
+                        }
+                        // Nabijanie 3 trafień do TIBITI -> OOOOO!! dla Korwina!
+                        if (pr.owner.isKorwin && !pr.isAjsemSuper && pr.owner.ajsemHits < 3) {
+                            pr.owner.ajsemHits++;
+                            if (pr.owner.ajsemHits === 3) {
+                                sound.playHeal();
+                                addFloatingText(pr.owner.x, pr.owner.y - 106, '⚡ AJSEM TIBITI OOOOO GOTOWE (3/3)!', '#fde047', 14);
                             }
                         }
                     }
@@ -3214,11 +3466,32 @@
                 }
             }
 
-            // Laska odłożona NA ZIEMI (GROUND_Y) podczas zwykłego FAJAJAJJ!! (nie podskakuje z Korwinem)
-            if (w.fajajajAnim > 0 && w.fajajajStaff) {
+            // Laska spadająca z ręki przy FAJAJAJJ!! i wracająca przez magiczne przyciągnięcie do dłoni
+            if (w.fajajajStaff) {
                 const st = w.fajajajStaff;
+                if (st.state === 'returning') {
+                    // Magiczna błękitno-złota nitka przyciągania między dłonią Korwina a laską!
+                    const handX = w.x + w.facing * 18;
+                    const handY = w.y - 46;
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([6, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(handX, handY);
+                    ctx.lineTo(st.x, st.y);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+                    ctx.beginPath();
+                    ctx.arc(st.x, st.y, 18, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
                 ctx.save();
-                ctx.translate(st.x, GROUND_Y - 5);
+                ctx.translate(st.x, st.y);
+                ctx.rotate(st.rot || 0);
                 ctx.scale(st.facing, 1);
                 ctx.strokeStyle = '#92400e';
                 ctx.lineWidth = 6;
@@ -3227,9 +3500,9 @@
                 ctx.moveTo(-32, 0);
                 ctx.lineTo(32, 0);
                 ctx.stroke();
-                ctx.fillStyle = '#38bdf8';
+                ctx.fillStyle = st.state === 'returning' ? '#facc15' : '#38bdf8';
                 ctx.beginPath();
-                ctx.arc(36, 0, 8, 0, Math.PI * 2);
+                ctx.arc(36, 0, st.state === 'returning' ? 9.5 : 8, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.fillStyle = '#e0f2fe';
                 ctx.beginPath();
@@ -3338,7 +3611,7 @@
             ctx.ellipse(w.x, w.onLadder ? w.y + 2 : GROUND_Y + 2, 26, 6.5, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Aura ładowania AJSEM -> TIBITI -> OOOOO!!
+            // Aura gotowości AJSEM -> TIBITI -> OOOOO!! (po 3 trafieniach) lub aktywnego ładowania
             if (w.charging) {
                 const pct = w.chargeTime / w.maxCharge;
                 const auraCol = pct >= 0.85 ? '#facc15' : (pct >= 0.48 ? '#818cf8' : '#38bdf8');
@@ -3347,6 +3620,14 @@
                 ctx.fillStyle = auraCol;
                 ctx.beginPath();
                 ctx.arc(w.x, w.y - 46, 32 + pct * 22, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            } else if (w.ajsemHits >= 3) {
+                ctx.save();
+                ctx.globalAlpha = 0.2 + Math.sin(worldTime * 12) * 0.08;
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(w.x, w.y - 46, 38, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.restore();
             }
@@ -3576,6 +3857,24 @@
                 ctx.beginPath();
                 ctx.arc(46, -6, 5.5, 0, Math.PI * 2);
                 ctx.fill();
+            } else if (w.fajajajStaff) {
+                // Magiczne przyciąganie laski z powrotem do ręki (wyciągnięta dłoń z poświatą!)
+                ctx.strokeStyle = isAltKorwin ? '#b91c1c' : '#0284c7';
+                ctx.lineWidth = 6.5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(8, -2);
+                ctx.lineTo(26, -6);
+                ctx.stroke();
+                ctx.fillStyle = '#fde68a';
+                ctx.beginPath();
+                ctx.arc(28, -6, 5.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(28, -6, 9 + Math.sin(worldTime * 30) * 2, 0, Math.PI * 2);
+                ctx.stroke();
             } else if (w.droppedStaff) {
                 // Laska wypadła mu z ręki! Pusta, wyciągnięta dłoń
                 ctx.strokeStyle = isAltKorwin ? '#b91c1c' : '#0284c7';
@@ -3741,14 +4040,38 @@
                 }
             }
 
-            // Gwiazdki oszołomienia lub pytajniki dezorientacji
+            // Małe złote koronki oszołomienia lub pytajniki dezorientacji
             if (w.stunTimer > 0) {
                 ctx.save();
-                ctx.font = '900 16px Inter, sans-serif';
-                ctx.textAlign = 'center';
                 for (let k = 0; k < 3; k++) {
                     const ang = worldTime * 6 + (k * Math.PI * 2) / 3;
-                    ctx.fillText('⭐', w.x + Math.cos(ang) * 24, w.y - 98 + Math.sin(ang) * 7);
+                    const cx = w.x + Math.cos(ang) * 24;
+                    const cy = w.y - 102 + Math.sin(ang) * 7;
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    ctx.rotate(Math.sin(ang) * 0.24);
+                    // Mała złota korona z 3 szpicami
+                    ctx.fillStyle = '#facc15';
+                    ctx.strokeStyle = '#a16207';
+                    ctx.lineWidth = 1.4;
+                    ctx.lineJoin = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(-6.5, 4);
+                    ctx.lineTo(-7.5, -3.5);
+                    ctx.lineTo(-3, 0);
+                    ctx.lineTo(0, -5.5);
+                    ctx.lineTo(3, 0);
+                    ctx.lineTo(7.5, -3.5);
+                    ctx.lineTo(6.5, 4);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    // Drobny rubinowy klejnot na środku korony
+                    ctx.fillStyle = '#ef4444';
+                    ctx.beginPath();
+                    ctx.arc(0, 1.4, 1.3, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
                 }
                 ctx.restore();
             } else if (w.confusedTimer > 0) {
@@ -4149,14 +4472,19 @@
             // P1 (Korwin)
             document.getElementById('p1HpText').textContent = `${p1.hp} / ${MAX_HP}`;
             document.getElementById('p1HpFill').style.width = `${(p1.hp / MAX_HP) * 100}%`;
-            const p1ChargePct = Math.min(100, (p1.chargeTime / p1.maxCharge) * 100);
             const p1Sub = document.getElementById('p1SubFill');
-            p1Sub.style.width = `${p1ChargePct}%`;
-            p1Sub.style.background = p1ChargePct >= 85 ? '#facc15' : (p1ChargePct >= 48 ? '#818cf8' : '#38bdf8');
+            if (p1.charging) {
+                const p1ChargePct = Math.min(100, (p1.chargeTime / p1.maxCharge) * 100);
+                p1Sub.style.width = `${p1ChargePct}%`;
+                p1Sub.style.background = p1ChargePct >= 85 ? '#facc15' : (p1ChargePct >= 48 ? '#818cf8' : '#38bdf8');
+            } else {
+                p1Sub.style.width = `${(p1.ajsemHits / 3) * 100}%`;
+                p1Sub.style.background = p1.ajsemHits >= 3 ? '#facc15' : '#38bdf8';
+            }
 
             const p1ShieldPct = Math.round((p1.shieldEnergy / p1.shieldMaxEnergy) * 100);
             const p1ShieldStages = Math.min(4, Math.floor(p1.shieldEnergy / p1.shieldStageEnergy + 0.01));
-            document.getElementById('p1StatusA').textContent = `🛡️ ${p1ShieldPct}% (${p1ShieldStages}/4)`;
+            document.getElementById('p1StatusA').textContent = `🛡️ ${p1ShieldPct}% (${p1ShieldStages}/4) • ⚡${p1.ajsemHits}/3`;
 
             const ladEl = document.getElementById('ladderStatusP1');
             if (p1.castBrokenDownTimer > 0) {
@@ -4189,9 +4517,14 @@
             const p2Sub = document.getElementById('p2SubFill');
 
             if (p2.isKorwin) {
-                const p2Ch = Math.min(100, (p2.chargeTime / p2.maxCharge) * 100);
-                p2Sub.style.width = `${p2Ch}%`;
-                p2Sub.style.background = p2Ch >= 85 ? '#facc15' : '#fb7185';
+                if (p2.charging) {
+                    const p2Ch = Math.min(100, (p2.chargeTime / p2.maxCharge) * 100);
+                    p2Sub.style.width = `${p2Ch}%`;
+                    p2Sub.style.background = p2Ch >= 85 ? '#facc15' : '#fb7185';
+                } else {
+                    p2Sub.style.width = `${(p2.ajsemHits / 3) * 100}%`;
+                    p2Sub.style.background = p2.ajsemHits >= 3 ? '#facc15' : '#fb7185';
+                }
                 const p2Pct = Math.round((p2.shieldEnergy / p2.shieldMaxEnergy) * 100);
                 const p2St = Math.min(4, Math.floor(p2.shieldEnergy / p2.shieldStageEnergy + 0.01));
                 const p2Lad = p2.castBrokenDownTimer > 0
@@ -4202,7 +4535,7 @@
                 const p2Phrase = p2.getGenderFlipPhrase(p1).replace('!!', '');
                 const p2Dis = p2.proszepanaCd > 0 ? `${p2Phrase} (${p2.proszepanaCd.toFixed(1)}s)` : `${p2Phrase} GOTOWE`;
 
-                document.getElementById('p2StatusA').textContent = `🛡️ ${p2Pct}% (${p2St}/4)`;
+                document.getElementById('p2StatusA').textContent = `🛡️ ${p2Pct}% (${p2St}/4) • ⚡${p2.ajsemHits}/3`;
                 document.getElementById('p2StatusB').textContent = p2Lad;
                 document.getElementById('p2StatusC').textContent = `🎩 ${p2Dis}`;
             } else {
@@ -4229,9 +4562,9 @@
                 <div class="ctrl-title text-sky-300">🎩 ARCYMAG KORWIN ${isAI ? '(AI)' : '(Lewy — WASD)'}</div>
                 <ul class="ctrl-list">
                     <li><span class="kbd">A</span><span class="kbd">D</span> ruch • <span class="kbd">W</span> skok (w gipsie: wybicie o laskę) • <span class="kbd">W</span>+<span class="kbd">S</span> drabina w locie</li>
-                    <li><span class="kbd">L</span> klikaj: <b>AJSEM → TIBITI → OOOOO!!</b> (po puszczeniu, poziomo)</li>
-                    <li><span class="kbd">L</span> trzymaj: <b>PROSZĘ PANA/PANI!</b> (265px, bańki mydlane)</li>
-                    <li><span class="kbd">;</span> <b>FAJAJAJJ!!</b> (falujące; w gipsie w locie: niestabilne + łap laskę <span class="kbd">S</span>!)</li>
+                    <li><span class="kbd">L</span> klikaj 1–3×: <b>FAJAJAJJ!!</b> (3 stopnie siły; w gipsie w locie: niestabilne + łap laskę <span class="kbd">S</span>!)</li>
+                    <li><span class="kbd">L</span> trzymaj: <b>PROSZĘ PANA/PANI!</b> (zawsze; na CD mówi niewyraźnie — efekt jest, ale nie działa)</li>
+                    <li><span class="kbd">;</span> klikaj: <b>AJSEM!</b> (zawsze) • <b>TIBITI → OOOOO!!</b> (po 3 trafieniach!)</li>
                     <li><span class="kbd">'</span> <b>Tarcza Logiki</b> (w kawałkach, odbudowa 4 etapy + „RURKOWCE!”)</li>
                 </ul>
             `;
@@ -4240,9 +4573,9 @@
                 <div class="ctrl-title text-rose-300">🎩 ARCYMAG KORWIN II (Prawy — Strzałki)</div>
                 <ul class="ctrl-list">
                     <li><span class="kbd">←</span><span class="kbd">→</span> ruch • <span class="kbd">↑</span> skok • <span class="kbd">↑</span>+<span class="kbd">↓</span> drabina w locie</li>
-                    <li><span class="kbd">Num1</span> / <span class="kbd">,</span> klikaj: <b>AJSEM → TIBITI → OOOOO!!</b></li>
-                    <li><span class="kbd">Num1</span> trzymaj: <b>PROSZĘ PANI!!</b> (265px, bańki mydlane)</li>
-                    <li><span class="kbd">Num2</span> / <span class="kbd">.</span> <b>FAJAJAJJ!!</b> (w gipsie w locie: łap laskę <span class="kbd">↓</span>!)</li>
+                    <li><span class="kbd">Num1</span> / <span class="kbd">,</span> klikaj 1–3×: <b>FAJAJAJJ!!</b> (3 stopnie; w gipsie w locie: łap laskę <span class="kbd">↓</span>!)</li>
+                    <li><span class="kbd">Num1</span> trzymaj: <b>PROSZĘ PANI!!</b> (zawsze; na CD mówi niewyraźnie — efekt jest, ale nie działa)</li>
+                    <li><span class="kbd">Num2</span> / <span class="kbd">.</span> klikaj: <b>AJSEM!</b> (zawsze) • <b>TIBITI → OOOOO!!</b> (po 3 trafieniach!)</li>
                     <li><span class="kbd">Num3</span> / <span class="kbd">/</span> <b>Tarcza Logiki</b> (w kawałkach, odbudowa 4 etapy)</li>
                 </ul>
             `;

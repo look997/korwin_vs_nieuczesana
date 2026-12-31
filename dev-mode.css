@@ -1,0 +1,727 @@
+/* =========================================================================
+   TRYB DEVELOPERSKI — SYMETRYCZNY UKŁAD 3-PANELOWY (LEWY + DOLNY + PRAWY)
+   Przewijanie wyłącznie wewnątrz paneli, zwijane skrzydła i podpanele.
+   ========================================================================= */
+
+#devModeBtn {
+    display: none;
+}
+
+body.dev-param-enabled #devModeBtn {
+    display: inline-flex;
+    align-items: center;
+}
+
+#devModeBtn.dev-active {
+    background: linear-gradient(135deg, #0284c7, #7c3aed);
+    border-color: #fde047;
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+}
+
+/* Ukryte gdy dev wyłączony */
+.dev-dock {
+    display: none;
+}
+
+.dev-dock,
+.dev-dock * {
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.dev-dock button {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* =========================================================================
+   UKŁAD 3-KOLUMNOWY (LEWY PANEL | GRA + DOLNY PANEL | PRAWY PANEL)
+   ========================================================================= */
+body.dev-mode-open {
+    --dev-side-w: clamp(265px, 22vw, 345px);
+    --dev-left-w: var(--dev-side-w);
+    --dev-right-w: var(--dev-side-w);
+    display: grid;
+    grid-template-columns: var(--dev-left-w) minmax(0, 1fr) var(--dev-right-w);
+    grid-template-rows: 100vh;
+    height: 100vh;
+    overflow: hidden;
+}
+
+body.dev-mode-open.dev-left-collapsed {
+    --dev-left-w: 36px;
+}
+
+body.dev-mode-open.dev-right-collapsed {
+    --dev-right-w: 36px;
+}
+
+body.dev-mode-open .game-shell {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+    height: 100vh;
+    overflow: hidden;
+    padding: 8px 10px 10px;
+    gap: 8px;
+}
+
+body.dev-mode-open .hud-bar,
+body.dev-mode-open .controls-panel,
+body.dev-mode-open .arena-wrap {
+    flex-shrink: 0;
+}
+
+body.dev-mode-open .arena-wrap {
+    width: auto;
+    max-width: 100%;
+    height: min(46vh, 520px);
+    max-height: 46vh;
+}
+
+body.dev-mode-open.dev-hide-hud.dev-hide-controls .arena-wrap {
+    height: min(56vh, 560px);
+    max-height: 56vh;
+}
+
+body.dev-mode-open.dev-bottom-collapsed .arena-wrap {
+    height: min(62vh, 580px);
+    max-height: 62vh;
+}
+
+body.dev-mode-open.dev-bottom-collapsed.dev-hide-hud.dev-hide-controls .arena-wrap {
+    height: min(76vh, 620px);
+    max-height: 76vh;
+}
+
+/* Całkowite chowanie górnego panelu gry i panelu klawiszy sterowania */
+body.dev-mode-open.dev-hide-hud .hud-bar {
+    display: none !important;
+}
+
+body.dev-mode-open.dev-hide-controls .controls-panel {
+    display: none !important;
+}
+
+/* =========================================================================
+   TRZY PANELE DEV: #devLeft, #devRight, #devBottom
+   ========================================================================= */
+body.dev-mode-open #devLeft,
+body.dev-mode-open #devRight,
+body.dev-mode-open #devBottom {
+    display: flex;
+    flex-direction: column;
+    background: rgba(9, 13, 30, 0.96);
+    border: 1.5px solid rgba(56, 189, 248, 0.34);
+    color: #e2e8f0;
+    font-size: 11.5px;
+    line-height: 1.35;
+    overflow: hidden;
+}
+
+body.dev-mode-open #devLeft {
+    grid-column: 1;
+    grid-row: 1;
+    height: 100vh;
+    border-top: none;
+    border-bottom: none;
+    border-left: none;
+    box-shadow: 6px 0 24px rgba(0, 0, 0, 0.45);
+}
+
+body.dev-mode-open #devRight {
+    grid-column: 3;
+    grid-row: 1;
+    height: 100vh;
+    border-top: none;
+    border-bottom: none;
+    border-right: none;
+    box-shadow: -6px 0 24px rgba(0, 0, 0, 0.45);
+}
+
+body.dev-mode-open #devBottom {
+    width: 100%;
+    flex: 1 1 0;
+    min-height: 165px;
+    border-radius: 14px;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+}
+
+body.dev-mode-open.dev-bottom-collapsed #devBottom {
+    flex: 0 0 auto;
+    min-height: 0;
+}
+
+/* Zwinięte skrzydła boczne (cienki pionowy pasek 36px) */
+body.dev-left-collapsed #devLeft .dev-dock-body,
+body.dev-left-collapsed #devLeft .dev-dock-subbar,
+body.dev-right-collapsed #devRight .dev-dock-body,
+body.dev-right-collapsed #devRight .dev-dock-subbar {
+    display: none !important;
+}
+
+body.dev-left-collapsed #devLeft .dev-dock-header,
+body.dev-right-collapsed #devRight .dev-dock-header {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 10px 4px;
+    gap: 12px;
+    height: 100%;
+    border-bottom: none;
+}
+
+body.dev-left-collapsed #devLeft .dev-dock-title,
+body.dev-right-collapsed #devRight .dev-dock-title {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    transform: rotate(180deg);
+    white-space: nowrap;
+}
+
+body.dev-bottom-collapsed #devBottom .dev-dock-body {
+    display: none !important;
+}
+
+/* Nagłówki i paski w panelach */
+.dev-dock-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 9px;
+    background: linear-gradient(90deg, rgba(14, 116, 144, 0.34), rgba(109, 40, 217, 0.28));
+    border-bottom: 1px solid rgba(148, 163, 184, 0.24);
+    flex-shrink: 0;
+}
+
+.dev-dock-title {
+    font-weight: 900;
+    font-size: 11.5px;
+    color: #fde047;
+    letter-spacing: 0.02em;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.dev-dock-subbar {
+    padding: 6px 8px;
+    background: rgba(15, 23, 42, 0.92);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+/* Jedyny obszar scrollowany w każdym z 3 paneli */
+.dev-dock-body {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.dev-dock-body::-webkit-scrollbar {
+    width: 6px;
+}
+
+.dev-dock-body::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.45);
+    border-radius: 999px;
+}
+
+/* =========================================================================
+   ZWIJANE PODPANELE (.dev-section)
+   ========================================================================= */
+.dev-section {
+    background: rgba(15, 23, 42, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.dev-section-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px;
+    background: rgba(30, 41, 59, 0.68);
+    border: none;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    color: #7dd3fc;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: left;
+}
+
+.dev-section-head:hover {
+    background: rgba(51, 65, 85, 0.78);
+}
+
+.dev-section-head.pink {
+    color: #f472b6;
+}
+
+.dev-section-head.gold {
+    color: #fde047;
+}
+
+.dev-section.collapsed .dev-section-head {
+    border-bottom: none;
+}
+
+.dev-section-body {
+    padding: 7px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.dev-section.collapsed .dev-section-body {
+    display: none;
+}
+
+.dev-chevron {
+    color: #94a3b8;
+    font-size: 10px;
+    flex-shrink: 0;
+}
+
+/* =========================================================================
+   KOMPONENTY WEWNĘTRZNE (PRZYCISKI, GRUPY, SIATKI, TABELE)
+   ========================================================================= */
+.dev-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.dev-row-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.dev-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 5px;
+    background: rgba(2, 6, 23, 0.45);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 7px;
+}
+
+.dev-group-lbl {
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    margin-right: 1px;
+    user-select: none;
+}
+
+.dev-btn {
+    background: rgba(30, 41, 59, 0.95);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    color: #e2e8f0;
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, transform 0.08s;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+}
+
+.dev-btn:hover {
+    background: rgba(51, 65, 85, 0.98);
+    border-color: rgba(125, 211, 252, 0.6);
+}
+
+.dev-btn:active {
+    transform: scale(0.97);
+}
+
+.dev-btn.primary {
+    background: linear-gradient(135deg, #0284c7, #6d28d9);
+    border-color: rgba(250, 204, 21, 0.65);
+    color: #ffffff;
+}
+
+.dev-btn.success {
+    background: rgba(22, 101, 52, 0.85);
+    border-color: rgba(74, 222, 128, 0.65);
+    color: #dcfce7;
+}
+
+.dev-btn.warn {
+    background: rgba(146, 64, 14, 0.85);
+    border-color: rgba(251, 191, 36, 0.65);
+    color: #fef3c7;
+}
+
+.dev-btn.danger {
+    background: rgba(153, 27, 27, 0.8);
+    border-color: rgba(248, 113, 113, 0.6);
+    color: #fee2e2;
+}
+
+.dev-btn.active {
+    background: rgba(14, 165, 233, 0.28);
+    border-color: #38bdf8;
+    color: #7dd3fc;
+    box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+}
+
+.dev-btn.active-gold {
+    background: rgba(234, 179, 8, 0.22);
+    border-color: #facc15;
+    color: #fde047;
+}
+
+.dev-btn.xs {
+    padding: 2px 5px;
+    font-size: 10px;
+    border-radius: 5px;
+}
+
+.dev-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+
+/* Status Hot Reload */
+.dev-hr-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #64748b;
+    display: inline-block;
+}
+
+.dev-hr-dot.sse {
+    background: #4ade80;
+    box-shadow: 0 0 6px #4ade80;
+}
+
+.dev-hr-dot.poll {
+    background: #38bdf8;
+    box-shadow: 0 0 6px #38bdf8;
+}
+
+.dev-hr-dot.off {
+    background: #64748b;
+}
+
+/* Lista stanów w lewym panelu */
+.dev-state-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.dev-state-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(30, 41, 59, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 6px;
+    padding: 3px 6px;
+}
+
+.dev-state-item:hover {
+    border-color: rgba(56, 189, 248, 0.55);
+    background: rgba(30, 41, 59, 0.96);
+}
+
+.dev-state-item.checked {
+    border-color: #facc15;
+    background: rgba(234, 179, 8, 0.12);
+}
+
+.dev-state-item input[type="checkbox"] {
+    accent-color: #facc15;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.dev-state-trigger {
+    flex: 1;
+    min-width: 0;
+    background: none;
+    border: none;
+    color: #e2e8f0;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 1px 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dev-state-trigger:hover {
+    color: #7dd3fc;
+}
+
+.dev-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    color: #cbd5e1;
+    font-size: 10.5px;
+}
+
+.dev-check input {
+    accent-color: #38bdf8;
+    cursor: pointer;
+    margin: 0;
+}
+
+.dev-input,
+.dev-select {
+    background: rgba(2, 6, 23, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    color: #f8fafc;
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 10.5px;
+    outline: none;
+}
+
+.dev-input:focus,
+.dev-select:focus {
+    border-color: #38bdf8;
+}
+
+/* Globalna szukajka wszystkiego w panelu dev */
+.dev-search-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(2, 6, 23, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 7px;
+    padding: 2px 6px;
+}
+
+.dev-search-wrap:focus-within {
+    border-color: #fde047;
+    box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.3);
+}
+
+.dev-search-wrap input {
+    background: transparent;
+    border: none;
+    color: #f8fafc;
+    font-size: 11px;
+    outline: none;
+    width: 190px;
+}
+
+.dev-search-count {
+    font-size: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #fde047;
+    white-space: nowrap;
+}
+
+.dev-search-hidden {
+    display: none !important;
+}
+
+.dev-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.dev-list-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    padding: 4px 6px;
+    background: rgba(30, 41, 59, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 6px;
+    font-size: 10.5px;
+}
+
+.dev-list-row.running {
+    border-color: #4ade80;
+    background: rgba(22, 101, 52, 0.35);
+}
+
+.dev-bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.dev-freeze-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px 8px;
+}
+
+/* Statusy dostępności akcji */
+.dev-badge {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.dev-badge.ok {
+    background: rgba(22, 163, 74, 0.25);
+    color: #4ade80;
+    border: 1px solid rgba(74, 222, 128, 0.45);
+}
+
+.dev-badge.mod {
+    background: rgba(234, 179, 8, 0.22);
+    color: #fde047;
+    border: 1px solid rgba(250, 204, 21, 0.5);
+}
+
+.dev-badge.blk {
+    background: rgba(220, 38, 38, 0.22);
+    color: #fca5a5;
+    border: 1px solid rgba(248, 113, 113, 0.45);
+}
+
+.dev-action-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10.5px;
+}
+
+.dev-action-table th,
+.dev-action-table td {
+    padding: 3px 4px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    text-align: left;
+    vertical-align: top;
+}
+
+.dev-action-table th {
+    color: #94a3b8;
+    font-size: 9.5px;
+    text-transform: uppercase;
+}
+
+.dev-kv-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.dev-kv {
+    background: rgba(2, 6, 23, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 6px;
+    padding: 3px 5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+}
+
+.dev-kv.hot {
+    border-color: rgba(250, 204, 21, 0.55);
+    background: rgba(234, 179, 8, 0.12);
+    color: #fde047;
+}
+
+.dev-kv span {
+    color: #94a3b8;
+    display: block;
+    font-size: 9px;
+    font-family: 'Inter', sans-serif;
+}
+
+.dev-text-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 5px;
+    background: rgba(2, 6, 23, 0.5);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 6px;
+}
+
+.dev-text-quote {
+    color: #f8fafc;
+    font-weight: 600;
+    word-break: break-word;
+    font-size: 10.5px;
+}
+
+.dev-text-meta {
+    color: #94a3b8;
+    font-size: 9.5px;
+}
+
+/* Mniejsze ekrany (< 1180px): układ pionowy, nadal bez zasłaniania areny */
+@media (max-width: 1179px) {
+    body.dev-mode-open {
+        display: block;
+        height: auto;
+        overflow-y: auto;
+    }
+
+    body.dev-mode-open .game-shell {
+        height: auto;
+        overflow: visible;
+    }
+
+    body.dev-mode-open .arena-wrap {
+        width: 100%;
+        height: auto;
+        max-height: 540px;
+    }
+
+    body.dev-mode-open #devLeft,
+    body.dev-mode-open #devRight,
+    body.dev-mode-open #devBottom {
+        height: auto;
+        max-height: 420px;
+        margin: 8px 14px;
+        width: auto;
+        border: 1.5px solid rgba(56, 189, 248, 0.34);
+        border-radius: 14px;
+    }
+
+    .dev-bottom-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dev-freeze-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
