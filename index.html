@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="color-scheme" content="dark">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha 20:32 31-12-2026)</title>
+    <title>Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha 20:45 31-12-2026)</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="manifest" href="manifest.webmanifest">
@@ -15,8 +15,8 @@
     <style>html,body{background:#050816!important;color:#f8fafc;}</style>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="dev-mode.css?v=20261231-2032">
-    <link rel="stylesheet" href="online-p2p.css?v=20261231-2032">
+    <link rel="stylesheet" href="dev-mode.css?v=20261231-2045">
+    <link rel="stylesheet" href="online-p2p.css?v=20261231-2045">
     <style>
         * {
             box-sizing: border-box;
@@ -822,62 +822,177 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         }
 
-        /* Panel przycisków dotykowych (mobile) */
+        /* Panel przycisków dotykowych — WEWNĄTRZ okienka gry, w przestrzeni POD powierzchnią ziemi (GROUND_Y = 505/585 -> 13.6% od dołu), zero zasłaniania walki! */
         .touch-bar {
-            width: 100%;
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 13.6%;
+            z-index: 6;
             display: none;
             justify-content: space-between;
             align-items: center;
-            gap: 10px;
-            background: rgba(15, 23, 42, 0.88);
-            border: 1px solid rgba(148, 163, 184, 0.25);
-            border-radius: 16px;
-            padding: 10px;
+            gap: 8px;
+            background: linear-gradient(180deg, rgba(2, 6, 23, 0.25) 0%, rgba(2, 6, 23, 0.78) 100%);
+            border-top: 1px solid rgba(56, 189, 248, 0.22);
+            padding: 2px 10px;
+            pointer-events: auto;
         }
 
         .touch-group {
             display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            height: 100%;
+            padding: 2px 0;
         }
 
         .touch-btn {
-            min-width: 52px;
-            min-height: 52px;
-            padding: 8px 12px;
-            border-radius: 14px;
-            border: 2px solid rgba(56, 189, 248, 0.45);
-            background: linear-gradient(145deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.95));
+            height: 100%;
+            max-height: 44px;
+            min-width: 44px;
+            padding: 0 11px;
+            border-radius: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.42);
+            background: rgba(15, 23, 42, 0.78);
             color: #f8fafc;
-            font-weight: 800;
-            font-size: 0.85rem;
-            display: flex;
+            font-weight: 900;
+            font-size: 0.92rem;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
+            touch-action: none;
             cursor: pointer;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
         }
 
         .touch-btn:active {
-            transform: scale(0.94);
+            background: rgba(56, 189, 248, 0.42);
             border-color: #fde047;
-            background: rgba(56, 189, 248, 0.35);
+            transform: scale(0.95);
         }
 
-        @media (max-width: 780px) {
+        /* Dyskretne toasty istotnych zmian statusu na mobilkach (pokazywane TYLKO gdy coś się zmienia!) */
+        .mobile-status-toasts {
+            display: none;
+            position: absolute;
+            top: 6px;
+            left: 8px;
+            right: 8px;
+            z-index: 6;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .mob-stat-pill {
+            opacity: 0;
+            transform: translateY(-4px);
+            transition: opacity 0.22s ease, transform 0.22s ease;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(125, 211, 252, 0.45);
+            color: #fde047;
+            font-size: 10px;
+            font-weight: 800;
+            max-width: 46%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .mob-stat-pill.right {
+            border-color: rgba(244, 114, 182, 0.5);
+        }
+
+        .mob-stat-pill.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Urządzenia dotykowe (palec jako główny wskaźnik): pokazuj guziki wewnątrz areny pod powierzchnią ziemi (tylko w trakcie gry) */
+        @media (pointer: coarse) {
+            body.game-playing .touch-bar {
+                display: flex;
+            }
             .controls-panel {
-                height: 365px;
-                grid-template-columns: 1fr;
-                gap: 10px;
+                display: none !important;
+            }
+            .arena-version-badge {
+                display: none;
+            }
+        }
+
+        body.is-touch-device.game-playing .touch-bar {
+            display: flex;
+        }
+
+        body.is-touch-device .controls-panel {
+            display: none !important;
+        }
+
+        /* Mobilki (wąski ekran lub niski ekran w poziomie): bez panelu skrótów, ultrakompaktowy górny pasek + toasty zmian statusu */
+        @media (max-width: 900px), (pointer: coarse) and (max-height: 540px) {
+            .game-shell {
+                padding: 4px 6px 8px;
+                gap: 4px;
+            }
+            .controls-panel {
+                display: none !important;
+            }
+            .hud-bar {
+                padding: 4px 8px;
+                gap: 6px;
+                border-radius: 10px;
+            }
+            .hud-name-row {
+                font-size: 0.7rem;
+            }
+            .hp-track {
+                height: 10px;
+            }
+            .sub-track {
+                height: 5px;
+            }
+            .sub-track.tier-track {
+                height: 4px;
+            }
+            .status-strip {
+                display: none !important;
+            }
+            .mobile-status-toasts {
+                display: flex;
+            }
+            .round-pill {
+                min-width: 78px;
+                padding: 2px 6px;
+            }
+            .round-score-row {
+                font-size: 0.86rem;
+                gap: 4px;
+            }
+            .round-sub-label {
+                font-size: 7.5px;
+            }
+            .mini-btn {
+                padding: 2px 6px;
+                font-size: 0.68rem;
             }
             .menu-grid {
                 grid-template-columns: 1fr;
+                gap: 6px;
             }
             .menu-btn.wide {
                 grid-column: span 1;
             }
-            .touch-bar {
-                display: flex;
+            .arena-wrap {
+                max-height: calc(100vh - 66px);
+                border-radius: 12px;
+            }
+            .arena-version-badge {
+                display: none;
             }
         }
     </style>
@@ -909,7 +1024,7 @@
                 <span class="game-logo-genre">✦ Pojedynki Czarodziejów ✦</span>
                 <div class="game-logo-main">KORWIN i NIEUCZESANA</div>
                 <div class="game-logo-sub">Zaklęcia i Spele</div>
-                <span class="game-version-pill">Early Access v0.1 Alpha • 20:32 31-12-2026</span>
+                <span class="game-version-pill">Early Access v0.1 Alpha • 20:45 31-12-2026</span>
             </div>
         </div>
         <div class="boot-loader-bar"><div class="boot-loader-fill"></div></div>
@@ -999,7 +1114,28 @@
         <!-- Główna arena 2D Canvas -->
         <div class="arena-wrap" id="arenaWrap">
             <canvas id="gameCanvas"></canvas>
-            <div class="arena-version-badge">Early Access v0.1 Alpha • 20:32 31-12-2026</div>
+            <div class="arena-version-badge">Early Access v0.1 Alpha • 20:45 31-12-2026</div>
+
+            <!-- Mobilne toasty istotnych zmian statusu (widoczne tylko na mobilkach, gdy status się zmieni) -->
+            <div class="mobile-status-toasts" aria-hidden="true">
+                <div id="mobStatP1" class="mob-stat-pill"></div>
+                <div id="mobStatP2" class="mob-stat-pill right"></div>
+            </div>
+
+            <!-- Sterowanie dotykowe WEWNĄTRZ okienka gry, w przestrzeni POD powierzchnią ziemi (nie zasłania walki!) -->
+            <div class="touch-bar" id="touchBar">
+                <div class="touch-group">
+                    <button class="touch-btn" id="tLeft" aria-label="Lewo">◀</button>
+                    <button class="touch-btn" id="tDown" aria-label="Dół / Drabina / Pochylenie">▼</button>
+                    <button class="touch-btn" id="tJump" aria-label="Skok">▲</button>
+                    <button class="touch-btn" id="tRight" aria-label="Prawo">▶</button>
+                </div>
+                <div class="touch-group">
+                    <button class="touch-btn" id="tAtk1" aria-label="Atak 1 / Przytrzymaj">⚔️</button>
+                    <button class="touch-btn" id="tAtk2" aria-label="Atak 2 / Super">⚡</button>
+                    <button class="touch-btn" id="tDef" aria-label="Tarcza / Unik">🛡️</button>
+                </div>
+            </div>
 
             <!-- Menu Główne -->
             <div id="menuOverlay" class="overlay-screen">
@@ -1027,7 +1163,7 @@
                         <span class="game-logo-genre">✦ Pojedynki Czarodziejów ✦</span>
                         <h1 class="game-logo-main">KORWIN i NIEUCZESANA</h1>
                         <div class="game-logo-sub">Zaklęcia i Spele</div>
-                        <span class="game-version-pill">Early Access v0.1 Alpha • 20:32 31-12-2026</span>
+                        <span class="game-version-pill">Early Access v0.1 Alpha • 20:45 31-12-2026</span>
                     </div>
                 </div>
                 <p class="subtitle-text">Aluminiowa drabina, gips i laska, logiczne argumenty, porcje zaklęć _-^ oraz pamiątkowe foto!</p>
@@ -1095,21 +1231,6 @@
         <div class="controls-panel" id="controlsPanel">
             <div class="ctrl-col" id="ctrlLeftCol"></div>
             <div class="ctrl-col" id="ctrlRightCol"></div>
-        </div>
-
-        <!-- Sterowanie dotykowe dla urządzeń mobilnych (1P) -->
-        <div class="touch-bar" id="touchBar">
-            <div class="touch-group">
-                <button class="touch-btn" id="tLeft">◀</button>
-                <button class="touch-btn" id="tDown">▼</button>
-                <button class="touch-btn" id="tJump">▲</button>
-                <button class="touch-btn" id="tRight">▶</button>
-            </div>
-            <div class="touch-group">
-                <button class="touch-btn" id="tAtk1">L</button>
-                <button class="touch-btn" id="tAtk2">;</button>
-                <button class="touch-btn" id="tDef">'</button>
-            </div>
         </div>
     </div>
 
@@ -6935,8 +7056,28 @@
             }
         }
 
+        // Wykrywanie urządzenia dotykowego (pokazuje guziki pod powierzchnią ziemi w #arenaWrap)
+        if ((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 0 && window.innerWidth <= 1180)) {
+            document.body.classList.add('is-touch-device');
+        }
+
+        const _mobToastState = { p1Key: '', p2Key: '', p1Timer: null, p2Timer: null };
+        function flashMobileStatus(slot, key, text) {
+            const kProp = slot === 1 ? 'p1Key' : 'p2Key';
+            const tProp = slot === 1 ? 'p1Timer' : 'p2Timer';
+            if (_mobToastState[kProp] === key) return;
+            _mobToastState[kProp] = key;
+            const el = document.getElementById(slot === 1 ? 'mobStatP1' : 'mobStatP2');
+            if (!el || !text) return;
+            el.textContent = text;
+            el.classList.add('show');
+            if (_mobToastState[tProp]) clearTimeout(_mobToastState[tProp]);
+            _mobToastState[tProp] = setTimeout(() => { el.classList.remove('show'); }, 2200);
+        }
+
         function updateHUD() {
             if (!p1 || !p2) return;
+            document.body.classList.toggle('game-playing', gameState === 'playing');
 
             updateRoundHUD();
 
@@ -7072,6 +7213,19 @@
                     ? `💨 UNIK${cdRingHtml(p2.dashCd, 0.72, '#c084fc')}`
                     : '💨 UNIK GOTOWY';
             }
+
+            // Mobilne powiadomienia zmian istotnych statusów (pokazują się TYLKO w momencie zmiany!)
+            const p1Sig = p1.hatDropped ? 'nohat' : (p1.castBrokenDownTimer > 0 ? 'broken' : (p1.castTimer > 0 ? 'cast' : (p1.ajsemHits >= 3 ? 'ajsem3' : (p1.shieldDepleted ? 'sh0' : 'ok'))));
+            const p1Msg = p1.hatDropped ? '🎩 Brak kapelusza!' : (p1.castBrokenDownTimer > 0 ? '💥 Sklej gips!' : (p1.castTimer > 0 ? '🦴 Stopa w gipsie' : (p1.ajsemHits >= 3 ? '⚡ AJSEM 3/3 GOTOWE!' : (p1.shieldDepleted ? '🛡️ Tarcza rozbita!' : ''))));
+            flashMobileStatus(1, p1Sig, p1Msg);
+
+            const p2Sig = p2.isKorwin
+                ? (p2.castTimer > 0 ? 'cast' : (p2.ajsemHits >= 3 ? 'ajsem3' : 'ok'))
+                : (p2.headphonesMissing ? 'nohp' : (p2.emotionHits >= 3 ? 'emo3' : 'ok'));
+            const p2Msg = p2.isKorwin
+                ? (p2.castTimer > 0 ? '🦴 Gips!' : (p2.ajsemHits >= 3 ? '⚡ AJSEM 3/3!' : ''))
+                : (p2.headphonesMissing ? '🔇 Brak słuchawek!' : (p2.emotionHits >= 3 ? '⚡ Wyrzut 3/3 GOTOWY!' : ''));
+            flashMobileStatus(2, p2Sig, p2Msg);
         }
 
         function renderControlsLegend(mode) {
@@ -7458,8 +7612,8 @@
                 });
             }
             // Sprawdzanie dostępności nowszej wersji (version.json) — bez przerywania gry, bez zasłaniania i 0px layout shift!
-            const APP_VERSION = 'Early Access v0.1 Alpha • 20:32 31-12-2026';
-            const APP_BUILD = '20261231-2032';
+            const APP_VERSION = 'Early Access v0.1 Alpha • 20:45 31-12-2026';
+            const APP_BUILD = '20261231-2045';
             const updBtn = document.getElementById('updateAvailableBtn');
             let lastVersionCheckAt = 0;
 
@@ -7530,7 +7684,7 @@
             requestAnimationFrame(gameLoop);
         };
     </script>
-    <script src="dev-mode.js?v=20261231-2032"></script>
-    <script src="online-p2p.js?v=20261231-2032"></script>
+    <script src="dev-mode.js?v=20261231-2045"></script>
+    <script src="online-p2p.js?v=20261231-2045"></script>
 </body>
 </html>
