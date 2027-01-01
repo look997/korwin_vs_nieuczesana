@@ -272,6 +272,8 @@
 
         // Stan Hosta (lista gości: peerId -> { id, nick, role, ctrl, fast })
         guests: new Map(),
+        hostInP1: true,               // Czy Host siedzi na slocie P1 (false = Host jest tylko widzem, np. pokaz Bot vs Bot!)
+        botInP1: false,               // Czy Host posadził Bota na wolnym slocie P1
         p2GuestId: null,
         botInP2: false,               // Czy Host posadził Bota na wolnym slocie P2 (widzowie też widzą walkę!)
         swappedSlots: false,          // Czy Host i P2 zamienili się postaciami (P1 ↔ P2)
@@ -300,13 +302,33 @@
         _snapSeq: 0,
         _pingTimer: null,
 
-        init() {
+        _uiBuilt: false,
+        _booted: false,
+
+        mountEarlyIfRoom() {
             try {
                 this.nick = window.localStorage.getItem('kvn_online_nick') || randomNick();
             } catch {
                 this.nick = randomNick();
             }
             this.buildUI();
+            const params = new URLSearchParams(window.location.search);
+            const roomParam = (params.get('room') || '').trim().toUpperCase();
+            if (roomParam) {
+                const bar = document.getElementById('onlineBar');
+                if (bar) {
+                    bar.classList.add('open');
+                    const roomPill = document.getElementById('onlRoomPill');
+                    if (roomPill) roomPill.textContent = `ID: ${roomParam}`;
+                    this._setStatus('wait', `Łączenie z pokojem ${roomParam}...`);
+                }
+            }
+        },
+
+        init() {
+            if (this._booted) return;
+            this._booted = true;
+            this.mountEarlyIfRoom();
 
             const params = new URLSearchParams(window.location.search);
             const roomParam = (params.get('room') || '').trim().toUpperCase();
@@ -334,13 +356,58 @@
         // -----------------------------------------------------------------
         // TWORZENIE / DOŁĄCZANIE DO POKOJU (?room=ID)
         // -----------------------------------------------------------------
+        _modalNavIds: ['onlModalNick', 'onlCreateBtn', 'onlJoinInput', 'onlJoinBtn', 'onlModalCancelBtn'],
+        _modalNavIdx: 1,
+
+        _setModalNavIdx(idx, focusEl = true) {
+            const modal = document.getElementById('onlineModal');
+            if (!modal) return;
+            const len = this._modalNavIds.length;
+            this._modalNavIdx = ((idx % len) + len) % len;
+            this._modalNavIds.forEach((id, i) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const active = i === this._modalNavIdx;
+                el.classList.toggle('onl-nav-active', active);
+                if (active && focusEl) {
+                    try { el.focus({ preventScroll: true }); } catch {}
+                }
+            });
+        },
+
+        isModalOpen() {
+            const modal = document.getElementById('onlineModal');
+            return Boolean(modal && modal.classList.contains('open'));
+        },
+
         openModal() {
             const modal = document.getElementById('onlineModal');
             if (modal) {
                 modal.classList.add('open');
                 const nickInp = document.getElementById('onlModalNick');
                 if (nickInp) nickInp.value = this.nick;
+                // Domyślnie zaznaczony przycisk „Utwórz pokój i wygeneruj link z ID” (focus w kolejnej klatce, żeby Enter z menu nie kliknął go od razu!)
+                this._setModalNavIdx(1, false);
+                requestAnimationFrame(() => {
+                    if (this.isModalOpen()) this._setModalNavIdx(this._modalNavIdx, true);
+                });
             }
+        },
+
+        openNickModal() {
+            const m = document.getElementById('onlNickModal');
+            if (!m) return;
+            m.classList.add('open');
+            const inp = document.getElementById('onlNickDialogInput');
+            if (inp) {
+                inp.value = this.nick;
+                requestAnimationFrame(() => { try { inp.focus(); inp.select(); } catch {} });
+            }
+        },
+
+        closeNickModal() {
+            const m = document.getElementById('onlNickModal');
+            if (m) m.classList.remove('open');
         },
 
         closeModal() {
@@ -376,7 +443,10 @@
             this.roomId = roomId;
             this.transport = forceLocal ? 'local' : 'webrtc';
             // Ukryj menu główne PRZED zamknięciem modala, żeby nie mignęło podczas łączenia WebRTC!
-            document.body.classList.remove('in-menu', 'menu-from-match');
+            if (typeof menuOpenDuringMatch !== 'undefined') menuOpenDuringMatch = false;
+            document.body.classList.remove('in-menu', 'menu-from-match', 'game-paused');
+            const mBtn = document.getElementById('menuBtn');
+            if (mBtn) mBtn.textContent = '📋 Menu';
             const menuOv = document.getElementById('menuOverlay');
             if (menuOv) menuOv.classList.add('hidden');
             const pauseOv = document.getElementById('pauseOverlay');
@@ -584,6 +654,8 @@
         // -----------------------------------------------------------------
         _becomeHost() {
             this.role = 'host';
+            this.hostInP1 = true;
+            this.botInP1 = false;
             this.p2GuestId = null;
             this.botInP2 = false;
             this.swappedSlots = false;
@@ -642,14 +714,12 @@
                     this._resetRemoteP2Input();
                     this._clearOnlineReadyGate(false);
                     this._sendToGuest(entry, 'ctrl', { t: 'role', role: 'spec' });
-                    this._broadcastChat({ sys: true, text: `🚪 ${entry.nick} zszedł/zeszła na widownię. Miejsce P2 jest wolne!` });
+                    this._broadcastChat({ sys: true, text: `👀 ${entry.nick} ustąpił(a) miejsca P2 i ogląda jako Widz.` });
                     this._broadcastRoster();
                     this._updateRoleUI();
                 }
             } else if (msg.t === 'claim_p2') {
                 if (!this.p2GuestId) {
-                    const hadBot = this.botInP2;
-                    this.botInP2 = false;
                     this.p2GuestId = pid;
                     entry.role = 'p2';
                     this._remoteLastSeq = -1;
@@ -657,12 +727,29 @@
                     this._remoteLastT2 = 0;
                     this._resetRemoteP2Input();
                     this._sendToGuest(entry, 'ctrl', { t: 'role', role: 'p2' });
-                    this._broadcastChat({ sys: true, text: hadBot
-                        ? `⚔️ ${entry.nick} przejął/przejęła slot Gracza 2 (Bot zszedł z areny)!`
-                        : `⚔️ ${entry.nick} przejął/przejęła slot Gracza 2!` });
+                    this._broadcastChat({ sys: true, text: this.botInP2
+                        ? `⚡ ${entry.nick} usiadł(a) na slocie P2 (Bot nadal gra w zastępstwie — możesz go wyrzucić)!`
+                        : `⚡ ${entry.nick} usiadł(a) na slocie P2!` });
                     this._broadcastRoster();
                     this._updateRoleUI();
-                    this._startOnlineReadyGate();
+                    if (this.hostInP1) this._startOnlineReadyGate();
+                }
+            } else if (msg.t === 'toggle_bot_p2') {
+                if (this.p2GuestId === pid) {
+                    this.botInP2 = !this.botInP2;
+                    if (typeof aiState !== 'undefined') {
+                        aiState[2] = createAIBrain();
+                        aiState[2].decisionCd = 0.55;
+                    }
+                    const twoLivePlayers = Boolean(this.hostInP1 && this.p2GuestId);
+                    if (twoLivePlayers && typeof restartCurrentMatch === 'function') {
+                        restartCurrentMatch();
+                    }
+                    this._broadcastChat({ sys: true, text: this.botInP2
+                        ? (twoLivePlayers ? `🤖 ${entry.nick} posadził(a) Bota w zastępstwie na P2 — start nowej gry!` : `🤖 ${entry.nick} posadził(a) Bota w zastępstwie na P2!`)
+                        : (twoLivePlayers ? `🚫 ${entry.nick} wyrzucił(a) Bota ze slotu P2 — start nowej gry!` : `🚫 ${entry.nick} wyrzucił(a) Bota ze slotu P2.`) });
+                    this._broadcastRoster();
+                    this._updateRoleUI();
                 }
             } else if (msg.t === 'leave_room') {
                 this._onHostGuestLeft(pid);
@@ -736,17 +823,23 @@
         },
 
         _broadcastRoster() {
-            const list = [{ id: this.myPeerId, nick: this.nick, role: 'p1' }];
+            const list = [];
+            if (this.hostInP1) {
+                list.push({ id: this.myPeerId, nick: this.nick, role: 'p1', botSub: this.botInP1 });
+            } else {
+                if (this.botInP1) list.push({ id: '__online_bot_p1__', nick: '🤖 Bot', role: 'p1', botSub: true });
+                list.push({ id: this.myPeerId, nick: this.nick, role: 'spec' });
+            }
             if (!this.p2GuestId && this.botInP2) {
-                list.push({ id: '__online_bot__', nick: '🤖 Bot', role: 'p2' });
+                list.push({ id: '__online_bot_p2__', nick: '🤖 Bot', role: 'p2', botSub: true });
             }
             for (const g of this.guests.values()) {
-                list.push({ id: g.id, nick: g.nick, role: g.role });
+                list.push({ id: g.id, nick: g.nick, role: g.role, botSub: g.role === 'p2' ? this.botInP2 : false });
             }
             this.roster = list;
             const p2Free = !this.p2GuestId;
             for (const g of this.guests.values()) {
-                this._sendToGuest(g, 'ctrl', { t: 'roster', list, p2Free, botInP2: this.botInP2 });
+                this._sendToGuest(g, 'ctrl', { t: 'roster', list, p2Free, botInP1: this.botInP1, botInP2: this.botInP2 });
             }
             this._renderRoster(p2Free);
         },
@@ -781,6 +874,7 @@
                 this._updateRoleUI();
             } else if (msg.t === 'roster') {
                 this.roster = msg.list || [];
+                this.botInP1 = Boolean(msg.botInP1);
                 this.botInP2 = Boolean(msg.botInP2);
                 this._renderRoster(Boolean(msg.p2Free));
                 this._updateRoleUI(Boolean(msg.p2Free));
@@ -1048,6 +1142,8 @@
         // UI POKOJU ONLINE I CZATU WYBORCÓW
         // -----------------------------------------------------------------
         buildUI() {
+            if (this._uiBuilt) return;
+            this._uiBuilt = true;
             // 1. Modal w arenie (Tworzenie / Dołączanie po ID)
             const arena = document.getElementById('arenaWrap');
             if (arena) {
@@ -1099,6 +1195,86 @@
                     if (id) this.joinOrCreateRoom(id, false);
                 });
                 modal.querySelector('#onlModalCancelBtn').addEventListener('click', () => this.closeModal());
+
+                // 1b. Dialog zmiany nicka (otwierany przyciskiem „✏️ Nick”)
+                const nickModal = document.createElement('div');
+                nickModal.id = 'onlNickModal';
+                nickModal.className = 'onl-nick-modal';
+                nickModal.innerHTML = `
+                    <div class="onl-modal-card" style="max-width:360px;">
+                        <h2 style="font-size:1.05rem;">✏️ Zmień swój nick</h2>
+                        <input id="onlNickDialogInput" class="onl-input" type="text" maxlength="22" placeholder="Wpisz nowy nick..." style="width:100%;text-align:center;">
+                        <div class="onl-row" style="justify-content:center;gap:8px;">
+                            <button id="onlNickSaveBtn" class="onl-btn primary">✅ Zapisz</button>
+                            <button id="onlNickCancelBtn" class="onl-btn">✕ Anuluj</button>
+                        </div>
+                    </div>
+                `;
+                arena.appendChild(nickModal);
+                const applyNickFromDialog = () => {
+                    const inp = nickModal.querySelector('#onlNickDialogInput');
+                    if (inp) this._saveNick(inp.value);
+                    if (this.role === 'host') this._broadcastRoster();
+                    else if (this.active) this._sendToHost('ctrl', { t: 'nick', nick: this.nick });
+                    this.closeNickModal();
+                };
+                nickModal.querySelector('#onlNickSaveBtn').addEventListener('click', applyNickFromDialog);
+                nickModal.querySelector('#onlNickCancelBtn').addEventListener('click', () => this.closeNickModal());
+                nickModal.querySelector('#onlNickDialogInput').addEventListener('keydown', (e) => {
+                    if (e.code === 'Enter') { e.preventDefault(); e.stopPropagation(); applyNickFromDialog(); }
+                    else if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); this.closeNickModal(); }
+                });
+
+                // Synchronizacja zaznaczenia z fokusem / najechaniem myszą w modalu Online P2P
+                this._modalNavIds.forEach((id, idx) => {
+                    const el = modal.querySelector('#' + id);
+                    if (!el) return;
+                    el.addEventListener('focus', () => this._setModalNavIdx(idx, false));
+                    el.addEventListener('mouseenter', () => {
+                        if (el.tagName !== 'INPUT') this._setModalNavIdx(idx, false);
+                    });
+                });
+
+                // Nawigacja strzałkami (↑/↓/←/→), Enter, Spacją i Esc w oknie modalnym Online P2P
+                window.addEventListener('keydown', (e) => {
+                    if (!this.isModalOpen()) return;
+                    const activeEl = document.activeElement;
+                    const inInput = Boolean(activeEl && activeEl.tagName === 'INPUT');
+                    const code = e.code;
+
+                    if (code === 'Escape') {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        this.closeModal();
+                        return;
+                    }
+                    if (code === 'ArrowDown' || (!inInput && (code === 'ArrowRight' || code === 'KeyS'))) {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        this._setModalNavIdx(this._modalNavIdx + 1, true);
+                        return;
+                    }
+                    if (code === 'ArrowUp' || (!inInput && (code === 'ArrowLeft' || code === 'KeyW'))) {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        this._setModalNavIdx(this._modalNavIdx - 1, true);
+                        return;
+                    }
+                    if (code === 'Enter' || (!inInput && code === 'Space')) {
+                        const curId = this._modalNavIds[this._modalNavIdx];
+                        const curEl = document.getElementById(curId);
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        if (curId === 'onlJoinInput') {
+                            const joinBtn = document.getElementById('onlJoinBtn');
+                            if (joinBtn) joinBtn.click();
+                        } else if (curId === 'onlModalNick') {
+                            this._setModalNavIdx(1, true);
+                        } else if (curEl && curEl.click) {
+                            curEl.click();
+                        }
+                    }
+                }, true);
             }
 
             // 2. Pasek pokoju + Czat pod areną (przed controlsPanel)
@@ -1111,6 +1287,7 @@
                         <span class="onl-pill" id="onlRoomPill">ID: —</span>
                         <span class="onl-pill" id="onlPing">⚡ — ms</span>
                         <button class="onl-btn primary" id="onlCopyLinkBtn">📋 Kopiuj link</button>
+                        <button class="onl-btn danger" id="onlLeaveRoomBtn" title="Opuść pokój Online i wróć do menu">🚪 Opuść</button>
                     </div>
                     <div class="onl-row">
                         <button class="onl-btn gold hidden" id="onlClaimP2Btn">⚔️ Wejdź jako P2</button>
@@ -1126,22 +1303,33 @@
                 <div class="onl-chat-wrap" id="onlChatWrap">
                     <div class="onl-chat-main">
                         <div class="onl-chat-log" id="onlChatLog"></div>
-                        <div class="onl-row" style="gap:4px;">
-                            <button class="onl-btn" data-react="👏" style="padding:2px 6px;">👏</button>
-                            <button class="onl-btn" data-react="🔥" style="padding:2px 6px;">🔥</button>
-                            <button class="onl-btn" data-react="😂" style="padding:2px 6px;">😂</button>
-                            <button class="onl-btn" data-react="🪜 DRABINA!" style="padding:2px 6px;">🪜</button>
-                            <button class="onl-btn" data-react="📸 FOTO!" style="padding:2px 6px;">📸</button>
-                            <button class="onl-btn" data-react="RURKOWCE!" style="padding:2px 6px;">RURKOWCE!</button>
+                        <div class="onl-row onl-react-bar">
+                            <div class="onl-row" style="gap:4px;">
+                                <button class="onl-btn" data-react="👏" style="padding:2px 6px;">👏</button>
+                                <button class="onl-btn" data-react="🔥" style="padding:2px 6px;">🔥</button>
+                                <button class="onl-btn" data-react="😂" style="padding:2px 6px;">😂</button>
+                                <button class="onl-btn" data-react="🪜 DRABINA!" style="padding:2px 6px;">🪜</button>
+                                <button class="onl-btn" data-react="📸 FOTO!" style="padding:2px 6px;">📸</button>
+                                <button class="onl-btn" data-react="RURKOWCE!" style="padding:2px 6px;">RURKOWCE!</button>
+                            </div>
+                            <div class="onl-row" style="gap:4px;margin-left:auto;">
+                                <button class="onl-btn" data-react="🎧 SŁUCHAWKI!" style="padding:2px 6px;" title="Nieuczesana: Słuchawki">🎧</button>
+                                <button class="onl-btn" data-react="😤 FOCH!" style="padding:2px 6px;" title="Nieuczesana: Foch!">😤</button>
+                                <button class="onl-btn" data-react="⚡ EMOCJE!" style="padding:2px 6px;" title="Nieuczesana: Wyrzut Emocji">⚡</button>
+                                <button class="onl-btn" data-react="NIENOALEJAKTO!" style="padding:2px 6px;">NIENOALEJAKTO!</button>
+                                <button class="onl-btn" data-react="BREDNIA!" style="padding:2px 6px;">BREDNIA!</button>
+                            </div>
                         </div>
                         <form class="onl-chat-form" id="onlChatForm">
-                            <input class="onl-input" id="onlNickInput" type="text" maxlength="22" style="width:115px;" title="Twój nick">
                             <input class="onl-input" id="onlChatInput" type="text" maxlength="180" placeholder="Napisz na czacie wyborców...">
                             <button type="submit" class="onl-btn primary">Wyślij</button>
                         </form>
                     </div>
                     <div class="onl-roster" id="onlRoster">
-                        <div class="onl-roster-title">Obecni w pokoju (0)</div>
+                        <div class="onl-roster-title" style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                            <span>Obecni w pokoju (0)</span>
+                            <button class="onl-btn" id="onlChangeNickBtn" style="padding:1px 6px;font-size:10px;" title="Zmień swój nick">✏️ Nick</button>
+                        </div>
                     </div>
                 </div>
             `;
@@ -1151,15 +1339,18 @@
             if (shell && controls) shell.insertBefore(bar, controls);
             else if (shell) shell.appendChild(bar);
 
-            bar.querySelector('#onlNickInput').value = this.nick;
-            bar.querySelector('#onlNickInput').addEventListener('change', (e) => {
-                this._saveNick(e.target.value);
-                if (this.role === 'host') this._broadcastRoster();
-                else this._sendToHost('ctrl', { t: 'nick', nick: this.nick });
+            bar.querySelector('#onlRoster').addEventListener('click', (e) => {
+                if (e.target && e.target.closest && e.target.closest('#onlChangeNickBtn')) {
+                    this.openNickModal();
+                }
             });
 
             bar.querySelector('#onlCopyLinkBtn').addEventListener('click', () => {
                 this.shareOrCopyRoomLink(true);
+            });
+            bar.querySelector('#onlLeaveRoomBtn').addEventListener('click', () => {
+                this.disconnect(true);
+                if (typeof openMenu === 'function') openMenu();
             });
 
             bar.querySelector('#onlStatusPill').addEventListener('click', async () => {
@@ -1668,7 +1859,50 @@
             }
         },
 
+        stepDownHostP1() {
+            if (!this.isHost() || !this.hostInP1) return;
+            this.hostInP1 = false;
+            this._setStatus('ok', `Host (Widz) • Pokój ${this.roomId}`);
+            this._broadcastChat({ sys: true, text: `👀 ${this.nick} ustąpił(a) miejsca P1 i ogląda jako Widz!` });
+            this._broadcastRoster();
+            this._updateRoleUI();
+        },
+
+        reclaimHostP1() {
+            if (!this.isHost() || this.hostInP1) return;
+            // Usiądź na P1 — jeśli Bot już grał na P1, nadal gra w zastępstwie dopóki go nie wyrzucisz!
+            this.hostInP1 = true;
+            this._setStatus('ok', `Host (P1) • Pokój ${this.roomId}`);
+            this._broadcastChat({ sys: true, text: this.botInP1
+                ? `🎩 ${this.nick} usiadł(a) na slocie P1 (Bot nadal gra w zastępstwie — możesz go wyrzucić)!`
+                : `🎩 ${this.nick} usiadł(a) na slocie P1!` });
+            this._broadcastRoster();
+            this._updateRoleUI();
+        },
+
+        toggleBotInP1() {
+            if (!this.isHost()) return;
+            this.botInP1 = !this.botInP1;
+            if (typeof aiState !== 'undefined') {
+                aiState[1] = createAIBrain();
+                aiState[1].decisionCd = 0.55;
+            }
+            const twoLivePlayers = Boolean(this.hostInP1 && this.p2GuestId);
+            if (twoLivePlayers && typeof restartCurrentMatch === 'function') {
+                restartCurrentMatch();
+            }
+            this._broadcastChat({ sys: true, text: this.botInP1
+                ? (twoLivePlayers ? '🤖 Posadzono Bota w zastępstwie na P1 — start nowej gry!' : (this.hostInP1 ? '🤖 Posadzono Bota w zastępstwie na slocie P1!' : '🤖 Host posadził Bota na slocie P1!'))
+                : (twoLivePlayers ? '🚫 Wyrzucono Bota ze slotu P1 — start nowej gry!' : '🚫 Wyrzucono Bota ze slotu P1.') });
+            this._broadcastRoster();
+            this._updateRoleUI();
+        },
+
         toggleBotInP2() {
+            if (this.role === 'p2') {
+                this._sendToHost('ctrl', { t: 'toggle_bot_p2' });
+                return;
+            }
             if (!this.isHost() || this.p2GuestId) return;
             this.botInP2 = !this.botInP2;
             if (typeof aiState !== 'undefined') {
@@ -1678,10 +1912,39 @@
                 aiState[2].decisionCd = 0.55;
             }
             this._broadcastChat({ sys: true, text: this.botInP2
-                ? '🤖 Host posadził Bota na slocie P2! (Widz nadal może kliknąć „Wejdź jako P2”, żeby zastąpić Bota.)'
+                ? '🤖 Host posadził Bota na slocie P2!'
                 : '🚫 Host wyrzucił Bota ze slotu P2.' });
             this._broadcastRoster();
             this._updateRoleUI();
+        },
+
+        async startDevOnlinePreset(preset) {
+            await this.joinOrCreateRoom(randomRoomId(), true, { autoShare: false });
+            const applyPreset = () => {
+                if (!this.isHost()) return;
+                if (preset === 'p1_vs_bot') {
+                    this.hostInP1 = true;
+                    this.botInP1 = false;
+                    this.botInP2 = true;
+                } else if (preset === 'bot_vs_bot') {
+                    this.hostInP1 = false;
+                    this.botInP1 = true;
+                    this.botInP2 = true;
+                    this._setStatus('ok', `Host (Widz • Bot vs Bot) • Pokój ${this.roomId}`);
+                } else if (preset === 'two_korwins') {
+                    this.hostInP1 = true;
+                    this.botInP1 = false;
+                    this.botInP2 = false;
+                    startModeByIndex(4, { keepOnline: true, silentIntro: true });
+                }
+                this._broadcastRoster();
+                this._updateRoleUI();
+            };
+            const waitHost = (tries = 25) => {
+                if (this.isHost()) { applyPreset(); return; }
+                if (tries > 0) setTimeout(() => waitHost(tries - 1), 60);
+            };
+            waitHost();
         },
 
         _updateRoleUI(p2FreeOverride) {
@@ -1708,30 +1971,89 @@
         _renderRoster(p2Free) {
             const box = document.getElementById('onlRoster');
             if (!box) return;
-            const badge = { p1: '🎩 P1', p2: '⚡ P2', spec: '🗳️ Wyborca' };
-            const renderRow = (r) => `
+            const p1Entry = this.roster.find((r) => r.role === 'p1') || null;
+            const p2Entry = this.roster.find((r) => r.role === 'p2') || null;
+            const specs = this.roster.filter((r) => r.role === 'spec');
+            const isHost = this.role === 'host';
+            const miniStyle = 'padding:1px 6px;font-size:10px;line-height:1.25;';
+
+            // Wiersz P1: niezależny status gracza (Ustąp / Usiądź) + niezależny Bot w zastępstwie (🤖 Bot / Wyrzuć)
+            let p1Label = '<span style="color:#4ade80;font-weight:700;">Slot P1 wolny</span>';
+            let p1Btns = '';
+            if (p1Entry) {
+                const isMe = p1Entry.id === this.myPeerId;
+                const isPureBot = p1Entry.id === '__online_bot_p1__';
+                const hasBot = Boolean(p1Entry.botSub || isPureBot);
+                p1Label = isPureBot
+                    ? '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🤖 Bot</span>'
+                    : `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p1Entry.nick)}${isMe ? ' (Ty)' : ''}${hasBot ? ' + 🤖' : ''}</span>`;
+                if (isMe && isHost) {
+                    p1Btns = hasBot
+                        ? `<button class="onl-btn danger" id="onlKickBotP1Btn" style="${miniStyle}" title="Wyrzuć Bota i przejmij sterowanie P1">Wyrzuć</button><button class="onl-btn" id="onlStepDownP1Btn" style="${miniStyle}" title="Ustąp miejsca P1 (zostaniesz Widzem, Bot gra dalej)">Ustąp</button>`
+                        : `<button class="onl-btn" id="onlSeatBotP1Btn" style="${miniStyle}" title="Posadź Bota w zastępstwie na P1 (nadal jesteś graczem P1)">🤖 Bot</button><button class="onl-btn" id="onlStepDownP1Btn" style="${miniStyle}" title="Ustąp miejsca P1 i oglądaj jako Widz">Ustąp</button>`;
+                } else if (isPureBot && isHost) {
+                    p1Btns = `<button class="onl-btn danger" id="onlKickBotP1Btn" style="${miniStyle}" title="Wyrzuć Bota ze slotu P1">Wyrzuć</button><button class="onl-btn gold" id="onlClaimP1Btn" style="${miniStyle}" title="Usiądź na slocie P1 jako gracz (Bot gra dalej, póki go nie wyrzucisz)">Usiądź</button>`;
+                }
+            } else if (isHost) {
+                p1Btns = `<button class="onl-btn gold" id="onlClaimP1Btn" style="${miniStyle}" title="Usiądź na slocie P1">Usiądź</button><button class="onl-btn" id="onlSeatBotP1Btn" style="${miniStyle}" title="Posadź Bota na slocie P1">🤖 Bot</button>`;
+            }
+
+            // Wiersz P2: niezależny status gracza (Ustąp / Usiądź) + niezależny Bot w zastępstwie (🤖 Bot / Wyrzuć)
+            let p2Label = '<span style="color:#4ade80;font-weight:700;">Slot P2 wolny</span>';
+            let p2Btns = '';
+            if (p2Entry) {
+                const isMe = p2Entry.id === this.myPeerId;
+                const isPureBot = p2Entry.id === '__online_bot_p2__' || p2Entry.id === '__online_bot__';
+                const hasBot = Boolean(p2Entry.botSub || isPureBot);
+                p2Label = isPureBot
+                    ? '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🤖 Bot</span>'
+                    : `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p2Entry.nick)}${isMe ? ' (Ty)' : ''}${hasBot ? ' + 🤖' : ''}</span>`;
+                if (isMe) {
+                    p2Btns = hasBot
+                        ? `<button class="onl-btn danger" id="onlKickBotP2Btn" style="${miniStyle}" title="Wyrzuć Bota i przejmij sterowanie P2">Wyrzuć</button><button class="onl-btn" id="onlStepDownP2Btn" style="${miniStyle}" title="Ustąp miejsca P2 (zostaniesz Widzem, Bot gra dalej)">Ustąp</button>`
+                        : `<button class="onl-btn" id="onlSeatBotP2Btn" style="${miniStyle}" title="Posadź Bota w zastępstwie na P2 (nadal jesteś graczem P2)">🤖 Bot</button><button class="onl-btn" id="onlStepDownP2Btn" style="${miniStyle}" title="Ustąp miejsca P2 i oglądaj jako Widz">Ustąp</button>`;
+                } else if (isPureBot) {
+                    if (isHost) p2Btns += `<button class="onl-btn danger" id="onlKickBotP2Btn" style="${miniStyle}" title="Wyrzuć Bota ze slotu P2">Wyrzuć</button>`;
+                    if (this.role === 'spec') p2Btns += `<button class="onl-btn gold" id="onlClaimP2InlineBtn" style="${miniStyle}" title="Usiądź na slocie P2 jako gracz (Bot gra dalej, póki go nie wyrzucisz)">Usiądź</button>`;
+                }
+            } else {
+                if (isHost) p2Btns += `<button class="onl-btn" id="onlSeatBotP2Btn" style="${miniStyle}" title="Posadź Bota na slocie P2">🤖 Bot</button>`;
+                if (this.role === 'spec') p2Btns += `<button class="onl-btn gold" id="onlClaimP2InlineBtn" style="${miniStyle}" title="Usiądź na slocie P2">Usiądź</button>`;
+            }
+
+            const renderSpec = (r) => `
                 <div class="onl-roster-item">
                     <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.nick)}${r.id === this.myPeerId ? ' (Ty)' : ''}</span>
-                    <span style="font-weight:800;font-size:10px;color:${r.role === 'p1' ? '#38bdf8' : (r.role === 'p2' ? '#f472b6' : '#fde047')};">${badge[r.role] || 'Widz'}</span>
+                    <span style="font-weight:800;font-size:10px;color:#fde047;">🗳️ Widz</span>
                 </div>
             `;
-            const players = this.roster.filter((r) => r.role === 'p1' || r.role === 'p2');
-            const specs = this.roster.filter((r) => r.role === 'spec');
-            const p2SlotHtml = p2Free ? `
-                <div style="display:flex;flex-direction:column;gap:4px;margin:2px 0;">
-                    <div style="color:#4ade80;font-size:10.5px;font-weight:700;">${this.botInP2 ? '🤖 Na slocie P2 gra Bot — widz może go zastąpić!' : 'Slot P2 wolny — widz może wejść!'}</div>
-                    ${this.role === 'host' ? `<button class="onl-btn ${this.botInP2 ? 'danger' : 'gold'}" id="onlRosterBotBtn" style="width:100%;justify-content:center;padding:3px 6px;font-size:10.5px;">${this.botInP2 ? '🚫 Wyrzuć Bota' : '🤖 Posadź Bota'}</button>` : ''}
-                </div>
-            ` : '';
 
             box.innerHTML = `
-                <div class="onl-roster-title">Obecni (${this.roster.length}) • Widzowie: ${specs.length}</div>
-                ${players.map(renderRow).join('')}
-                ${p2SlotHtml}
-                ${specs.map(renderRow).join('')}
+                <div class="onl-roster-title" style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                    <span>Obecni (${this.roster.length}) • Widzowie: ${specs.length}</span>
+                    <button class="onl-btn" id="onlChangeNickBtn" style="padding:1px 6px;font-size:10px;" title="Zmień swój nick">✏️ Nick</button>
+                </div>
+                <div class="onl-roster-item" style="gap:4px;">
+                    <span style="font-weight:800;font-size:10px;color:#38bdf8;flex-shrink:0;">🎩 P1</span>
+                    <div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;">${p1Label}</div>
+                    <div style="display:flex;gap:3px;flex-shrink:0;">${p1Btns}</div>
+                </div>
+                <div class="onl-roster-item" style="gap:4px;">
+                    <span style="font-weight:800;font-size:10px;color:#f472b6;flex-shrink:0;">⚡ P2</span>
+                    <div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;">${p2Label}</div>
+                    <div style="display:flex;gap:3px;flex-shrink:0;">${p2Btns}</div>
+                </div>
+                ${specs.map(renderSpec).join('')}
             `;
-            const rBotBtn = box.querySelector('#onlRosterBotBtn');
-            if (rBotBtn) rBotBtn.addEventListener('click', () => this.toggleBotInP2());
+            const bind = (id, fn) => { const el = box.querySelector('#' + id); if (el) el.addEventListener('click', fn); };
+            bind('onlStepDownP1Btn', () => this.stepDownHostP1());
+            bind('onlClaimP1Btn', () => this.reclaimHostP1());
+            bind('onlSeatBotP1Btn', () => this.toggleBotInP1());
+            bind('onlKickBotP1Btn', () => this.toggleBotInP1());
+            bind('onlSeatBotP2Btn', () => this.toggleBotInP2());
+            bind('onlKickBotP2Btn', () => this.toggleBotInP2());
+            bind('onlStepDownP2Btn', () => this._sendToHost('ctrl', { t: 'leave_seat' }));
+            bind('onlClaimP2InlineBtn', () => this._sendToHost('ctrl', { t: 'claim_p2' }));
         },
 
         _appendSystemMsg(text) {
@@ -1757,5 +2079,15 @@
     };
 
     window.OnlineP2P = OnlineP2P;
-    window.addEventListener('load', () => setTimeout(() => OnlineP2P.init(), 0));
+    // Montuj pasek Online i Czat od razu przed zniknięciem ekranu ładowania (#bootSplash) -> ZERO opóźnienia i ZERO layout shift przy ?room=...
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => OnlineP2P.mountEarlyIfRoom(), { once: true });
+    } else {
+        OnlineP2P.mountEarlyIfRoom();
+    }
+    if (document.readyState === 'complete') {
+        OnlineP2P.init();
+    } else {
+        window.addEventListener('load', () => OnlineP2P.init(), { once: true });
+    }
 })();

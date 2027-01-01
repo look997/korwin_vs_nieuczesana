@@ -102,6 +102,8 @@
         w.earsCoverTimer = 0;
         w.pointEarTimer = 0;
         w.backfallTimer = 0;
+        w.backfallImpactDone = false;
+        w.backfallGetupTimer = 0;
         w.rollSpringTimer = 0;
         w.dashTripCd = 0;
         w.finishHimTimer = 0;
@@ -168,6 +170,222 @@
                 foe.hp = 1;
                 foe.finishHimTimer = 4.6;
                 startOdiFinisher(w, foe);
+            }
+        },
+        {
+            id: 'k_finish_him_dizzy',
+            group: 'korwin_magic',
+            char: 'korwin',
+            label: '💫 Finish Him! (Korwin chwieje się + korony)',
+            desc: 'Ustawia Korwina na 1 HP tuż przed końcem — nie może sterować, chwieje się, wokół głowy kręcą się złote korony (gotowy na Finiszer Nieuczesanej)',
+            apply(w) {
+                if (!w.isKorwin) return;
+                finisherEvent = null;
+                w.deadPose = false;
+                w.avadaDeadEyes = false;
+                w.avadaFallTimer = 0;
+                w.hp = 1;
+                w.finishHimTimer = 4.6;
+                w.vx = 0;
+                w.y = GROUND_Y;
+                w.onGround = true;
+                w.say('O rany... kręci mi się w głowie...', 2.0);
+            }
+        },
+        {
+            id: 'n_finisher_avada',
+            group: 'nieu',
+            char: 'nieu',
+            label: '🪄 Avada Kedavra (z kapeluszem)',
+            desc: 'Finiszer Hermiony (1/8): z kapeluszem, bez gipsu, bez drabiny — bez teleportacji postaci',
+            apply(w) {
+                if (w.isKorwin) return;
+                const foe = w === p1 ? p2 : p1;
+                if (!foe || !foe.isKorwin) return;
+                finisherEvent = null;
+                ladders = [];
+                foe.deadPose = false;
+                foe.avadaDeadEyes = false;
+                foe.avadaFallTimer = 0;
+                foe.hatDropped = null;
+                foe.droppedStaff = null;
+                foe.castTimer = 0;
+                foe.hp = 1;
+                foe.finishHimTimer = 4.6;
+                startAvadaFinisher(w, foe);
+            }
+        },
+        {
+            id: 'n_finisher_avada_cast',
+            group: 'nieu',
+            char: 'nieu',
+            label: '🪄💥 Avada Kedavra (z gipsem)',
+            desc: 'Finiszer Hermiony (2/8): z gipsem (wybucha!) i kapeluszem, bez drabiny',
+            apply(w) {
+                if (w.isKorwin) return;
+                const foe = w === p1 ? p2 : p1;
+                if (!foe || !foe.isKorwin) return;
+                finisherEvent = null;
+                ladders = [];
+                foe.deadPose = false;
+                foe.avadaDeadEyes = false;
+                foe.avadaFallTimer = 0;
+                foe.hatDropped = null;
+                foe.droppedStaff = null;
+                if (foe.castTimer <= 0) foe.castTimer = 10;
+                foe.hp = 1;
+                foe.finishHimTimer = 4.6;
+                startAvadaFinisher(w, foe);
+            }
+        },
+        {
+            id: 'n_finisher_avada_ladder',
+            group: 'nieu',
+            char: 'nieu',
+            label: '🪄🪜 Avada Kedavra (z drabiną)',
+            desc: 'Finiszer Hermiony (3/8): z drabiną między nimi (przewraca się / leci na Korwina!), z kapeluszem, bez gipsu',
+            apply(w) {
+                if (w.isKorwin) return;
+                const foe = w === p1 ? p2 : p1;
+                if (!foe || !foe.isKorwin) return;
+                finisherEvent = null;
+                foe.deadPose = false;
+                foe.avadaDeadEyes = false;
+                foe.avadaFallTimer = 0;
+                foe.hatDropped = null;
+                foe.droppedStaff = null;
+                foe.castTimer = 0;
+                foe.hp = 1;
+                foe.finishHimTimer = 4.6;
+                const minX = Math.min(w.x, foe.x), maxX = Math.max(w.x, foe.x);
+                if (!ladders.some((l) => l.state === 'standing' && l.x > minX + 18 && l.x < maxX - 18)) {
+                    ladders = [{ owner: foe, x: (w.x + foe.x) * 0.5, topY: GROUND_Y - 145, height: 145, state: 'standing', abandoned: true, wobbleAmp: 0, wobblePhase: 0, fallAngle: 0, fallDir: 1, breakTimer: 0, splitOffset: 0, magicAlpha: 1 }];
+                }
+                startAvadaFinisher(w, foe);
+            }
+        },
+        {
+            id: 'n_finisher_avada_cast_ladder',
+            group: 'nieu',
+            char: 'nieu',
+            label: '🪄💥🪜 Avada Kedavra (z gipsem + drabiną)',
+            desc: 'Finiszer Hermiony (4/8): z gipsem (wybucha!), kapeluszem i drabiną między nimi',
+            apply(w) {
+                if (w.isKorwin) return;
+                const foe = w === p1 ? p2 : p1;
+                if (!foe || !foe.isKorwin) return;
+                finisherEvent = null;
+                foe.deadPose = false;
+                foe.avadaDeadEyes = false;
+                foe.avadaFallTimer = 0;
+                foe.hatDropped = null;
+                foe.droppedStaff = null;
+                if (foe.castTimer <= 0) foe.castTimer = 10;
+                foe.hp = 1;
+                foe.finishHimTimer = 4.6;
+                const minX = Math.min(w.x, foe.x), maxX = Math.max(w.x, foe.x);
+                if (!ladders.some((l) => l.state === 'standing' && l.x > minX + 18 && l.x < maxX - 18)) {
+                    ladders = [{ owner: foe, x: (w.x + foe.x) * 0.5, topY: GROUND_Y - 145, height: 145, state: 'standing', abandoned: true, wobbleAmp: 0, wobblePhase: 0, fallAngle: 0, fallDir: 1, breakTimer: 0, splitOffset: 0, magicAlpha: 1 }];
+                }
+                startAvadaFinisher(w, foe);
+            }
+        },
+        {
+            id: 'n_finisher_avada_nohat',
+            group: 'nieu',
+            char: 'nieu',
+            label: '🪄🎩❌ Avada Kedavra (bez kapelusza)',
+            desc: 'Finiszer Hermiony (5/8): bez kapelusza (strącony wcześniej), bez gipsu, bez drabiny',
+            apply(w) {
+                if (w.isKorwin) return;
+                const foe = w === p1 ? p2 : p1;
+                if (!foe || !foe.isKorwin) return;
+                finisherEvent = null;
+                ladders = [];
+                foe.deadPose = false;
+                foe.avadaDeadEyes = false;
+                foe.avadaFallTimer = 0;
+                if (!foe.hatDropped) foe.hatDropped = { x: Math.max(60, foe.x - 85), y: GROUND_Y - 8, vx: 0, vy: 0, rot: -1.1, vrot: 0, onGround: true };
+                foe.droppedStaff = null;
+                foe.castTimer = 0;
+                foe.hp = 1;
+                foe.finishHimTimer = 4.6;
+                startAvadaFinisher(w, foe);
+            }
+        },
+        {
+            id: 'n_finisher_avada_cast_nohat',
+            group: 'nieu',
+            char: 'nieu',
+            label: '🪄💥🎩❌ Avada Kedavra (z gipsem, bez kapelusza)',
+            desc: 'Finiszer Hermiony (6/8): z gipsem (wybucha!) i bez kapelusza, bez drabiny',
+            apply(w) {
+                if (w.isKorwin) return;
+                const foe = w === p1 ? p2 : p1;
+                if (!foe || !foe.isKorwin) return;
+                finisherEvent = null;
+                ladders = [];
+                foe.deadPose = false;
+                foe.avadaDeadEyes = false;
+                foe.avadaFallTimer = 0;
+                if (!foe.hatDropped) foe.hatDropped = { x: Math.max(60, foe.x - 85), y: GROUND_Y - 8, vx: 0, vy: 0, rot: -1.1, vrot: 0, onGround: true };
+                foe.droppedStaff = null;
+                if (foe.castTimer <= 0) foe.castTimer = 10;
+                foe.hp = 1;
+                foe.finishHimTimer = 4.6;
+                startAvadaFinisher(w, foe);
+            }
+        },
+        {
+            id: 'n_finisher_avada_ladder_nohat',
+            group: 'nieu',
+            char: 'nieu',
+            label: '🪄🪜🎩❌ Avada Kedavra (z drabiną, bez kapelusza)',
+            desc: 'Finiszer Hermiony (7/8): z drabiną między nimi, bez kapelusza i bez gipsu',
+            apply(w) {
+                if (w.isKorwin) return;
+                const foe = w === p1 ? p2 : p1;
+                if (!foe || !foe.isKorwin) return;
+                finisherEvent = null;
+                foe.deadPose = false;
+                foe.avadaDeadEyes = false;
+                foe.avadaFallTimer = 0;
+                if (!foe.hatDropped) foe.hatDropped = { x: Math.max(60, foe.x - 85), y: GROUND_Y - 8, vx: 0, vy: 0, rot: -1.1, vrot: 0, onGround: true };
+                foe.droppedStaff = null;
+                foe.castTimer = 0;
+                foe.hp = 1;
+                foe.finishHimTimer = 4.6;
+                const minX = Math.min(w.x, foe.x), maxX = Math.max(w.x, foe.x);
+                if (!ladders.some((l) => l.state === 'standing' && l.x > minX + 18 && l.x < maxX - 18)) {
+                    ladders = [{ owner: foe, x: (w.x + foe.x) * 0.5, topY: GROUND_Y - 145, height: 145, state: 'standing', abandoned: true, wobbleAmp: 0, wobblePhase: 0, fallAngle: 0, fallDir: 1, breakTimer: 0, splitOffset: 0, magicAlpha: 1 }];
+                }
+                startAvadaFinisher(w, foe);
+            }
+        },
+        {
+            id: 'n_finisher_avada_cast_ladder_nohat',
+            group: 'nieu',
+            char: 'nieu',
+            label: '🪄💥🪜🎩❌ Avada Kedavra (gips + drabina, bez kapelusza)',
+            desc: 'Finiszer Hermiony (8/8): z gipsem (wybucha!), drabiną między nimi i bez kapelusza',
+            apply(w) {
+                if (w.isKorwin) return;
+                const foe = w === p1 ? p2 : p1;
+                if (!foe || !foe.isKorwin) return;
+                finisherEvent = null;
+                foe.deadPose = false;
+                foe.avadaDeadEyes = false;
+                foe.avadaFallTimer = 0;
+                if (!foe.hatDropped) foe.hatDropped = { x: Math.max(60, foe.x - 85), y: GROUND_Y - 8, vx: 0, vy: 0, rot: -1.1, vrot: 0, onGround: true };
+                foe.droppedStaff = null;
+                if (foe.castTimer <= 0) foe.castTimer = 10;
+                foe.hp = 1;
+                foe.finishHimTimer = 4.6;
+                const minX = Math.min(w.x, foe.x), maxX = Math.max(w.x, foe.x);
+                if (!ladders.some((l) => l.state === 'standing' && l.x > minX + 18 && l.x < maxX - 18)) {
+                    ladders = [{ owner: foe, x: (w.x + foe.x) * 0.5, topY: GROUND_Y - 145, height: 145, state: 'standing', abandoned: true, wobbleAmp: 0, wobblePhase: 0, fallAngle: 0, fallDir: 1, breakTimer: 0, splitOffset: 0, magicAlpha: 1 }];
+                }
+                startAvadaFinisher(w, foe);
             }
         },
         {
@@ -1181,6 +1399,59 @@
             }
         },
         {
+            id: 'n_electoral_threshold',
+            group: 'nieu',
+            char: 'nieu',
+            label: '📉 Próg Wyborczy 5% → 4.9% (prowokacja)',
+            desc: 'Nieuczesana zadaje kontrowersyjne pytanie (trzymaj Z / Num1 z dystansu), Korwin śmiało odpowiada i sam idzie do przodu prosto na 5% próg, potyka się na twarz i wyświetla się 4.9%!',
+            apply(w) {
+                if (w.isKorwin) return;
+                const foe = w === p1 ? p2 : p1;
+                if (!foe || !foe.isKorwin) return;
+                electoralThreshold = null;
+                foe.faceplantTimer = 0;
+                foe.thresholdWalkTimer = 0;
+                foe.onLadder = null;
+                foe.y = GROUND_Y;
+                foe.onGround = true;
+                w.thresholdCd = 0;
+                castElectoralThreshold(w, foe);
+            }
+        },
+        {
+            id: 'k_new_party',
+            group: 'korwin_magic',
+            char: 'korwin',
+            label: '🏛️ Załóż nową partię (wstanie z 4.9%)',
+            desc: 'Korwin błyskawicznie zrywa się z twarzy po potknięciu o próg 4.9%, zakładając nową partię!',
+            apply(w) {
+                if (!w.isKorwin) return;
+                w.foundNewParty();
+            }
+        },
+        {
+            id: 'n_foch_1',
+            group: 'nieu',
+            char: 'nieu',
+            label: '😤 FOCH! (pozioma fala półłuk + ręce na piersi)',
+            desc: 'Poziom 1 ataku emocji (X / Num2): pozioma fala półłuk, założone ręce na piersi i obrażony obrót głowy; ponowny klik w oknie 2s odpala mocniejsze „Hmph!!” z większym wywinięciem głowy',
+            apply(w) {
+                if (w.isKorwin) return;
+                w.fireNieuFoch(1);
+            }
+        },
+        {
+            id: 'n_foch_2',
+            group: 'nieu',
+            char: 'nieu',
+            label: '💢 WIELKI FOCH!! (poziom 2 — placeholder)',
+            desc: 'Poziom 2 stopniowanego ataku emocji (podwójny klik X / Num2): silniejsza podwójna fala półłuk',
+            apply(w) {
+                if (w.isKorwin) return;
+                w.fireNieuFoch(2);
+            }
+        },
+        {
             id: 'n_emotion_ready',
             group: 'nieu',
             char: 'nieu',
@@ -1567,8 +1838,19 @@
         k_prosze_pana: ['s_clean', 's_mid_range'],
         k_prosze_pana_depleted: ['s_clean', 's_mid_range', 'k_prosze_pana'],
         k_prosze_pana_window: ['s_clean', 's_mid_range'],
-        k_finisher_odi: ['s_clean', 's_mid_range', 'n_finish_him_dizzy'],
-        n_finish_him_dizzy: ['s_clean', 's_mid_range'],
+        k_finisher_odi: ['s_clean', 'n_finish_him_dizzy'],
+        n_finish_him_dizzy: ['s_clean'],
+        k_finish_him_dizzy: ['s_clean'],
+        n_finisher_avada: ['s_clean', 'k_finish_him_dizzy'],
+        n_finisher_avada_cast: ['s_clean', 'k_cast_fresh', 'k_finish_him_dizzy'],
+        n_finisher_avada_ladder: ['s_clean', 'k_ladder_abandoned', 'k_finish_him_dizzy'],
+        n_finisher_avada_cast_ladder: ['s_clean', 'k_cast_fresh', 'k_ladder_abandoned', 'k_finish_him_dizzy'],
+        n_finisher_avada_nohat: ['s_clean', 'k_no_hat', 'k_finish_him_dizzy'],
+        n_finisher_avada_cast_nohat: ['s_clean', 'k_cast_fresh', 'k_no_hat', 'k_finish_him_dizzy'],
+        n_finisher_avada_ladder_nohat: ['s_clean', 'k_ladder_abandoned', 'k_no_hat', 'k_finish_him_dizzy'],
+        n_finisher_avada_cast_ladder_nohat: ['s_clean', 'k_cast_fresh', 'k_ladder_abandoned', 'k_no_hat', 'k_finish_him_dizzy'],
+        n_electoral_threshold: ['s_clean', 's_mid_range'],
+        k_new_party: ['s_clean', 's_mid_range', 'n_electoral_threshold'],
         k_backfall_roll: ['s_clean', 's_close_range'],
         k_backfall_vault: ['s_clean', 's_close_range', 'k_backfall_roll'],
         n_crazy_laugh_left: ['s_clean', 's_close_range'],
@@ -1592,14 +1874,21 @@
         const ids = [...prefix.filter((id) => id !== st.id), st.id];
         return ids.map((id, idx) => {
             const prevId = idx > 0 ? ids[idx - 1] : null;
+            const stepDef = STATE_CATALOG.find((s) => s.id === id);
             let delayMs = 750;
             if (idx === 0) delayMs = 0;
             else if (id === 's_close_range' || id === 's_mid_range') delayMs = 200;
+            else if (id === 'k_backfall_vault') delayMs = 300;
+            else if (id === 'k_new_party' && prevId === 'n_electoral_threshold') delayMs = 1350;
             else if (prevId === 'k_berkowicz_run' || prevId === 'k_berkowicz_run_repeat') delayMs = 2600;
+            // Jeśli krok pośredni należy do innej postaci niż docelowa akcja (np. k_* przed n_finisher_avada*), odpal na 'both', bo apply(w) samo filtruje isKorwin!
+            const stepTarget = (id === 's_clean' || id.endsWith('_range') || (stepDef && stepDef.char !== st.char))
+                ? 'both'
+                : targetMode;
             return {
                 stateId: id,
                 delayMs,
-                target: id === 's_clean' || id.endsWith('_range') ? 'both' : targetMode
+                target: stepTarget
             };
         });
     }
@@ -2398,6 +2687,8 @@
         simPaused: false,
         stepFrames: 0,
         timeScale: 1.0,
+        _frameHistory: [],
+        _maxFrameHistory: 240,
         freezeTimers: false,
         freezeFlags: {
             cast: true,
@@ -2688,6 +2979,22 @@
                 this.repeatLast();
                 return true;
             }
+            if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+                if (e.code === 'Comma') {
+                    e.preventDefault();
+                    this.stepBackFrame();
+                    return true;
+                }
+                if (e.code === 'Period') {
+                    e.preventDefault();
+                    this.stepForwardFrame();
+                    return true;
+                }
+            }
+            // Ręczny ruch gracza kasuje starą kotwicę powtórzeń -> kolejne wywołanie akcji wystartuje z nowego miejsca!
+            if (this._repeatAnchor && (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowUp' || e.code === 'KeyA' || e.code === 'KeyD' || e.code === 'KeyW')) {
+                this._repeatAnchor = null;
+            }
             return false;
         },
 
@@ -2878,7 +3185,7 @@
             if (this.simPaused) {
                 if (this.stepFrames > 0) {
                     this.stepFrames--;
-                    return 1 / 60;
+                    return (1 / 60) * this.timeScale;
                 }
                 return 0;
             }
@@ -2887,11 +3194,147 @@
 
         onModeChanged() {
             this._snap = null;
+            this._frameHistory = [];
+            // Wewnętrzne wznowienie meczu przez ensurePlaying() (np. po gameover/końcu rundy z finiszera) NIE kasuje kotwicy powtórzeń!
             if (this._internalModeSwitch) return;
+            this._repeatAnchor = null;
             if (this.simInput) this.simInput = null;
             if (this.seqRunner && this.seqRunner.running) this.stopSequence();
             if (this.stateLoop && this.stateLoop.active) this.stopStateLoop();
             if (this.keyActionLoop && this.keyActionLoop.active) this.stopKeyActionLoop();
+        },
+
+        _cloneWorldVal(val, depth = 0) {
+            if (val === null || typeof val !== 'object') return val;
+            if (typeof p1 !== 'undefined' && val === p1) return '__DEV_REF_P1__';
+            if (typeof p2 !== 'undefined' && val === p2) return '__DEV_REF_P2__';
+            if (depth > 5) return val;
+            if (Array.isArray(val)) {
+                const arr = new Array(val.length);
+                for (let i = 0; i < val.length; i++) arr[i] = this._cloneWorldVal(val[i], depth + 1);
+                return arr;
+            }
+            const out = {};
+            for (const k in val) {
+                if (Object.prototype.hasOwnProperty.call(val, k)) {
+                    const v = val[k];
+                    if (typeof v !== 'function') out[k] = this._cloneWorldVal(v, depth + 1);
+                }
+            }
+            return out;
+        },
+
+        _restoreWorldVal(val) {
+            if (val === '__DEV_REF_P1__') return typeof p1 !== 'undefined' ? p1 : null;
+            if (val === '__DEV_REF_P2__') return typeof p2 !== 'undefined' ? p2 : null;
+            if (val === null || typeof val !== 'object') return val;
+            if (Array.isArray(val)) {
+                const arr = new Array(val.length);
+                for (let i = 0; i < val.length; i++) arr[i] = this._restoreWorldVal(val[i]);
+                return arr;
+            }
+            const out = {};
+            for (const k in val) {
+                if (Object.prototype.hasOwnProperty.call(val, k)) {
+                    out[k] = this._restoreWorldVal(val[k]);
+                }
+            }
+            return out;
+        },
+
+        _cloneWizardFull(w) {
+            if (!w) return null;
+            const out = {};
+            for (const k in w) {
+                if (Object.prototype.hasOwnProperty.call(w, k)) {
+                    const v = w[k];
+                    if (typeof v !== 'function') out[k] = this._cloneWorldVal(v, 0);
+                }
+            }
+            return out;
+        },
+
+        _restoreWizardFull(w, snap) {
+            if (!w || !snap) return;
+            for (const k in w) {
+                if (Object.prototype.hasOwnProperty.call(w, k) && !Object.prototype.hasOwnProperty.call(snap, k)) {
+                    delete w[k];
+                }
+            }
+            for (const k in snap) {
+                if (Object.prototype.hasOwnProperty.call(snap, k)) {
+                    w[k] = this._restoreWorldVal(snap[k]);
+                }
+            }
+        },
+
+        _captureFullFrame(dt = 0) {
+            if (typeof p1 === 'undefined' || !p1 || typeof p2 === 'undefined' || !p2) return null;
+            return {
+                p1: this._cloneWizardFull(p1),
+                p2: this._cloneWizardFull(p2),
+                projectiles: this._cloneWorldVal(projectiles, 0),
+                particles: this._cloneWorldVal(particles, 0),
+                bubbles: this._cloneWorldVal(bubbles, 0),
+                shockwaves: this._cloneWorldVal(shockwaves, 0),
+                jumpRings: this._cloneWorldVal(jumpRings, 0),
+                floatingTexts: this._cloneWorldVal(floatingTexts, 0),
+                ladders: this._cloneWorldVal(ladders, 0),
+                droppedHeadphones: this._cloneWorldVal(droppedHeadphones, 0),
+                discordLeak: this._cloneWorldVal(discordLeak, 0),
+                finisherEvent: typeof finisherEvent !== 'undefined' ? this._cloneWorldVal(finisherEvent, 0) : null,
+                photoEvent: this._cloneWorldVal(photoEvent, 0),
+                polaroidBanner: this._cloneWorldVal(polaroidBanner, 0),
+                berkowiczHelper: typeof berkowiczHelper !== 'undefined' ? this._cloneWorldVal(berkowiczHelper, 0) : null,
+                droppedPan: typeof droppedPan !== 'undefined' ? this._cloneWorldVal(droppedPan, 0) : null,
+                electoralThreshold: typeof electoralThreshold !== 'undefined' ? this._cloneWorldVal(electoralThreshold, 0) : null,
+                worldTime: Math.max(0, worldTime - dt),
+                matchElapsed: matchElapsed,
+                screenShake: screenShake,
+                cameraFlash: cameraFlash
+            };
+        },
+
+        _restoreFullFrame(frame) {
+            if (!frame || !p1 || !p2) return false;
+            this._restoreWizardFull(p1, frame.p1);
+            this._restoreWizardFull(p2, frame.p2);
+            projectiles = this._restoreWorldVal(frame.projectiles) || [];
+            particles = this._restoreWorldVal(frame.particles) || [];
+            bubbles = this._restoreWorldVal(frame.bubbles) || [];
+            shockwaves = this._restoreWorldVal(frame.shockwaves) || [];
+            jumpRings = this._restoreWorldVal(frame.jumpRings) || [];
+            floatingTexts = this._restoreWorldVal(frame.floatingTexts) || [];
+            ladders = this._restoreWorldVal(frame.ladders) || [];
+            droppedHeadphones = this._restoreWorldVal(frame.droppedHeadphones);
+            discordLeak = this._restoreWorldVal(frame.discordLeak) || { text: '', timer: 0, cd: 0.6 };
+            if (typeof finisherEvent !== 'undefined') finisherEvent = this._restoreWorldVal(frame.finisherEvent);
+            photoEvent = this._restoreWorldVal(frame.photoEvent);
+            polaroidBanner = this._restoreWorldVal(frame.polaroidBanner);
+            if (typeof berkowiczHelper !== 'undefined') berkowiczHelper = this._restoreWorldVal(frame.berkowiczHelper);
+            if (typeof droppedPan !== 'undefined') droppedPan = this._restoreWorldVal(frame.droppedPan);
+            if (typeof electoralThreshold !== 'undefined') electoralThreshold = this._restoreWorldVal(frame.electoralThreshold);
+            worldTime = frame.worldTime;
+            matchElapsed = frame.matchElapsed;
+            screenShake = frame.screenShake;
+            cameraFlash = frame.cameraFlash;
+            return true;
+        },
+
+        stepForwardFrame() {
+            this.simPaused = true;
+            this.stepFrames++;
+            this._updateToolbarButtons();
+        },
+
+        stepBackFrame() {
+            this.simPaused = true;
+            this.stepFrames = 0;
+            if (this._frameHistory.length > 0) {
+                const prev = this._frameHistory.pop();
+                this._restoreFullFrame(prev);
+            }
+            this._updateToolbarButtons();
         },
 
         shouldFreezeAI() {
@@ -2919,7 +3362,20 @@
             };
         },
 
-        beforeWorldUpdate() {
+        beforeWorldUpdate(dt) {
+            if (this.active && dt > 0 && typeof gameState !== 'undefined' && gameState === 'playing' && p1 && p2) {
+                const snap = this._captureFullFrame(dt);
+                if (snap) {
+                    this._frameHistory.push(snap);
+                    if (this._frameHistory.length > this._maxFrameHistory) {
+                        this._frameHistory.shift();
+                    }
+                    if (this._frameHistory.length === 1) {
+                        const sb = document.getElementById('devStepBackBtn');
+                        if (sb && sb.disabled) sb.disabled = false;
+                    }
+                }
+            }
             this._snap = {
                 p1: this._snapshotWizard(p1),
                 p2: this._snapshotWizard(p2),
@@ -3079,10 +3535,38 @@
         // -----------------------------------------------------------------
         // WYWOŁYWANIE STANÓW, KOMBINACJI, POWTARZANIE I SEKWENCJE
         // -----------------------------------------------------------------
+        _syncRepeatAnchor(actionKey) {
+            if (!p1 || !p2) return;
+            if (actionKey === 'st:s_clean' || actionKey.endsWith('_range')) {
+                // Wewnątrz uruchomionej sekwencji (🎬) s_clean przywraca kotwicę zamiast ją kasować!
+                if (this.seqRunner && this.seqRunner.running && this._repeatAnchor && actionKey === 'st:s_clean') {
+                    const a = this._repeatAnchor;
+                    p1.x = a.p1x; p1.y = a.p1y; p1.vx = 0; p1.vy = 0; p1.onGround = a.p1y >= GROUND_Y; p1.facing = a.p1f;
+                    p2.x = a.p2x; p2.y = a.p2y; p2.vx = 0; p2.vy = 0; p2.onGround = a.p2y >= GROUND_Y; p2.facing = a.p2f;
+                    return;
+                }
+                this._repeatAnchor = null;
+                return;
+            }
+            if (this._repeatAnchor) {
+                const a = this._repeatAnchor;
+                p1.x = a.p1x; p1.y = a.p1y; p1.vx = 0; p1.vy = 0; p1.onGround = a.p1y >= GROUND_Y; p1.facing = a.p1f;
+                p2.x = a.p2x; p2.y = a.p2y; p2.vx = 0; p2.vy = 0; p2.onGround = a.p2y >= GROUND_Y; p2.facing = a.p2f;
+            } else {
+                this._repeatAnchor = {
+                    p1x: p1.x, p1y: p1.y, p1f: p1.facing,
+                    p2x: p2.x, p2y: p2.y, p2f: p2.facing
+                };
+            }
+        },
+
         invokeState(stateId, customTarget, record = true) {
             const st = STATE_MAP[stateId];
             if (!st) return;
             ensurePlaying();
+            if (!this._inBatchInvoke) {
+                this._syncRepeatAnchor('st:' + stateId);
+            }
             const tgt = customTarget || this.targetMode;
             const fighters = getFightersFor(tgt, st.char);
 
@@ -3120,7 +3604,12 @@
 
             const prevReset = this.resetBeforeApply;
             this.resetBeforeApply = false;
-            ids.forEach((id) => this.invokeState(id, tgt, false));
+            this._inBatchInvoke = true;
+            try {
+                ids.forEach((id) => this.invokeState(id, tgt, false));
+            } finally {
+                this._inBatchInvoke = false;
+            }
             this.resetBeforeApply = prevReset;
 
             const label = labelOverride || ids.map((id) => (STATE_MAP[id] ? STATE_MAP[id].label : id)).join(' + ');
@@ -3199,7 +3688,12 @@
                 }
             }
             const step = sr.steps[sr.index];
-            this.invokeState(step.stateId, step.target || this.targetMode, false);
+            this._inBatchInvoke = true;
+            try {
+                this.invokeState(step.stateId, step.target || this.targetMode, false);
+            } finally {
+                this._inBatchInvoke = false;
+            }
 
             const nextStep = sr.steps[sr.index + 1];
             const waitMs = nextStep ? Math.max(50, Number(nextStep.delayMs) || 600) : (sr.loop ? 1200 : 150);
@@ -3297,6 +3791,7 @@
             const item = KEY_ACTION_MAP[keyId];
             if (!item) return;
             ensurePlaying();
+            this._syncRepeatAnchor('ka:' + keyId);
             const [w] = getFightersFor(this.targetMode, item.char);
             if (!w) return;
             const slot = w.slot;
@@ -3340,6 +3835,7 @@
             }
             this.keyActionLoop.active = false;
             this.keyActionLoop.keyId = null;
+            const savedAnchor = this._repeatAnchor ? { ...this._repeatAnchor } : null;
             this._simTasks = [];
             if (typeof berkowiczHelper !== 'undefined') berkowiczHelper = null;
             if (typeof droppedPan !== 'undefined') droppedPan = null;
@@ -3349,6 +3845,11 @@
             projectiles = [];
             ladders = [];
             this.invokeState('s_clean', targetModeOverride || 'both', false);
+            if (savedAnchor && p1 && p2) {
+                p1.x = savedAnchor.p1x; p1.y = savedAnchor.p1y; p1.vx = 0; p1.vy = 0; p1.onGround = savedAnchor.p1y >= GROUND_Y; p1.facing = savedAnchor.p1f;
+                p2.x = savedAnchor.p2x; p2.y = savedAnchor.p2y; p2.vx = 0; p2.vy = 0; p2.onGround = savedAnchor.p2y >= GROUND_Y; p2.facing = savedAnchor.p2f;
+                this._repeatAnchor = savedAnchor;
+            }
             const label = stateId && STATE_MAP[stateId] ? STATE_MAP[stateId].label : 'Akcja';
             if (p1) addFloatingText(WORLD_W * 0.5, 118, `↺ RESET: ${label}`, '#93c5fd', 13);
             this.renderLeftPanel();
@@ -3397,12 +3898,53 @@
                 const rect = anchor.getBoundingClientRect();
                 tipEl.style.left = '0px';
                 tipEl.style.top = '0px';
+                const margin = 8;
+                const arenaEl = document.getElementById('arenaWrap');
+                const arenaRect = arenaEl ? arenaEl.getBoundingClientRect() : null;
+                const hasArena = Boolean(arenaRect && arenaRect.width > 0 && arenaRect.height > 0);
+                const inLeft = Boolean(anchor.closest && anchor.closest('#devLeft'));
+                const inRight = Boolean(anchor.closest && anchor.closest('#devRight, #devRightStack'));
+                const inBottom = Boolean(anchor.closest && anchor.closest('#devBottom'));
+
+                // Dopasuj maxWidth do szerokości bocznego pasa, żeby tooltip nawet na węższym ekranie NIE wszedł na #arenaWrap!
+                if (hasArena && inLeft) {
+                    tipEl.style.maxWidth = `${Math.max(170, Math.floor(arenaRect.left - margin * 2))}px`;
+                } else if (hasArena && inRight) {
+                    tipEl.style.maxWidth = `${Math.max(170, Math.floor(window.innerWidth - arenaRect.right - margin * 2))}px`;
+                } else {
+                    tipEl.style.maxWidth = '';
+                }
                 const tw = tipEl.offsetWidth || 280;
                 const th = tipEl.offsetHeight || 60;
                 let left = rect.left + 8;
                 let top = rect.bottom + 6;
-                if (left + tw > window.innerWidth - 10) left = Math.max(10, window.innerWidth - tw - 10);
-                if (top + th > window.innerHeight - 10) top = Math.max(10, rect.top - th - 6);
+
+                if (hasArena && inLeft) {
+                    // Lewy panel Dev: tooltip ZAWSZE po lewej stronie od okienka gry (nigdy nie nachodzi na #arenaWrap!)
+                    const maxRight = arenaRect.left - margin;
+                    left = Math.min(left, maxRight - tw);
+                    if (left < margin) left = margin;
+                    if (top + th > window.innerHeight - margin) top = Math.max(margin, rect.top - th - 6);
+                } else if (hasArena && inRight) {
+                    // Prawy panel Dev: tooltip ZAWSZE po prawej stronie od okienka gry (nigdy nie nachodzi na #arenaWrap!)
+                    const minLeft = arenaRect.right + margin;
+                    if (left + tw > window.innerWidth - margin) left = window.innerWidth - tw - margin;
+                    left = Math.max(minLeft, left);
+                    if (top + th > window.innerHeight - margin) top = Math.max(margin, rect.top - th - 6);
+                } else if (hasArena && inBottom) {
+                    // Dolny panel Dev: tooltip ZAWSZE poniżej krawędzi okienka gry (nigdy nie wyskakuje w górę na #arenaWrap!)
+                    if (left + tw > window.innerWidth - margin) left = Math.max(margin, window.innerWidth - tw - margin);
+                    if (top + th > window.innerHeight - margin) {
+                        const aboveTop = rect.top - th - 6;
+                        top = aboveTop >= arenaRect.bottom + margin
+                            ? aboveTop
+                            : Math.max(arenaRect.bottom + margin, window.innerHeight - th - margin);
+                    }
+                } else {
+                    if (left + tw > window.innerWidth - 10) left = Math.max(10, window.innerWidth - tw - 10);
+                    if (top + th > window.innerHeight - 10) top = Math.max(10, rect.top - th - 6);
+                }
+
                 tipEl.style.left = `${Math.round(left)}px`;
                 tipEl.style.top = `${Math.round(top)}px`;
             };
@@ -3494,14 +4036,20 @@
             hiddenModes.className = 'dev-dock dev-hidden-modes-card';
             hiddenModes.innerHTML = `
                 <div class="dev-dock-header dev-hm-header" id="devHiddenModesHeader" data-dev-tip="${this._esc(PANEL_TIPS.dev_modes)}">
-                    <span class="dev-dock-title">🎮 UKRYTE TRYBY GRY</span>
+                    <span class="dev-dock-title">🎮 TRYBY GRY</span>
                     <span class="dev-sec-chev" id="devHiddenModesChev">▾</span>
                 </div>
                 <div class="dev-hm-body" id="devHiddenModesBody">
                     <div class="dev-hm-grid">
-                        <button class="dev-btn xs" data-dev-mode="0" title="Ukryty w menu: 2 Graczy na jednej klawiaturze (WASD + L ; ' vs Strzałki + Num1–3)">⚔️ 2 Graczy (1 Kl.)</button>
-                        <button class="dev-btn xs" data-dev-mode="3" title="Ukryty w menu: Tryb Pokazowy (Bot vs Bot)">🤖 Bot vs Bot</button>
-                        <button class="dev-btn xs" data-dev-mode="4" title="Ukryty w menu: Korwin vs Korwin (2P — „Proszę Pani!”)">🎩⚔️🎩 Korwin vs Korwin</button>
+                        <button class="dev-btn xs" data-dev-mode="1" title="Podstawowy tryb: Arcymag Korwin vs Bot Nieuczesana (Strzałki + Z X C)">🎩 Korwin vs Bot</button>
+                        <button class="dev-btn xs" data-dev-mode="2" title="Podstawowy tryb: Nieuczesana vs Bot Korwin (Strzałki + Z X C)">🎧 Nieuczesana vs Bot</button>
+                        <button class="dev-btn xs" data-dev-online="modal" title="Otwórz okno tworzenia / dołączania do pokoju Online P2P">🌐 Online P2P (Pokój)</button>
+                        <button class="dev-btn xs" data-dev-online="p1_vs_bot" title="Online P2P: Ty jako P1 przeciwko Botowi na P2 (widzowie oglądają i mogą zastąpić Bota)">🌐🤖 Online: P1 vs Bot</button>
+                        <button class="dev-btn xs" data-dev-online="bot_vs_bot" title="Online P2P: Pokazowy Bot vs Bot — Ty jako Widz/Host na czacie!">🌐🤖 Online: Bot vs Bot (Widz)</button>
+                        <button class="dev-btn xs" data-dev-online="two_korwins" title="Online P2P: Korwinów Dwóch („Proszę Pani!”)">🌐🎩 Online: Korwinów Dwóch</button>
+                        <button class="dev-btn xs" data-dev-mode="0" title="2 Graczy na jednej klawiaturze (WASD + L ; ' vs Strzałki + Num1–3)">⚔️ 2 Graczy (1 Kl.)</button>
+                        <button class="dev-btn xs" data-dev-mode="3" title="Lokalny tryb pokazowy (Bot vs Bot)">🤖 Bot vs Bot (lokalnie)</button>
+                        <button class="dev-btn xs" data-dev-mode="4" title="2 Graczy na jednej klawiaturze: Korwin vs Korwin („Proszę Pani!”)">🎩⚔️🎩 Korwin vs Korwin</button>
                     </div>
                 </div>
             `;
@@ -3544,7 +4092,9 @@
                         <div class="dev-group">
                             <span class="dev-group-lbl">Czas</span>
                             <button class="dev-btn xs" id="devPauseSimBtn" title="Zatrzymaj / wznów symulację fizyki">⏸</button>
-                            <button class="dev-btn xs" id="devStepBtn" title="Pauzuje i wykonuje dokładnie 1 klatkę (16ms)">⏭+1</button>
+                            <button class="dev-btn xs" id="devStepBackBtn" title="Pauzuje i cofa dokładnie o 1 klatkę wstecz (klawisz: ,)">⏮-1</button>
+                            <button class="dev-btn xs" id="devStepBtn" title="Pauzuje i wykonuje dokładnie 1 klatkę naprzód (klawisz: .)">⏭+1</button>
+                            <button class="dev-btn xs" data-speed="0.1" title="Ultra spowolnienie czasu 10× (do dokładnego podglądu animacji)">0.1x</button>
                             <button class="dev-btn xs" data-speed="0.25" title="Spowolnienie czasu 4× (do oglądania szybkich animacji)">0.25x</button>
                             <button class="dev-btn xs" data-speed="0.5" title="Spowolnienie czasu 2×">0.5x</button>
                             <button class="dev-btn xs active" data-speed="1" title="Normalna prędkość symulacji (100%)">1x</button>
@@ -3595,6 +4145,14 @@
                     if (typeof startModeByIndex === 'function') startModeByIndex(Number(b.dataset.devMode));
                 });
             });
+            hiddenModes.querySelectorAll('[data-dev-online]').forEach((b) => {
+                b.addEventListener('click', () => {
+                    if (!window.OnlineP2P) return;
+                    const preset = b.dataset.devOnline;
+                    if (preset === 'modal') window.OnlineP2P.openModal();
+                    else if (typeof window.OnlineP2P.startDevOnlinePreset === 'function') window.OnlineP2P.startDevOnlinePreset(preset);
+                });
+            });
             syncHiddenModesCollapse();
             this._initTooltips();
 
@@ -3641,11 +4199,44 @@
                 this.simPaused = !this.simPaused;
                 this._updateToolbarButtons();
             });
-            bottom.querySelector('#devStepBtn').addEventListener('click', () => {
-                this.simPaused = true;
-                this.stepFrames++;
-                this._updateToolbarButtons();
-            });
+            const bindStepHoldRepeat = (btn, stepFn) => {
+                if (!btn) return;
+                let holdDelay = null;
+                let holdInterval = null;
+                const stopHold = () => {
+                    if (holdDelay) { clearTimeout(holdDelay); holdDelay = null; }
+                    if (holdInterval) { clearInterval(holdInterval); holdInterval = null; }
+                };
+                btn.addEventListener('pointerdown', (e) => {
+                    if (e.button !== 0 || btn.disabled) return;
+                    e.preventDefault();
+                    stopHold();
+                    stepFn();
+                    holdDelay = setTimeout(() => {
+                        holdDelay = null;
+                        holdInterval = setInterval(() => {
+                            if (btn.disabled) { stopHold(); return; }
+                            stepFn();
+                        }, 55);
+                    }, 260);
+                });
+                btn.addEventListener('pointerup', stopHold);
+                btn.addEventListener('pointercancel', stopHold);
+                btn.addEventListener('pointerleave', stopHold);
+                window.addEventListener('pointerup', stopHold);
+                window.addEventListener('blur', stopHold);
+                btn.addEventListener('click', (e) => {
+                    // Klawiatura (Enter/Spacja na fokusie) albo syntetyczny .click()
+                    if (e.detail === 0 && !btn.disabled) stepFn();
+                });
+            };
+            const stepBackBtn = bottom.querySelector('#devStepBackBtn');
+            const stepFwdBtn = bottom.querySelector('#devStepBtn');
+            bindStepHoldRepeat(stepBackBtn, () => this.stepBackFrame());
+            bindStepHoldRepeat(stepFwdBtn, () => this.stepForwardFrame());
+            if (stepBackBtn) {
+                stepBackBtn.disabled = this._frameHistory.length === 0;
+            }
             bottom.querySelectorAll('[data-speed]').forEach((b) => {
                 b.addEventListener('click', () => {
                     this.timeScale = parseFloat(b.dataset.speed);
@@ -3789,8 +4380,12 @@
             pauseBtn.textContent = this.simPaused ? '▶' : '⏸';
             pauseBtn.classList.toggle('active-gold', this.simPaused);
 
+            const stepBackBtn = bottom.querySelector('#devStepBackBtn');
+            if (stepBackBtn) {
+                stepBackBtn.disabled = this._frameHistory.length === 0;
+            }
             bottom.querySelectorAll('[data-speed]').forEach((b) => {
-                b.classList.toggle('active', !this.simPaused && parseFloat(b.dataset.speed) === this.timeScale);
+                b.classList.toggle('active', parseFloat(b.dataset.speed) === this.timeScale);
             });
             bottom.querySelector('#devFreezeBtn').classList.toggle('active-gold', this.freezeTimers);
             bottom.querySelector('#devNoCdBtn').classList.toggle('active', this.noCooldowns);

@@ -287,7 +287,8 @@
 }
 
 /* Modal wyboru: Utwórz pokój / Dołącz przez ID */
-#onlineModal {
+#onlineModal,
+#onlNickModal {
     position: absolute;
     inset: 0;
     background: rgba(5, 9, 24, 0.9);
@@ -301,8 +302,21 @@
     text-align: center;
 }
 
-#onlineModal.open {
+#onlineModal.open,
+#onlNickModal.open {
     display: flex;
+}
+
+.onl-react-bar {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.onl-react-bar::-webkit-scrollbar {
+    display: none;
 }
 
 .onl-modal-card {
@@ -329,6 +343,12 @@
     margin: 0;
     font-size: 0.8rem;
     color: #cbd5e1;
+}
+
+.onl-nav-active {
+    outline: 2px solid #fde047 !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.28), 0 0 14px rgba(56, 189, 248, 0.45) !important;
 }
 
 @media (max-width: 720px) {

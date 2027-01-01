@@ -33,6 +33,7 @@
         '◀': '<path d="M17 4.8L5 12l12 7.2V4.8z" fill="#7dd3fc" stroke="#0284c7" stroke-width="1.1" stroke-linejoin="round"/>',
         '⏹': '<rect x="5.5" y="5.5" width="13" height="13" rx="2" fill="#fb7185"/>',
         '⏭': '<path d="M5 5.5l8.5 6.5L5 18.5V5.5z" fill="#7dd3fc"/><rect x="15.5" y="5.5" width="3" height="13" rx="1" fill="#fde047"/>',
+        '⏮': '<rect x="5.5" y="5.5" width="3" height="13" rx="1" fill="#fde047"/><path d="M19 5.5L10.5 12 19 18.5V5.5z" fill="#7dd3fc"/>',
         '📋': '<rect x="5.5" y="4.5" width="13" height="16" rx="2.2" fill="#1e293b" stroke="#7dd3fc" stroke-width="1.6"/><rect x="9" y="2.5" width="6" height="3.5" rx="1" fill="#facc15"/><path d="M8.5 10.5h7M8.5 14h7M8.5 17.5h4.5" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round"/>',
         '↩': '<path d="M9 7L4 12l5 5" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 12h9.5a4.5 4.5 0 0 1 0 9H12" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>',
         '🔄': '<path d="M19.5 11a7.5 7.5 0 0 0-13.2-4.8M4.5 13a7.5 7.5 0 0 0 13.2 4.8" fill="none" stroke="#7dd3fc" stroke-width="2.1" stroke-linecap="round"/><path d="M6 3.5v3.5h3.5M18 20.5V17h-3.5" fill="none" stroke="#fde047" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>',
