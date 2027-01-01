@@ -186,6 +186,7 @@
                 w.avadaFallTimer = 0;
                 w.hp = 1;
                 w.finishHimTimer = 4.6;
+                w.devFinishPreview = true;
                 w.vx = 0;
                 w.y = GROUND_Y;
                 w.onGround = true;
@@ -400,6 +401,7 @@
                 w.deadPose = false;
                 w.hp = 1;
                 w.finishHimTimer = 4.6;
+                w.devFinishPreview = true;
                 w.vx = 0;
                 w.y = GROUND_Y;
                 w.onGround = true;
@@ -1419,6 +1421,32 @@
             }
         },
         {
+            id: 'k_shield_wall_launch',
+            group: 'korwin_magic',
+            char: 'korwin',
+            label: '🛡️💥 Wybicie tarczą ze ściany (ratunek w locie!)',
+            desc: 'Ustawia rywala pod prawą ścianą i uderza tarczą Korwina -> wyrzut w powietrze (twardy upadek -32 HP, chyba że Nieuczesana użyje szybkiego ruchu C/Num3 albo Korwin przywoła drabinę ↑+↓)',
+            apply(w) {
+                if (!w.isKorwin) return;
+                const foe = w === p1 ? p2 : p1;
+                if (!foe) return;
+                foe.x = WORLD_W - 68;
+                foe.y = GROUND_Y;
+                foe.onGround = true;
+                foe.onLadder = null;
+                foe.wallLaunchTimer = 0;
+                w.x = WORLD_W - 135;
+                w.y = GROUND_Y;
+                w.onGround = true;
+                w.facing = 1;
+                w.shieldEnergy = w.shieldMaxEnergy;
+                w.shieldDepleted = false;
+                w.shieldPushCd = 0;
+                w.shieldActive = true;
+                w.shieldHoldTimer = 0.25;
+            }
+        },
+        {
             id: 'k_new_party',
             group: 'korwin_magic',
             char: 'korwin',
@@ -1722,10 +1750,604 @@
                 if (typeof berkowiczHelper !== 'undefined') berkowiczHelper = null;
                 if (typeof droppedPan !== 'undefined') droppedPan = null;
             }
+        },
+
+        // ---------------- HUD GÓRNY — STANY I AKCJE ----------------
+        {
+            id: 'hud_hp_low',
+            group: 'hud_ui',
+            char: 'any',
+            noReset: true,
+            label: '❤️ Krytyczne HP + paski (P1/P2)',
+            desc: 'Ustawia niskie HP obu postaci (18 HP / 12 HP) i częściowe paski ładowania w górnym HUD',
+            apply() {
+                if (!p1 || !p2) return;
+                p1.hp = 18;
+                p2.hp = 12;
+                p1.ajsemHits = 2;
+                p1.fajajajQueued = 2;
+                p2.emotionHits = 2;
+                p2.fochLevel = 1;
+            }
+        },
+        {
+            id: 'hud_shield_cycle',
+            group: 'hud_ui',
+            char: 'any',
+            noReset: true,
+            label: '🛡️ Cykl tarczy 4/4 → 2/4 → 0/4',
+            desc: 'Przełącza poziomy energii Tarczy Logiki i Argumentów w górnym HUD (4/4 → 2/4 → 1/4 → 0/4)',
+            apply() {
+                if (!p1) return;
+                const stage = p1.shieldStageEnergy || 1.25;
+                const cur = Math.round(p1.shieldEnergy / stage);
+                const next = cur >= 4 ? 2 : (cur >= 2 ? 1 : (cur >= 1 ? 0 : 4));
+                p1.shieldEnergy = next * stage;
+                p1.shieldDepleted = next === 0;
+            }
+        },
+        {
+            id: 'hud_spells_max',
+            group: 'hud_ui',
+            char: 'any',
+            noReset: true,
+            label: '⚡ Pełne ładunki (AJSEM/FAJ/Wyrzut 3/3)',
+            desc: 'Wypełnia na maksa paski AJSEM 3/3, FAJAJAJAJ 3/3 oraz Wyrzut Emocji 3/3 w HUD',
+            apply() {
+                if (!p1 || !p2) return;
+                p1.ajsemHits = 3;
+                p1.fajajajQueued = 3;
+                p1.fajajajHoldTier = 3;
+                p1.fajajajAnim = 0.6;
+                p2.emotionHits = 3;
+            }
+        },
+        {
+            id: 'hud_cooldowns',
+            group: 'hud_ui',
+            char: 'any',
+            noReset: true,
+            label: '⏱️ Aktywne kółka cooldownów (Drabina/⚧/Foto)',
+            desc: 'Uruchamia wszystkie wskaźniki odnawiania w górnym HUD (Drabina, ⚧ Zamiana płci, Foto, Unik)',
+            apply() {
+                if (!p1 || !p2) return;
+                p1.hatDropped = null;
+                p1.castTimer = 0;
+                p1.castBrokenDownTimer = 0;
+                p1.ladderCooldown = 1.6;
+                p1.proszepanaCd = 9.5;
+                if (p2.isKorwin) {
+                    p2.ladderCooldown = 1.4;
+                    p2.proszepanaCd = 8.0;
+                } else {
+                    p2.dashCd = 0.55;
+                    p2.fotoCd = 5.2;
+                    p2.thresholdCd = 5.8;
+                }
+            }
+        },
+        {
+            id: 'hud_no_hat_cast',
+            group: 'hud_ui',
+            char: 'any',
+            noReset: true,
+            label: '🎩✕ Brak kapelusza + ⚧✕ + 🦴 Gips',
+            desc: 'Pokazuje w HUD stany blokad Korwina (brak kapelusza 🎩✕, zablokowane ⚧✕ oraz czas gipsu)',
+            apply() {
+                if (!p1) return;
+                p1.hatDropped = { x: Math.max(90, p1.x - 80), y: GROUND_Y, vx: 0, vy: 0, rot: 0.4, onGround: true };
+                p1.castTimer = 6.2;
+                p1.castBrokenDownTimer = 0;
+            }
+        },
+        {
+            id: 'hud_round_overtime',
+            group: 'hud_ui',
+            char: 'any',
+            noReset: true,
+            label: '🏆 Runda 3 • Dogrywka (1:1)',
+            desc: 'Ustawia wynik rund 1:1, rundę 3 (decydującą) i zegar 01:42 w środkowym HUD',
+            apply() {
+                if (typeof roundWins !== 'undefined') { roundWins.p1 = 1; roundWins.p2 = 1; }
+                if (typeof currentRound !== 'undefined') currentRound = 3;
+                if (typeof matchElapsed !== 'undefined') matchElapsed = 102;
+            }
+        },
+        {
+            id: 'hud_toggle_sound',
+            group: 'hud_ui',
+            char: 'any',
+            noReset: true,
+            label: '🔊 Przełącz dźwięk (🔊 ↔ 🔇)',
+            desc: 'Klika przycisk wyciszenia w górnym HUD — sprawdza zmianę ikony i żywego tooltipa',
+            apply() {
+                const btn = document.getElementById('soundToggleBtn');
+                if (btn) btn.click();
+            }
+        },
+        {
+            id: 'hud_reset_normal',
+            group: 'hud_ui',
+            char: 'any',
+            noReset: true,
+            label: '↺ Normalny HUD (100% HP, Runda 1)',
+            desc: 'Przywraca czysty stan górnego HUD: 100/100 HP, 4/4 tarcza, brak cooldownów, Runda 1 (0:0)',
+            apply() {
+                if (p1) { resetWizardStates(p1); p1.hp = MAX_HP; p1.shieldEnergy = p1.maxShieldEnergy; }
+                if (p2) { resetWizardStates(p2); p2.hp = MAX_HP; p2.shieldEnergy = p2.maxShieldEnergy; }
+                if (typeof roundWins !== 'undefined') { roundWins.p1 = 0; roundWins.p2 = 0; }
+                if (typeof currentRound !== 'undefined') currentRound = 1;
+                if (typeof matchElapsed !== 'undefined') matchElapsed = 0;
+            }
+        },
+
+        // ---------------- MENU, PAUZA I ONLINE P2P — STANY I AKCJE ----------------
+        {
+            id: 'ui_menu_initial',
+            group: 'ui_screens',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '📋 Menu główne (startowe)',
+            desc: 'Otwiera ekran startowy Menu Głównego (bez aktywnej gry, bez przycisku ↩ Wróć)',
+            apply() {
+                if (window.OnlineP2P) { window.OnlineP2P.closeModal(); window.OnlineP2P.closeNickModal(); }
+                if (typeof openMenu === 'function') openMenu();
+            }
+        },
+        {
+            id: 'ui_menu_from_match',
+            group: 'ui_screens',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '↩ Menu z trakcie gry (przycisk Wróć)',
+            desc: 'Otwiera Menu Główne w trakcie aktywnej walki — górny przycisk 📋 Menu zmienia się w ↩ Wróć',
+            apply() {
+                if (window.OnlineP2P) { window.OnlineP2P.closeModal(); window.OnlineP2P.closeNickModal(); }
+                ensurePlaying();
+                if (typeof openMenuDuringMatch === 'function') {
+                    if (typeof menuOpenDuringMatch !== 'undefined' && menuOpenDuringMatch) resumeFromMenu();
+                    openMenuDuringMatch();
+                }
+            }
+        },
+        {
+            id: 'ui_pause_screen',
+            group: 'ui_screens',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '⏸ Ekran Pauzy (górny ▶ Wznów)',
+            desc: 'Zatrzymuje grę i otwiera nakładkę Pauzy — górny przycisk zmienia się w ▶ Wznów',
+            apply() {
+                if (window.OnlineP2P) { window.OnlineP2P.closeModal(); window.OnlineP2P.closeNickModal(); }
+                ensurePlaying();
+                if (gameState !== 'paused' && typeof togglePause === 'function') togglePause();
+            }
+        },
+        {
+            id: 'ui_resume_all',
+            group: 'ui_screens',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '▶ Zamknij nakładki / Wznów grę',
+            desc: 'Zamyka Menu, Pauzę, Game Over, modale Online P2P i wraca bezpośrednio na arenę',
+            apply() {
+                if (window.OnlineP2P) {
+                    window.OnlineP2P.closeModal();
+                    window.OnlineP2P.closeNickModal();
+                    if (window.OnlineP2P.matchReadyGate) {
+                        window.OnlineP2P.matchReadyGate.active = false;
+                        if (typeof window.OnlineP2P._applyReadyGateOverlay === 'function') window.OnlineP2P._applyReadyGateOverlay();
+                    }
+                    window.OnlineP2P.pendingProposal = null;
+                    window.OnlineP2P.pauseReq = null;
+                    if (typeof window.OnlineP2P._renderProposalBar === 'function') window.OnlineP2P._renderProposalBar();
+                }
+                if (typeof menuOpenDuringMatch !== 'undefined' && menuOpenDuringMatch && typeof resumeFromMenu === 'function') {
+                    resumeFromMenu();
+                }
+                ensurePlaying();
+                if (typeof syncPauseBtnLabel === 'function') syncPauseBtnLabel();
+            }
+        },
+        {
+            id: 'ui_gameover_korwin',
+            group: 'ui_screens',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '🏆 Koniec walki — Wygrana Korwina',
+            desc: 'Wyświetla ekran podsumowania po wygranej Arcymaga Korwina (2:1)',
+            apply() {
+                ensurePlaying();
+                if (typeof roundWins !== 'undefined') { roundWins.p1 = 2; roundWins.p2 = 1; }
+                p1.hp = 42; p2.hp = 0;
+                if (typeof showGameOver === 'function') showGameOver();
+                else {
+                    gameState = 'gameover';
+                    document.getElementById('gameOverOverlay')?.classList.remove('hidden');
+                }
+            }
+        },
+        {
+            id: 'ui_gameover_nieu',
+            group: 'ui_screens',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '🏆 Koniec walki — Wygrana Nieuczesanej',
+            desc: 'Wyświetla ekran podsumowania po wygranej Nieuczesanej (1:2)',
+            apply() {
+                ensurePlaying();
+                if (typeof roundWins !== 'undefined') { roundWins.p1 = 1; roundWins.p2 = 2; }
+                p1.hp = 0; p2.hp = 58;
+                if (typeof showGameOver === 'function') showGameOver();
+                else {
+                    gameState = 'gameover';
+                    document.getElementById('gameOverOverlay')?.classList.remove('hidden');
+                }
+            }
+        },
+        {
+            id: 'ui_online_modal_create',
+            group: 'ui_screens',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '🌐 Dialog Online P2P (Utwórz / Dołącz)',
+            desc: 'Otwiera okno modalne tworzenia i dołączania do pokoju Online P2P (z nawigacją ↑/↓)',
+            apply() {
+                if (window.OnlineP2P && typeof window.OnlineP2P.openModal === 'function') {
+                    window.OnlineP2P.closeNickModal();
+                    window.OnlineP2P.openModal();
+                }
+            }
+        },
+        {
+            id: 'ui_online_modal_nick',
+            group: 'ui_screens',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '✏️ Dialog zmiany nicka (Online P2P)',
+            desc: 'Otwiera okno modalne zmiany nicka gracza w trybie Online P2P',
+            apply() {
+                if (window.OnlineP2P && typeof window.OnlineP2P.openNickModal === 'function') {
+                    window.OnlineP2P.closeModal();
+                    window.OnlineP2P.openNickModal();
+                }
+            }
+        },
+        {
+            id: 'ui_online_ready_gate',
+            group: 'ui_screens',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '✅ Ekran Gotowości 2 Graczy (Ready Gate)',
+            desc: 'Pokazuje nakładkę potwierdzenia gotowości obu graczy przed startem pojedynku Online P2P',
+            apply() {
+                if (!window.OnlineP2P) return;
+                window.OnlineP2P.closeModal();
+                window.OnlineP2P.closeNickModal();
+                if (!window.OnlineP2P.isActive()) {
+                    window.OnlineP2P.startDevOnlinePreset('p1_vs_bot');
+                }
+                window.OnlineP2P.matchReadyGate = { active: true, host: false, p2: true };
+                if (typeof window.OnlineP2P._applyReadyGateOverlay === 'function') {
+                    window.OnlineP2P._applyReadyGateOverlay();
+                }
+            }
+        },
+        {
+            id: 'ui_online_proposal',
+            group: 'ui_screens',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '🤝 Pasek propozycji Online (Pauza / Restart)',
+            desc: 'Pokazuje pasek akceptacji propozycji drugiego gracza (zgoda / odrzucenie) w pokoju Online P2P',
+            apply() {
+                if (!window.OnlineP2P) return;
+                window.OnlineP2P.closeModal();
+                if (!window.OnlineP2P.isActive()) {
+                    window.OnlineP2P.startDevOnlinePreset('p1_vs_bot');
+                }
+                window.OnlineP2P.pauseReq = null;
+                window.OnlineP2P.pendingProposal = { kind: 'restart', from: 'p2', timer: 12 };
+                if (typeof window.OnlineP2P._renderProposalBar === 'function') {
+                    window.OnlineP2P._renderProposalBar();
+                }
+            }
+        },
+
+        // ---------------- PANEL CZATU I ONLINE — STANY I AKCJE ----------------
+        {
+            id: 'chat_open_room',
+            group: 'online_chat',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '🌐 Otwórz pokój (Host P1, slot P2 wolny)',
+            desc: 'Uruchamia czysty lokalny pokój Online P2P z Hostem na P1, wolnym slotem P2 i 0 widzami',
+            apply() {
+                if (!window.OnlineP2P) return;
+                window.OnlineP2P.joinOrCreateRoom('DEVCHAT', true, { autoShare: false, skipUrl: true });
+                clearTimeout(window.OnlineP2P._probeTimeout);
+                clearTimeout(window.OnlineP2P._probeRetryTimeout);
+                window.OnlineP2P._becomeHost();
+            }
+        },
+        {
+            id: 'chat_p2_join',
+            group: 'online_chat',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '⚡ Wejście gracza P2 (żywy gracz)',
+            desc: 'Symuluje dołączenie drugiego żywego gracza na slot P2 (aktualizuje listę obecnych i log czatu)',
+            apply() {
+                const onl = ensureDevOnlineHost();
+                if (!onl) return;
+                if (onl.p2GuestId && onl.guests.has(onl.p2GuestId)) {
+                    onl._appendSystemMsg('⚡ Gracz P2 już siedzi na slocie.');
+                    return;
+                }
+                const pid = 'dev-p2-guest';
+                const nick = 'Nieuczesana_PL';
+                onl.botInP2 = false;
+                onl.p2GuestId = pid;
+                onl.guests.set(pid, { id: pid, nick, role: 'p2', ctrl: null, fast: null });
+                onl._broadcastChat({ sys: true, text: `⚡ ${nick} dołączył(a) jako Gracz 2 (P2)!` });
+                onl._broadcastRoster();
+                onl._updateRoleUI();
+            }
+        },
+        {
+            id: 'chat_p2_afk',
+            group: 'online_chat',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '⏳ Symuluj AFK gracza P2 (25s → Wyrzuć)',
+            desc: 'Ustawia brak aktywności P2 (25s), odblokowując u Hosta przycisk „Wyrzuć” przenoszący P2 na Widza',
+            apply() {
+                const onl = ensureDevOnlineHost();
+                if (!onl) return;
+                if (!onl.p2GuestId || !onl.guests.has(onl.p2GuestId)) {
+                    const pid = 'dev-p2-guest';
+                    onl.botInP2 = false;
+                    onl.localP2 = false;
+                    onl.p2GuestId = pid;
+                    onl.guests.set(pid, { id: pid, nick: 'Nieuczesana_PL', role: 'p2', ctrl: null, fast: null });
+                }
+                onl.p2IdleSec = onl.AFK_LIMIT_SEC;
+                onl.p2AfkKickUnlocked = true;
+                onl._broadcastRoster();
+                onl._appendSystemMsg(`⏳ Gracz P2 nieaktywny od ${onl.AFK_LIMIT_SEC}s — odblokowano przycisk „Wyrzuć” na slocie P2.`);
+            }
+        },
+        {
+            id: 'chat_p2_leave',
+            group: 'online_chat',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '🔌 Wyjście gracza P2 (slot wolny)',
+            desc: 'Symuluje rozłączenie gracza P2 — zwalnia slot P2 („Slot wolny”) i dodaje komunikat na czacie',
+            apply() {
+                const onl = ensureDevOnlineHost();
+                if (!onl) return;
+                if (onl.p2GuestId && onl.guests.has(onl.p2GuestId)) {
+                    onl._onHostGuestLeft(onl.p2GuestId);
+                } else {
+                    onl.p2GuestId = null;
+                    onl.botInP2 = false;
+                    onl._broadcastRoster();
+                    onl._updateRoleUI();
+                }
+            }
+        },
+        {
+            id: 'chat_spec_join',
+            group: 'online_chat',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '👀 Wejście widza (+1 widz)',
+            desc: 'Dodaje kolejnego widza/wyborcę do pokoju i wypisuje powitanie na czacie (można klikać wielokrotnie)',
+            apply() {
+                const onl = ensureDevOnlineHost();
+                if (!onl) return;
+                const names = ['Radykalny_Prawicowiec', 'Wyborca_4.9%', 'Konfederata', 'Fan_Nieuczesanej', 'Drabiniarz', 'Hermiona_Fan', 'Gipsiarz', 'Odi_Petarda', 'Kuc_z_YouTube', 'Wolny_Rynek', 'Paróweczki_TV'];
+                const existingSpecs = Array.from(onl.guests.values()).filter((g) => g.role === 'spec');
+                const idx = existingSpecs.length;
+                const nick = names[idx % names.length] + (idx >= names.length ? `_${idx + 1}` : '');
+                const pid = `dev-spec-${Date.now().toString(36)}-${idx}`;
+                onl.guests.set(pid, { id: pid, nick, role: 'spec', ctrl: null, fast: null });
+                onl._broadcastChat({ sys: true, text: `👀 ${nick} dołączył(a) jako Widz!` });
+                onl._broadcastRoster();
+            }
+        },
+        {
+            id: 'chat_spec_leave',
+            group: 'online_chat',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '👋 Wyjście widza (-1 widz)',
+            desc: 'Symuluje wyjście ostatniego widza z widowni i zmniejsza licznik widzów',
+            apply() {
+                const onl = ensureDevOnlineHost();
+                if (!onl) return;
+                const specs = Array.from(onl.guests.values()).filter((g) => g.role === 'spec');
+                if (specs.length === 0) {
+                    onl._appendSystemMsg('👀 Brak widzów do usunięcia.');
+                    return;
+                }
+                const last = specs[specs.length - 1];
+                onl._onHostGuestLeft(last.id);
+            }
+        },
+        {
+            id: 'chat_spec_crowd',
+            group: 'online_chat',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '🏟️ Tłum widzów (8 widzów + pełny czat)',
+            desc: 'Wypełnia pokój 8 widzami, żywym P2 i serią wiadomości na czacie (test przewijania i liczników)',
+            apply() {
+                const onl = ensureDevOnlineHost();
+                if (!onl) return;
+                // Zapewnij P2
+                if (!onl.p2GuestId || !onl.guests.has(onl.p2GuestId)) {
+                    const p2Id = 'dev-p2-guest';
+                    onl.botInP2 = false;
+                    onl.p2GuestId = p2Id;
+                    onl.guests.set(p2Id, { id: p2Id, nick: 'Nieuczesana_PL', role: 'p2', ctrl: null, fast: null });
+                }
+                const crowd = ['Wyborca_4.9%', 'Konfederata', 'Fan_Nieuczesanej', 'Drabiniarz', 'Hermiona_Fan', 'Gipsiarz', 'Odi_Petarda', 'Wolny_Rynek'];
+                // Usuń stare dev-spec i dodaj dokładnie 8
+                for (const [k, g] of Array.from(onl.guests.entries())) {
+                    if (g.role === 'spec' && k.startsWith('dev-spec-')) onl.guests.delete(k);
+                }
+                crowd.forEach((nick, i) => {
+                    onl.guests.set(`dev-spec-crowd-${i}`, { id: `dev-spec-crowd-${i}`, nick, role: 'spec', ctrl: null, fast: null });
+                });
+                onl._broadcastRoster();
+                onl._updateRoleUI();
+                const msgs = [
+                    { sys: true, text: '🏟️ Na widownię weszło 8 widzów!' },
+                    { role: 'p1', nick: onl.nick, text: 'AJSEM TIBITI OOOOO!! 🎩🪜' },
+                    { role: 'p2', nick: 'Nieuczesana_PL', text: 'Nienoalejakto, dawaj na foto! 📸⚡' },
+                    { role: 'spec', nick: 'Wyborca_4.9%', text: '4.9% znowu blisko progu 😂📉' },
+                    { role: 'spec', nick: 'Odi_Petarda', text: 'Dawaj finiszera z Odim! 🐾🧨' },
+                    { role: 'spec', nick: 'Hermiona_Fan', text: 'Avada Kedavra na koniec rundy! ✨' }
+                ];
+                msgs.forEach((m) => onl._appendChatMsg(m));
+            }
+        },
+        {
+            id: 'chat_host_stepdown',
+            group: 'online_chat',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '🪑 Host ustępuje P1 (Widz + Bot vs Bot)',
+            desc: 'Przełącza Hosta w rolę Widza i sadza Boty na P1/P2 (sprawdza układ przycisków Usiądź/Wyrzuć/Bot)',
+            apply() {
+                const onl = ensureDevOnlineHost();
+                if (!onl) return;
+                onl.hostInP1 = false;
+                onl.botInP1 = true;
+                if (!onl.p2GuestId) onl.botInP2 = true;
+                onl._setStatus('ok', `Host (Widz • Bot vs Bot) • Pokój ${onl.roomId}`);
+                onl._broadcastChat({ sys: true, text: `👀 ${onl.nick} ustąpił(a) miejsca P1 — tryb pokazowy Bot vs Bot!` });
+                onl._broadcastRoster();
+                onl._updateRoleUI();
+            }
+        },
+        {
+            id: 'chat_bot_sub_p1',
+            group: 'online_chat',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '🤖 Zastępstwo Bota za P1 (Gracz + 🤖)',
+            desc: 'Przełącza zastępstwo Bota na slocie P1 przy zachowaniu statusu gracza (Nick (Ty) + 🤖)',
+            apply() {
+                const onl = ensureDevOnlineHost();
+                if (!onl) return;
+                onl.hostInP1 = true;
+                onl.toggleBotInP1();
+            }
+        },
+        {
+            id: 'chat_local_p2',
+            group: 'online_chat',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '⌨️ Posadź gracza obok na P2 (1 kl.)',
+            desc: 'Przełącza tryb 2 graczy na 1 klawiaturze w pokoju Online (Host na P1 + gracz obok na P2)',
+            apply() {
+                const onl = ensureDevOnlineHost();
+                if (!onl) return;
+                if (onl.p2GuestId && onl.guests.has(onl.p2GuestId)) onl._onHostGuestLeft(onl.p2GuestId);
+                onl.toggleLocalP2();
+            }
+        },
+        {
+            id: 'chat_send_msgs',
+            group: 'online_chat',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '💬 Wyślij serię wiadomości (P1 / P2 / Widz)',
+            desc: 'Dodaje na czat kolorowe wiadomości od P1, P2, Widza oraz komunikat systemowy',
+            apply() {
+                const onl = ensureDevOnlineHost();
+                if (!onl) return;
+                const batch = [
+                    { role: 'p1', nick: onl.nick, text: 'PROSZĘ PANI!! Tarcza Logiki i Argumentów! 🛡️' },
+                    { role: 'p2', nick: 'Nieuczesana_PL', text: 'Foch! A czy za Hitlera podatki były niższe? 💢' },
+                    { role: 'spec', nick: 'Drabiniarz', text: 'W+S w locie i drabina stoi! 🪜🔥' },
+                    { sys: true, text: '🔔 Nowa runda rozpoczęta — 2 graczy online.' }
+                ];
+                batch.forEach((m) => onl._appendChatMsg(m));
+            }
+        },
+        {
+            id: 'chat_status_cycle',
+            group: 'online_chat',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '📶 Cykl statusu (OK → Łączenie → Błąd)',
+            desc: 'Przełącza kropkę i etykietę statusu połączenia w nagłówku panelu Online (zielony / żółty / czerwony)',
+            apply() {
+                const onl = ensureDevOnlineHost();
+                if (!onl) return;
+                const dot = document.getElementById('onlStatusDot');
+                const cur = dot?.classList.contains('wait') ? 'wait' : (dot?.classList.contains('err') ? 'err' : 'ok');
+                if (cur === 'ok') {
+                    onl._setStatus('wait', `Łączenie P2P z pokojem ${onl.roomId}...`);
+                } else if (cur === 'wait') {
+                    onl._setStatus('err', `Utracono połączenie WebRTC (${onl.roomId})`);
+                } else {
+                    onl._setStatus('ok', `Host (P1) • Pokój ${onl.roomId}`);
+                }
+            }
+        },
+        {
+            id: 'chat_clear_log',
+            group: 'online_chat',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '🧹 Wyczyść czat i usuń widzów',
+            desc: 'Czyści historię wiadomości w panelu czatu i usuwa wszystkich symulowanych widzów',
+            apply() {
+                const onl = ensureDevOnlineHost();
+                if (!onl) return;
+                for (const [k, g] of Array.from(onl.guests.entries())) {
+                    if (g.role === 'spec') onl.guests.delete(k);
+                }
+                const log = document.getElementById('onlChatLog');
+                if (log) log.innerHTML = '';
+                onl._broadcastRoster();
+                onl._appendSystemMsg('🧹 Czat wyczyszczony.');
+            }
+        },
+        {
+            id: 'chat_leave_room',
+            group: 'online_chat',
+            char: 'any',
+            noEnsurePlaying: true,
+            label: '🚪 Opuść pokój Online (zamknij czat)',
+            desc: 'Rozłącza pokój Online P2P i chowa panel czatu (powrót do trybu offline)',
+            apply() {
+                if (window.OnlineP2P && typeof window.OnlineP2P.disconnect === 'function') {
+                    window.OnlineP2P.disconnect(true);
+                }
+            }
         }
     ];
 
     const STATE_MAP = Object.fromEntries(STATE_CATALOG.map((s) => [s.id, s]));
+
+    function ensureDevOnlineHost() {
+        const onl = window.OnlineP2P;
+        if (!onl) return null;
+        if (!onl.isActive() || onl.role !== 'host') {
+            onl.joinOrCreateRoom('DEVCHAT', true, { autoShare: false, skipUrl: true });
+            clearTimeout(onl._probeTimeout);
+            clearTimeout(onl._probeRetryTimeout);
+            onl._becomeHost();
+        }
+        return onl;
+    }
 
     // Mapa: jak WPROST w grze wywołać dany stan (klawisze / warunek)
     const STATE_TRIGGERS = {
@@ -1879,7 +2501,7 @@
             if (idx === 0) delayMs = 0;
             else if (id === 's_close_range' || id === 's_mid_range') delayMs = 200;
             else if (id === 'k_backfall_vault') delayMs = 300;
-            else if (id === 'k_new_party' && prevId === 'n_electoral_threshold') delayMs = 1350;
+            else if (id === 'k_new_party' && prevId === 'n_electoral_threshold') delayMs = 3400;
             else if (prevId === 'k_berkowicz_run' || prevId === 'k_berkowicz_run_repeat') delayMs = 2600;
             // Jeśli krok pośredni należy do innej postaci niż docelowa akcja (np. k_* przed n_finisher_avada*), odpal na 'both', bo apply(w) samo filtruje isKorwin!
             const stepTarget = (id === 's_clean' || id.endsWith('_range') || (stepDef && stepDef.char !== st.char))
@@ -2636,7 +3258,11 @@
         korwin_magic: false,
         nieu: false,
         shared: false,
+        hud_ui: false,
+        ui_screens: false,
+        online_chat: false,
         live_actions: false,
+        gui_inventory: false,
         key_actions: false,
         live_inspector: false,
         sequences: false
@@ -2651,10 +3277,14 @@
         korwin_magic: 'Sprawdzasz 3 stopnie FAJAJAJJ, małe AJSEM vs odblokowane TIBITI/OOOOO po 3 trafieniach, uderzenie laską z bliska, wyczerpane (niewyraźne) Proszę Pana i 4-etapową tarczę.',
         nieu: 'Sprawdzasz zabranie kapelusza z bliska, pochylenie pod wysokim AJSEM, super-skok, porcje _-^ (1/2/3 spele na drabinę) i Wyrzut Emocji.',
         shared: 'Ustawiasz dokładne dystanse (110px Foto / 220px Proszę Pana) i ręcznie przeskakujesz między fazami Foto (okno kontry drabiną vs brednia vs miłe foto).',
+        hud_ui: 'Testujesz wszystkie stany górnego paska HUD: krytyczne HP, etapy tarczy 0/4..4/4, pełne ładunki zaklęć, kółka cooldownów, brak kapelusza, dogrywkę i przełącznik dźwięku.',
+        ui_screens: 'Podglądasz i przełączasz stany ekranów UI: Menu Główne (startowe i z gry z ↩ Wróć), Pauzę (z górnym ▶ Wznów), ekran Wygranej oraz okna i paski Online P2P.',
+        online_chat: 'Testujesz panel Czatu i Online: wejścia/wyjścia P2 i widzów (+1/-1/tłum 8 widzów), ustąpienie Hosta, zastępstwo Bota za P1, serię wiadomości, stany połączenia i opuszczenie pokoju.',
         history: 'Ostatnie 12 wywołań (stany, kombinacje, sekwencje). Klik ▶ powtarza dokładnie ten wpis bez zmiany bieżącego celu.',
         dev_modes: 'Ukryte tryby gry niewystępujące w menu głównym: 2 Graczy na jednej klawiaturze, Bot vs Bot oraz Korwin vs Korwin (2P).',
         live_inspector: 'Surowe pola obiektu Wizard aktualizowane na bieżąco. Złote podświetlenie oznacza aktywny stan lub timer wpływający na zachowanie postaci.',
         live_actions: 'Wylicza 1:1 z logiki gry, które akcje są teraz dozwolone, zmienione albo zablokowane — wraz z dokładnym powodem blokady z kodu.',
+        gui_inventory: 'Pełny spis elementów HUD, menu, modali Online i obiektów GUI na arenie z oznaczeniem na żywo, które są obecnie widoczne/aktywne, a które ukryte. Kliknięcie wiersza podświetla element na ekranie.',
         key_actions: 'Pełna mapa akcji klawiszowych w kontekście (klik, przytrzymanie, z bliska, w locie, w foto). Klik i pętla ♾️ symulują prawdziwe wciskanie klawisza (respektując aktualną sytuację gry), a 🎬 odtwarza sekwencję prowadzącą do tej sytuacji.',
         texts: 'Wszystkie dialogi i napisy z gry. 💬 pokazuje tekst jako dymek nad postacią, ✨ jako unoszący się napis — do sprawdzenia czytelności na Canvasie.',
         mechanics: 'Ściągawka aktualnych liczb z silnika (obrażenia, clashHP, zasięgi, cooldowny i czasy trwania) bez szukania w kodzie.',
@@ -2667,6 +3297,7 @@
         targetMode: 'p1',        // 'p1' | 'p2' | 'both'
         resetBeforeApply: false,
         actionsViewTarget: 'p1', // 'p1' | 'p2'
+        guiInventoryFilter: 'all', // 'all' | 'on' | 'off'
 
         // Widoczność paneli gry i zwijanie 3 skrzydeł + podpaneli (zapamiętywane!)
         hideHud: false,
@@ -2792,8 +3423,59 @@
                 freezeAI: this.freezeAI,
                 showOverlay: this.showOverlay,
                 timeScale: this.timeScale,
-                globalSearch: this.globalSearch
+                globalSearch: this.globalSearch,
+                textSearch: this.textSearch
             }));
+        },
+
+        _saveScrollPositions() {
+            const l = document.getElementById('devLeft');
+            const r = document.getElementById('devRightStack');
+            const b = document.getElementById('devBottomBody');
+            this.panelScrolls = {
+                left: l ? Math.round(l.scrollTop) : (this.panelScrolls?.left || 0),
+                right: r ? Math.round(r.scrollTop) : (this.panelScrolls?.right || 0),
+                bottom: b ? Math.round(b.scrollTop) : (this.panelScrolls?.bottom || 0)
+            };
+            this._writeStore('kvn_dev_scrolls', JSON.stringify(this.panelScrolls));
+        },
+
+        _restoreScrollPositions() {
+            const sc = this.panelScrolls || { left: 0, right: 0, bottom: 0 };
+            requestAnimationFrame(() => {
+                const l = document.getElementById('devLeft');
+                const r = document.getElementById('devRightStack');
+                const b = document.getElementById('devBottomBody');
+                if (l && sc.left > 0) l.scrollTop = sc.left;
+                if (r && sc.right > 0) r.scrollTop = sc.right;
+                if (b && sc.bottom > 0) b.scrollTop = sc.bottom;
+            });
+        },
+
+        _bindScrollPersistence() {
+            const bindEl = (el, key) => {
+                if (!el || el.dataset.scrollBound) return;
+                el.dataset.scrollBound = '1';
+                let raf = 0;
+                el.addEventListener('scroll', () => {
+                    if (raf) return;
+                    raf = requestAnimationFrame(() => {
+                        raf = 0;
+                        if (!this.panelScrolls) this.panelScrolls = { left: 0, right: 0, bottom: 0 };
+                        this.panelScrolls[key] = Math.round(el.scrollTop);
+                        this._writeStore('kvn_dev_scrolls', JSON.stringify(this.panelScrolls));
+                    });
+                }, { passive: true });
+            };
+            bindEl(document.getElementById('devLeft'), 'left');
+            bindEl(document.getElementById('devRightStack'), 'right');
+            bindEl(document.getElementById('devBottomBody'), 'bottom');
+            if (!this._beforeUnloadScrollBound) {
+                this._beforeUnloadScrollBound = true;
+                window.addEventListener('beforeunload', () => {
+                    if (this.active) this._saveScrollPositions();
+                });
+            }
         },
 
         resetAllSettings() {
@@ -2816,6 +3498,9 @@
             this.stopSequence();
             this.stopStateLoop();
             this.stopKeyActionLoop();
+            if (window.OnlineP2P && window.OnlineP2P.isDevRoom) {
+                window.OnlineP2P.disconnect(true);
+            }
 
             const gSearch = document.getElementById('devGlobalSearch');
             const gClear = document.getElementById('devGlobalSearchClear');
@@ -2826,11 +3511,17 @@
             this._writeStore('kvn_dev_hide_arena', '0');
             this._writeStore('kvn_dev_hide_online', '0');
             this._writeStore('kvn_dev_hide_controls', '0');
+            this.panelScrolls = { left: 0, right: 0, bottom: 0 };
+            this._writeStore('kvn_dev_scrolls', JSON.stringify(this.panelScrolls));
             this._saveSettings();
             this._saveCollapsedState();
             this._applyLayoutClasses();
             this.renderAll();
             this.applyGlobalSearch();
+            ['devLeft', 'devRightStack', 'devBottomBody'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) el.scrollTop = 0;
+            });
         },
 
         hasUrlDevParam() {
@@ -2871,7 +3562,9 @@
                 this.showOverlay = Boolean(savedCfg.showOverlay);
                 this.timeScale = Number(savedCfg.timeScale) || 1.0;
                 this.globalSearch = typeof savedCfg.globalSearch === 'string' ? savedCfg.globalSearch : '';
+                this.textSearch = typeof savedCfg.textSearch === 'string' ? savedCfg.textSearch : '';
             }
+            this.panelScrolls = this._readJsonStore('kvn_dev_scrolls', { left: 0, right: 0, bottom: 0 });
 
             // Ładne ciemne tooltipy działają w całej grze (HUD, menu, przyciski i panele dev — zero domyślnych tooltipów przeglądarki!)
             this._initTooltips();
@@ -2927,6 +3620,8 @@
             if (btn) btn.classList.add('dev-active');
             this._applyLayoutClasses();
             this.renderAll();
+            this._bindScrollPersistence();
+            this._restoreScrollPositions();
             this.syncHotReload();
         },
 
@@ -3113,9 +3808,11 @@
             if (this._reloadingNow) return;
             this._reloadingNow = true;
             try {
+                const curIdx = typeof MENU_MODES !== 'undefined' && currentMode ? MENU_MODES.indexOf(currentMode) : -1;
                 const snap = {
-                    wasPlaying: gameState === 'playing',
-                    modeIndex: selectedMenuIndex,
+                    wasPlaying: gameState === 'playing' && !menuOpenDuringMatch,
+                    wasOnline: Boolean(window.OnlineP2P && typeof window.OnlineP2P.isActive === 'function' && window.OnlineP2P.isActive()),
+                    modeIndex: curIdx >= 0 ? curIdx : selectedMenuIndex,
                     freezeTimers: this.freezeTimers,
                     noCooldowns: this.noCooldowns,
                     godMode: this.godMode,
@@ -3145,12 +3842,14 @@
                 this.targetMode = snap.targetMode || 'p1';
                 this.actionsViewTarget = snap.actionsViewTarget || 'p1';
                 const hasRoom = Boolean(new URLSearchParams(window.location.search).get('room'));
-                if (snap.wasPlaying && !hasRoom) {
-                    setTimeout(() => {
+                if (snap.wasPlaying && !hasRoom && !snap.wasOnline) {
+                    const restoreNow = () => {
                         startModeByIndex(typeof snap.modeIndex === 'number' ? snap.modeIndex : 0);
-                        addFloatingText(WORLD_W * 0.5, 52, '🔥 Hot Reload — stan dev przywrócony!', '#4ade80', 14);
+                        addFloatingText(WORLD_W * 0.5, 130, '🔥 Hot Reload — stan dev przywrócony!', '#4ade80', 14);
                         this._updateToolbarButtons();
-                    }, 30);
+                    };
+                    if (window.__kvnGameBooted) restoreNow();
+                    else window.addEventListener('kvn:booted', restoreNow, { once: true });
                 } else {
                     this._updateToolbarButtons();
                 }
@@ -3563,20 +4262,24 @@
         invokeState(stateId, customTarget, record = true) {
             const st = STATE_MAP[stateId];
             if (!st) return;
-            ensurePlaying();
-            if (!this._inBatchInvoke) {
-                this._syncRepeatAnchor('st:' + stateId);
-            }
             const tgt = customTarget || this.targetMode;
-            const fighters = getFightersFor(tgt, st.char);
-
-            if (this.resetBeforeApply && stateId !== 's_clean') {
-                fighters.forEach((f) => resetWizardStates(f));
-            }
-            if (st.char === 'any' && (stateId.startsWith('s_photo_') || stateId.endsWith('_range'))) {
-                st.apply(fighters[0], getFoeOf(fighters[0]));
+            if (st.noEnsurePlaying) {
+                st.apply();
             } else {
-                fighters.forEach((f) => st.apply(f, getFoeOf(f)));
+                ensurePlaying();
+                if (!this._inBatchInvoke && !st.noReset) {
+                    this._syncRepeatAnchor('st:' + stateId);
+                }
+                const fighters = getFightersFor(tgt, st.char);
+
+                if (this.resetBeforeApply && stateId !== 's_clean' && !st.noReset) {
+                    fighters.forEach((f) => resetWizardStates(f));
+                }
+                if (st.char === 'any' && (stateId.startsWith('s_photo_') || stateId.endsWith('_range') || st.group === 'hud_ui')) {
+                    st.apply(fighters[0], getFoeOf(fighters[0]));
+                } else {
+                    fighters.forEach((f) => st.apply(f, getFoeOf(f)));
+                }
             }
 
             if (record) {
@@ -3586,7 +4289,7 @@
                     payload: { stateId, target: tgt }
                 });
             }
-            updateHUD();
+            if (typeof updateHUD === 'function') updateHUD();
             this._updateLiveBar();
             this._refreshLiveRight();
         },
@@ -3962,6 +4665,77 @@
             };
             upgradeTitles(document);
 
+            const computeTipText = (el, truncNode) => {
+                if (!el) return '';
+                let tipText = '';
+                if (el.hasAttribute('title')) {
+                    const t = el.getAttribute('title') || '';
+                    if (t) el.setAttribute('data-dev-tip', t);
+                    el.removeAttribute('title');
+                }
+                tipText = el.getAttribute('data-dev-tip') || '';
+                const labelEl = truncNode && el.contains(truncNode)
+                    ? truncNode
+                    : (el.querySelector ? el.querySelector('.dev-state-trigger, .dev-list-label, .dev-text-val') : null);
+                const checkEl = labelEl || el;
+                if (checkEl && checkEl.scrollWidth > checkEl.clientWidth + 1) {
+                    const fullLabel = (checkEl.textContent || '').replace(/\s+/g, ' ').trim();
+                    if (fullLabel && !tipText.includes(fullLabel)) {
+                        tipText = tipText ? `${fullLabel}\n${tipText}` : fullLabel;
+                    }
+                }
+                return tipText;
+            };
+
+            const refreshActiveTip = (el, truncNode = null) => {
+                if (!el || !el.isConnected) {
+                    activeTarget = null;
+                    tipEl.classList.remove('visible');
+                    return;
+                }
+                const st = getComputedStyle(el);
+                if (st.visibility === 'hidden' || st.display === 'none') {
+                    activeTarget = null;
+                    tipEl.classList.remove('visible');
+                    return;
+                }
+                const tipText = computeTipText(el, truncNode);
+                if (!tipText) {
+                    activeTarget = null;
+                    tipEl.classList.remove('visible');
+                    return;
+                }
+                tipEl.style.whiteSpace = 'pre-line';
+                tipEl.textContent = tipText;
+                tipEl.classList.add('visible');
+                positionTip(el);
+            };
+
+            // Live obserwator: każda zmiana data-dev-tip lub title (np. po kliknięciu Pauza -> Wznów, 🔊 -> 🔇, ⛶ -> 🗗) od razu aktualizuje widoczny tooltip!
+            if (typeof MutationObserver === 'function' && document.body) {
+                const tipObs = new MutationObserver((mutations) => {
+                    for (const m of mutations) {
+                        const target = m.target;
+                        if (m.attributeName === 'title' && target && target.nodeType === 1 && target.hasAttribute('title')) {
+                            const t = target.getAttribute('title') || '';
+                            if (t) target.setAttribute('data-dev-tip', t);
+                            target.removeAttribute('title');
+                        }
+                        if (activeTarget && (target === activeTarget || (activeTarget.contains && activeTarget.contains(target)))) {
+                            refreshActiveTip(activeTarget);
+                        }
+                    }
+                });
+                tipObs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-dev-tip', 'title'] });
+            }
+
+            document.addEventListener('click', () => {
+                if (!activeTarget) return;
+                requestAnimationFrame(() => {
+                    if (activeTarget) refreshActiveTip(activeTarget);
+                });
+            }, true);
+
             document.addEventListener('mouseover', (e) => {
                 const rawTarget = e.target;
                 let el = rawTarget && rawTarget.closest ? rawTarget.closest('[data-dev-tip], [title]') : null;
@@ -3974,22 +4748,7 @@
                 }
                 if (!el) return;
                 if (el === activeTarget) return;
-                let tipText = el.getAttribute('data-dev-tip') || el.getAttribute('title') || '';
-                if (!el.getAttribute('data-dev-tip') && el.getAttribute('title')) {
-                    el.setAttribute('data-dev-tip', tipText);
-                    el.removeAttribute('title');
-                }
-                // Gwarancja: jeśli treść menuitemu (lub jego etykiety) jest obcięta, pełna treść ZAWSZE jest na górze tooltipa!
-                const labelEl = truncNode && el.contains(truncNode)
-                    ? truncNode
-                    : (el.querySelector ? el.querySelector('.dev-state-trigger, .dev-list-label, .dev-text-val') : null);
-                const checkEl = labelEl || el;
-                if (checkEl && checkEl.scrollWidth > checkEl.clientWidth + 1) {
-                    const fullLabel = (checkEl.textContent || '').replace(/\s+/g, ' ').trim();
-                    if (fullLabel && !tipText.includes(fullLabel)) {
-                        tipText = tipText ? `${fullLabel}\n${tipText}` : fullLabel;
-                    }
-                }
+                const tipText = computeTipText(el, truncNode);
                 if (!tipText) return;
                 activeTarget = el;
                 tipEl.style.whiteSpace = 'pre-line';
@@ -4014,57 +4773,57 @@
         },
 
         buildDOM() {
-            // 1. LEWY PANEL: Stany, Kombinacje, Powtarzanie i Historia
+            // 1. LEWY PANEL: Przewijana kolumna (kapsułka separatora + panel Cel/Kombo + sekcje stanów)
             const left = document.createElement('aside');
             left.id = 'devLeft';
-            left.className = 'dev-dock';
+            left.className = 'dev-dock dev-side-scroll';
             left.innerHTML = `
-                <div class="dev-dock-header" data-dev-tip="${this._esc(PANEL_TIPS.dock_left)}">
-                    <span class="dev-dock-title">🎛️ STANY & KOMBINACJE</span>
-                    <button class="dev-btn xs" id="devCollapseLeftBtn" title="Zwiń/rozwiń lewy panel">◀</button>
-                </div>
-                <div class="dev-dock-subbar" id="devLeftSubbar"></div>
+                <div class="dev-cat-pill" data-dev-tip="${this._esc(PANEL_TIPS.dock_left)}">🎛️ STANY & KOMBINACJE</div>
+                <div class="dev-dock-subbar dev-card-panel" id="devLeftSubbar"></div>
                 <div class="dev-dock-body" id="devLeftBody"></div>
             `;
 
-            // 2. PRAWY STOS: ukryte tryby gry (pod przyciskiem Dev, nad Inspektorem) + Inspektor, Teksty & Mechaniki
+            // 2. PRAWY STOS: Jedna przewijana kolumna (Tryby gry + kapsułka separatora + Inspektor/Teksty/Mechaniki)
             const rightStack = document.createElement('div');
             rightStack.id = 'devRightStack';
+            rightStack.className = 'dev-side-scroll';
 
             const hiddenModes = document.createElement('aside');
             hiddenModes.id = 'devHiddenModes';
             hiddenModes.className = 'dev-dock dev-hidden-modes-card';
             hiddenModes.innerHTML = `
                 <div class="dev-dock-header dev-hm-header" id="devHiddenModesHeader" data-dev-tip="${this._esc(PANEL_TIPS.dev_modes)}">
-                    <span class="dev-dock-title">🎮 TRYBY GRY</span>
+                    <span class="dev-dock-title">🎮 TRYBY GRY (ARENA)</span>
                     <span class="dev-sec-chev" id="devHiddenModesChev">▾</span>
                 </div>
                 <div class="dev-hm-body" id="devHiddenModesBody">
                     <div class="dev-hm-grid">
                         <button class="dev-btn xs" data-dev-mode="1" title="Podstawowy tryb: Arcymag Korwin vs Bot Nieuczesana (Strzałki + Z X C)">🎩 Korwin vs Bot</button>
                         <button class="dev-btn xs" data-dev-mode="2" title="Podstawowy tryb: Nieuczesana vs Bot Korwin (Strzałki + Z X C)">🎧 Nieuczesana vs Bot</button>
+                        <button class="dev-btn xs" data-dev-mode="0" title="2 Graczy na jednej klawiaturze (WASD + L ; ' vs Strzałki + Num1–3)">⚔️ 2 Graczy (1 Kl.)</button>
+                        <button class="dev-btn xs" data-dev-mode="3" title="Lokalny tryb pokazowy (Bot vs Bot)">🤖 Bot vs Bot (lokalnie)</button>
+                        <button class="dev-btn xs" data-dev-mode="4" title="2 Graczy na jednej klawiaturze: Korwin vs Korwin („Proszę Pani!”)">🎩⚔️🎩 Korwin vs Korwin</button>
                         <button class="dev-btn xs" data-dev-online="modal" title="Otwórz okno tworzenia / dołączania do pokoju Online P2P">🌐 Online P2P (Pokój)</button>
                         <button class="dev-btn xs" data-dev-online="p1_vs_bot" title="Online P2P: Ty jako P1 przeciwko Botowi na P2 (widzowie oglądają i mogą zastąpić Bota)">🌐🤖 Online: P1 vs Bot</button>
                         <button class="dev-btn xs" data-dev-online="bot_vs_bot" title="Online P2P: Pokazowy Bot vs Bot — Ty jako Widz/Host na czacie!">🌐🤖 Online: Bot vs Bot (Widz)</button>
                         <button class="dev-btn xs" data-dev-online="two_korwins" title="Online P2P: Korwinów Dwóch („Proszę Pani!”)">🌐🎩 Online: Korwinów Dwóch</button>
-                        <button class="dev-btn xs" data-dev-mode="0" title="2 Graczy na jednej klawiaturze (WASD + L ; ' vs Strzałki + Num1–3)">⚔️ 2 Graczy (1 Kl.)</button>
-                        <button class="dev-btn xs" data-dev-mode="3" title="Lokalny tryb pokazowy (Bot vs Bot)">🤖 Bot vs Bot (lokalnie)</button>
-                        <button class="dev-btn xs" data-dev-mode="4" title="2 Graczy na jednej klawiaturze: Korwin vs Korwin („Proszę Pani!”)">🎩⚔️🎩 Korwin vs Korwin</button>
                     </div>
                 </div>
             `;
 
+            const rightSep = document.createElement('div');
+            rightSep.className = 'dev-cat-pill';
+            rightSep.setAttribute('data-dev-tip', PANEL_TIPS.dock_right);
+            rightSep.textContent = '⚡ INSPEKTOR, TEKSTY & MECHANIKI';
+
             const right = document.createElement('aside');
             right.id = 'devRight';
-            right.className = 'dev-dock';
+            right.className = 'dev-dock dev-bare-group';
             right.innerHTML = `
-                <div class="dev-dock-header" data-dev-tip="${this._esc(PANEL_TIPS.dock_right)}">
-                    <button class="dev-btn xs" id="devCollapseRightBtn" title="Zwiń/rozwiń prawy panel">▶</button>
-                    <span class="dev-dock-title">⚡ INSPEKTOR, TEKSTY & MECHANIKI</span>
-                </div>
                 <div class="dev-dock-body" id="devRightBody"></div>
             `;
             rightStack.appendChild(hiddenModes);
+            rightStack.appendChild(rightSep);
             rightStack.appendChild(right);
 
             // 3. DOLNY PANEL: Sterowanie, Czas, Limity, Hot Reload & Sekwencje
@@ -4072,23 +4831,26 @@
             bottom.id = 'devBottom';
             bottom.className = 'dev-dock';
             bottom.innerHTML = `
-                <div class="dev-dock-header" data-dev-tip="${this._esc(PANEL_TIPS.dock_bottom)}">
-                    <div class="dev-row">
+                <div class="dev-dock-header" style="flex-direction:column;align-items:stretch;gap:6px;" data-dev-tip="${this._esc(PANEL_TIPS.dock_bottom)}">
+                    <div class="dev-row" style="width:100%;align-items:center;">
                         <span class="dev-dock-title">🛠️ DEV</span>
                         <div class="dev-group">
-                            <span class="dev-group-lbl">Arena</span>
-                            <button class="dev-btn xs" data-act="mode-kn" title="Start 2P: Korwin vs Nieuczesana">⚔️ K vs N</button>
-                            <button class="dev-btn xs" data-act="mode-kk" title="Start 2P: Korwin vs Korwin">🎩 K vs K</button>
-                            <button class="dev-btn xs" data-act="restart" title="Restart meczu">🔄</button>
-                        </div>
-                        <div class="dev-group">
-                            <span class="dev-group-lbl">Widok gry</span>
+                            <span class="dev-group-lbl">Widok</span>
+                            <button class="dev-btn xs" id="devToggleLeftDockBtn" title="Pokaż / ukryj lewy panel Dev (Stany i Kombinacje) — zero layout shift">◀ Lewy</button>
+                            <button class="dev-btn xs" id="devToggleRightDockBtn" title="Pokaż / ukryj prawy panel Dev (Tryby i Inspektor) — zero layout shift">Prawy ▶</button>
                             <button class="dev-btn xs" id="devToggleHudBtn" title="Pokaż / ukryj cały górny panel HUD">📊 HUD</button>
                             <button class="dev-btn xs" id="devToggleArenaBtn" title="Pokaż / ukryj okienko gry (Canvas)">🎮 Gra</button>
                             <button class="dev-btn xs" id="devToggleOnlineBtn" title="Pokaż / ukryj pasek Online i Czat">💬 Czat</button>
                             <button class="dev-btn xs" id="devToggleCtrlBtn" title="Pokaż / ukryj cały panel klawiszy sterowania">⌨️ Klawisze</button>
                             <button class="dev-btn xs" id="devOverlayBtn" title="Rysuje hitboxy, zasięgi 265px/130px i timery">📐 Hitboxy</button>
                         </div>
+                        <div class="dev-row" style="margin-left:auto;gap:5px;">
+                            <button class="dev-btn xs warn hidden" id="devPhotoStepBtn" title="Ręcznie przejdź do kolejnej fazy Foto">📸 Następna faza Foto</button>
+                            <button class="dev-btn xs" id="devHotReloadBtn"></button>
+                            <button class="dev-btn xs" id="devResetSettingsBtn" title="Resetuj wszystkie zapamiętane ustawienia dev (God, limity, widoczność paneli, zwinięcia)">↺ Reset ust.</button>
+                        </div>
+                    </div>
+                    <div class="dev-row" style="width:100%;align-items:center;">
                         <div class="dev-group">
                             <span class="dev-group-lbl">Czas</span>
                             <button class="dev-btn xs" id="devPauseSimBtn" title="Zatrzymaj / wznów symulację fizyki">⏸</button>
@@ -4107,17 +4869,12 @@
                             <button class="dev-btn xs" id="devGod2Btn" title="HP spada normalnie, a przy 0 HP natychmiast oddaje 100% i leci dalej bez przerwy">♻️ God#2</button>
                             <button class="dev-btn xs" id="devFreezeAiBtn" title="Zatrzymuje Bota">🤖 Stop Bot</button>
                         </div>
-                        <div class="dev-search-wrap" title="Szukaj we wszystkich panelach: stany, akcje, teksty, mechaniki, sekwencje">
+                        <div class="dev-search-wrap" style="margin-left:auto;" title="Szukaj we wszystkich panelach: stany, akcje, teksty, mechaniki, sekwencje">
                             <span>🔍</span>
                             <input id="devGlobalSearch" type="text" placeholder="Szukaj wszystkiego (stany, mechaniki, teksty)...">
                             <span class="dev-search-count" id="devGlobalSearchCount"></span>
                             <button class="dev-btn xs" id="devGlobalSearchClear" style="display:none;padding:0 4px;" title="Wyczyść szukanie">✕</button>
                         </div>
-                    </div>
-                    <div class="dev-row">
-                        <button class="dev-btn xs warn hidden" id="devPhotoStepBtn" title="Ręcznie przejdź do kolejnej fazy Foto">📸 Następna faza Foto</button>
-                        <button class="dev-btn xs" id="devHotReloadBtn"></button>
-                        <button class="dev-btn xs" id="devResetSettingsBtn" title="Resetuj wszystkie zapamiętane ustawienia dev (God, limity, widoczność paneli, zwinięcia)">↺ Reset ust.</button>
                     </div>
                 </div>
                 <div class="dev-dock-body" id="devBottomBody"></div>
@@ -4156,13 +4913,9 @@
             syncHiddenModesCollapse();
             this._initTooltips();
 
-            // Podpięcie przycisków paska narzędziowego i zwijania skrzydeł
-            left.querySelector('#devCollapseLeftBtn').addEventListener('click', () => this.toggleDock('left'));
-            right.querySelector('#devCollapseRightBtn').addEventListener('click', () => this.toggleDock('right'));
-
-            bottom.querySelector('[data-act="mode-kn"]').addEventListener('click', () => startModeByIndex(0));
-            bottom.querySelector('[data-act="mode-kk"]').addEventListener('click', () => startModeByIndex(4));
-            bottom.querySelector('[data-act="restart"]').addEventListener('click', () => { ensurePlaying(); restartCurrentMatch(); });
+            // Podpięcie przycisków paska narzędziowego i ukrywania paneli bocznych (ze środkowego dolnego panelu — zero layout shift!)
+            bottom.querySelector('#devToggleLeftDockBtn').addEventListener('click', () => this.toggleDock('left'));
+            bottom.querySelector('#devToggleRightDockBtn').addEventListener('click', () => this.toggleDock('right'));
             bottom.querySelector('#devResetSettingsBtn').addEventListener('click', () => this.resetAllSettings());
 
             bottom.querySelector('#devToggleHudBtn').addEventListener('click', () => {
@@ -4408,12 +5161,10 @@
             ctrlBtn.classList.toggle('active', !this.hideControls);
             ctrlBtn.textContent = this.hideControls ? '⌨️ Klaw.: OFF' : '⌨️ Klaw.: ON';
 
-            const lBtn = document.getElementById('devCollapseLeftBtn');
-            const rBtn = document.getElementById('devCollapseRightBtn');
-            const bBtn = document.getElementById('devCollapseBottomBtn');
-            if (lBtn) lBtn.textContent = this.dockCollapsed.left ? '▶' : '◀';
-            if (rBtn) rBtn.textContent = this.dockCollapsed.right ? '◀' : '▶';
-            if (bBtn) bBtn.textContent = this.dockCollapsed.bottom ? '▲' : '▼';
+            const leftDockBtn = bottom.querySelector('#devToggleLeftDockBtn');
+            const rightDockBtn = bottom.querySelector('#devToggleRightDockBtn');
+            if (leftDockBtn) leftDockBtn.classList.toggle('active', !this.dockCollapsed.left);
+            if (rightDockBtn) rightDockBtn.classList.toggle('active', !this.dockCollapsed.right);
 
             this._updateHotReloadBadge();
         },
@@ -4498,7 +5249,10 @@
                 { key: 'korwin_ladder', title: '🎩 Korwin — Drabina, Gips i Laska', cls: '' },
                 { key: 'korwin_magic', title: '🪄 Korwin — Zaklęcia i Tarcza', cls: '' },
                 { key: 'nieu', title: '⚡ Nieuczesana — Ruch i Zaklęcia', cls: 'pink' },
-                { key: 'shared', title: '📸 Wspólne, Interakcje i Foto', cls: 'gold' }
+                { key: 'shared', title: '📸 Wspólne, Interakcje i Foto', cls: 'gold' },
+                { key: 'hud_ui', title: '📊 HUD Górny — stany i akcje', cls: 'gold' },
+                { key: 'ui_screens', title: '🖥️ Menu, Pauza i Online P2P', cls: 'gold' },
+                { key: 'online_chat', title: '💬 Panel Czatu i Widownia', cls: 'gold' }
             ];
 
             const presetsHtml = `<div class="dev-row">${COMBO_PRESETS.map((p, i) => `<button class="dev-btn xs" data-preset="${i}" data-dev-tip="${this._esc('Stany: ' + p.ids.map((id) => STATE_MAP[id]?.label || id).join(' + '))}">${this._esc(p.name)}</button>`).join('')}</div>`;
@@ -4637,6 +5391,17 @@
                     <div id="devLiveInspectorContent"></div>
                 `) +
                 this._sectionHtml('live_actions', '⚡ Dostępne akcje (Live)', 'gold', `<div id="devLiveActionsContent"></div>`) +
+                this._sectionHtml('gui_inventory', '📋 Spis elementów HUD / GUI (Live)', '', `
+                    <div class="dev-row-between" style="margin-bottom:4px;">
+                        <div class="dev-row">
+                            <button class="dev-btn xs ${this.guiInventoryFilter === 'all' ? 'active' : ''}" data-guif="all" title="Pokaż wszystkie elementy HUD i GUI">Wszystkie</button>
+                            <button class="dev-btn xs ${this.guiInventoryFilter === 'on' ? 'active' : ''}" data-guif="on" title="Pokaż tylko elementy obecnie widoczne / aktywne">Obecne</button>
+                            <button class="dev-btn xs ${this.guiInventoryFilter === 'off' ? 'active' : ''}" data-guif="off" title="Pokaż tylko elementy obecnie ukryte / nieaktywne">Ukryte</button>
+                        </div>
+                        <span id="devGuiInvCount" style="color:#94a3b8;font-size:10px;font-weight:700;"></span>
+                    </div>
+                    <div id="devGuiInventoryContent"></div>
+                `) +
                 this._sectionHtml('key_actions', '⌨️ Klawisze i akcje (w kontekście)', '', `<div id="devKeyActionsList" class="dev-state-list"></div>`) +
                 this._sectionHtml('texts', '📝 Katalog Tekstów', 'pink', `
                     <div class="dev-row">
@@ -4656,9 +5421,19 @@
                 });
             });
 
+            body.querySelectorAll('[data-guif]').forEach((b) => {
+                b.addEventListener('click', () => {
+                    this.guiInventoryFilter = b.dataset.guif;
+                    this._lastGuiInventoryHtml = '';
+                    body.querySelectorAll('[data-guif]').forEach((x) => x.classList.toggle('active', x === b));
+                    this._refreshLiveRight();
+                });
+            });
+
             const searchInp = body.querySelector('#devTextSearch');
             searchInp.addEventListener('input', (e) => {
                 this.textSearch = e.target.value;
+                this._saveSettings();
                 this._renderTextsList();
             });
 
@@ -4820,8 +5595,192 @@
                     actBox.innerHTML = nextHtml;
                 }
             }
-            if (this.globalSearch.trim()) this._filterContainerByQuery(inspBox, this.globalSearch.trim().toLowerCase());
-            if (this.globalSearch.trim()) this._filterContainerByQuery(actBox, this.globalSearch.trim().toLowerCase());
+            if (!this.sectionCollapsed.gui_inventory) {
+                this._refreshGuiInventory();
+            }
+            const qLive = this.globalSearch.trim().toLowerCase();
+            if (qLive) {
+                this._filterContainerByQuery(inspBox, qLive);
+                this._filterContainerByQuery(actBox, qLive);
+                this._filterContainerByQuery(document.getElementById('devGuiInventoryContent'), qLive);
+            }
+        },
+
+        _collectGuiInventory() {
+            const isVis = (el) => {
+                if (!el) return false;
+                if (el.classList.contains('hidden')) return false;
+                const cs = getComputedStyle(el);
+                if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return false;
+                const r = el.getBoundingClientRect();
+                return r.width > 0 && r.height > 0;
+            };
+            const domItem = (group, name, sel, requireText = false) => {
+                const el = document.querySelector(sel);
+                const t = el ? (el.textContent || '').replace(/\s+/g, ' ').trim() : '';
+                const on = isVis(el) && (!requireText || t.length > 0);
+                return { group, name, on, val: on ? (t.slice(0, 32) || 'widoczny') : 'ukryty', sel };
+            };
+            const onl = window.OnlineP2P;
+            const specCount = onl && Array.isArray(onl.roster) ? onl.roster.filter((r) => r.role === 'spec').length : 0;
+
+            return [
+                // HUD Górny
+                domItem('HUD', 'Pasek HUD Górny', '#hudBar'),
+                domItem('HUD', 'P1: Tarcza i AJSEM', '#p1StatusA', true),
+                domItem('HUD', 'P1: Drabina / Gips / Kapelusz', '#ladderStatusP1', true),
+                domItem('HUD', 'P1: Proszę Pana (⚧)', '#p1StatusC', true),
+                domItem('HUD', 'P1: Akcja sytuacyjna (wiersz 3)', '#p1StatusSit', true),
+                domItem('HUD', 'Środek: Pauza / Wznów', '#pauseBtn'),
+                domItem('HUD', 'Środek: Dźwięk (🔊/🔇)', '#soundToggleBtn'),
+                domItem('HUD', 'Środek: Pełny ekran', '#fullscreenBtn'),
+                domItem('HUD', 'Środek: Menu / Wróć', '#menuBtn'),
+                domItem('HUD', 'Środek: Rundy i wynik', '#roundDisplay'),
+                domItem('HUD', 'P2: Unik i Wyrzut Emocji', '#p2StatusA', true),
+                domItem('HUD', 'P2: Wspólne Foto', '#p2StatusB', true),
+                domItem('HUD', 'P2: Próg Wyborczy (5%)', '#p2StatusC', true),
+                domItem('HUD', 'P2: Akcja sytuacyjna (wiersz 3)', '#p2StatusSit', true),
+                domItem('HUD', 'Plakietka wersji na arenie', '.arena-version-badge'),
+                domItem('HUD', 'Toasty mobilne P1/P2', '#mobStatP1', true),
+
+                // Ekrany i Menu
+                domItem('Menu', 'Menu główne', '#menuOverlay'),
+                domItem('Menu', 'Ekran Pauzy', '#pauseOverlay'),
+                domItem('Menu', 'Ekran końca walki', '#gameOverOverlay'),
+                domItem('Menu', 'Legenda skrótów klawiszowych', '#controlsLegend'),
+                domItem('Menu', 'Sterowanie mobilne', '#mobileControls'),
+
+                // Online P2P i Czat
+                domItem('Online', 'Pasek pokoju Online P2P', '#onlineBar'),
+                domItem('Online', 'Panel Czatu Online', '#onlChatPanel'),
+                {
+                    group: 'Online',
+                    name: 'Lista obecnych i widzów',
+                    on: isVis(document.getElementById('onlRosterBox')),
+                    val: isVis(document.getElementById('onlRosterBox'))
+                        ? `Obecni: ${onl?.roster?.length || 0} • Widzowie: ${specCount}`
+                        : 'ukryty',
+                    sel: '#onlRosterBox'
+                },
+                domItem('Online', 'Pasek propozycji Online', '#onlProposalBar', true),
+                domItem('Online', 'Ekran gotowości 2 graczy', '#onlReadyOverlay'),
+                {
+                    group: 'Online',
+                    name: 'Dialog Online (Utwórz/Dołącz)',
+                    on: Boolean(document.getElementById('onlineModal')?.classList.contains('open')),
+                    val: document.getElementById('onlineModal')?.classList.contains('open') ? 'otwarty' : 'zamknięty',
+                    sel: '#onlineModal'
+                },
+                {
+                    group: 'Online',
+                    name: 'Dialog zmiany nicka',
+                    on: Boolean(document.getElementById('onlNickModal')?.classList.contains('open')),
+                    val: document.getElementById('onlNickModal')?.classList.contains('open') ? 'otwarty' : 'zamknięty',
+                    sel: '#onlNickModal'
+                },
+
+                // Elementy na Arenie (Canvas)
+                {
+                    group: 'Arena',
+                    name: 'Dymki dialogowe',
+                    on: Array.isArray(bubbles) && bubbles.length > 0,
+                    val: Array.isArray(bubbles) && bubbles.length > 0 ? `${bubbles.length} akt.` : 'brak',
+                    sel: ''
+                },
+                {
+                    group: 'Arena',
+                    name: 'Napisy unoszące się',
+                    on: Array.isArray(floatingTexts) && floatingTexts.length > 0,
+                    val: Array.isArray(floatingTexts) && floatingTexts.length > 0 ? `${floatingTexts.length} akt.` : 'brak',
+                    sel: ''
+                },
+                {
+                    group: 'Arena',
+                    name: 'Scenka Foto / Polaroid',
+                    on: Boolean(photoEvent || polaroidBanner),
+                    val: photoEvent ? `faza: ${photoEvent.phase}` : (polaroidBanner ? 'baner Polaroid' : 'brak'),
+                    sel: ''
+                },
+                {
+                    group: 'Arena',
+                    name: 'Próg Wyborczy 5% / 4.9%',
+                    on: Boolean(typeof electoralThreshold !== 'undefined' && electoralThreshold),
+                    val: (typeof electoralThreshold !== 'undefined' && electoralThreshold) ? `faza: ${electoralThreshold.phase}` : 'brak',
+                    sel: ''
+                },
+                {
+                    group: 'Arena',
+                    name: 'Drabina na arenie',
+                    on: Array.isArray(ladders) && ladders.length > 0,
+                    val: Array.isArray(ladders) && ladders.length > 0 ? `${ladders.length} szt.` : 'brak',
+                    sel: ''
+                },
+                {
+                    group: 'Arena',
+                    name: 'Sekwencja Finiszera',
+                    on: Boolean(typeof finisherEvent !== 'undefined' && finisherEvent),
+                    val: (typeof finisherEvent !== 'undefined' && finisherEvent) ? `${finisherEvent.kind || 'aktywny'}` : 'brak',
+                    sel: ''
+                }
+            ];
+        },
+
+        _refreshGuiInventory() {
+            const box = document.getElementById('devGuiInventoryContent');
+            if (!box) return;
+            const all = this._collectGuiInventory();
+            const onCount = all.filter((x) => x.on).length;
+            const cntEl = document.getElementById('devGuiInvCount');
+            if (cntEl) cntEl.textContent = `Obecne: ${onCount} / ${all.length}`;
+
+            const filtered = this.guiInventoryFilter === 'on'
+                ? all.filter((x) => x.on)
+                : (this.guiInventoryFilter === 'off' ? all.filter((x) => !x.on) : all);
+
+            const nextHtml = `
+                <table class="dev-action-table">
+                    <thead><tr><th>Element</th><th>Stan</th><th>Podgląd</th></tr></thead>
+                    <tbody>
+                        ${filtered.map((item) => {
+                            const badge = item.on
+                                ? `<span class="dev-badge ok">✅ JEST</span>`
+                                : `<span class="dev-badge" style="background:rgba(100,116,139,0.2);color:#94a3b8;border:1px solid rgba(148,163,184,0.25);">NIE</span>`;
+                            const rowStyle = item.on ? '' : 'opacity:0.58;';
+                            const clickAttr = item.sel ? `data-gui-hl="${this._esc(item.sel)}" style="cursor:pointer;${rowStyle}"` : `style="${rowStyle}"`;
+                            return `
+                                <tr ${clickAttr} data-dev-tip="${this._esc(`[${item.group}] ${item.name} — ${item.on ? 'obecnie widoczny/aktywny' : 'obecnie ukryty/nieaktywny'}${item.sel ? ' (kliknij, aby podświetlić na ekranie)' : ''}`)}">
+                                    <td style="font-weight:700;color:${item.on ? '#f8fafc' : '#94a3b8'};"><span style="color:#64748b;font-size:9px;margin-right:3px;">${this._esc(item.group)}</span>${this._esc(item.name)}</td>
+                                    <td style="white-space:nowrap;">${badge}</td>
+                                    <td style="color:${item.on ? '#fde047' : '#64748b'};max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${this._esc(item.val)}</td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+
+            if (!box.dataset.delegated) {
+                box.dataset.delegated = '1';
+                box.addEventListener('click', (e) => {
+                    const tr = e.target.closest('[data-gui-hl]');
+                    if (!tr) return;
+                    const target = document.querySelector(tr.dataset.guiHl);
+                    if (!target) return;
+                    const prevOutline = target.style.outline;
+                    const prevOffset = target.style.outlineOffset;
+                    target.style.outline = '2px solid #fde047';
+                    target.style.outlineOffset = '2px';
+                    setTimeout(() => {
+                        target.style.outline = prevOutline;
+                        target.style.outlineOffset = prevOffset;
+                    }, 1200);
+                });
+            }
+
+            if (this._lastGuiInventoryHtml !== nextHtml) {
+                this._lastGuiInventoryHtml = nextHtml;
+                box.innerHTML = nextHtml;
+            }
         },
 
         _filterContainerByQuery(container, q) {

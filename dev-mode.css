@@ -107,8 +107,48 @@ body.dev-mode-open #devLeft {
     left: auto;
     width: clamp(270px, calc(50vw - 560px - 24px), 430px);
     z-index: 45;
-    border-radius: 14px;
-    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.48);
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
+    padding: 0 2px 10px 0;
+}
+
+.dev-cat-pill {
+    width: 100%;
+    height: 26px;
+    box-sizing: border-box;
+    align-self: stretch;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 0 10px;
+    border-radius: 10px;
+    background: linear-gradient(90deg, rgba(14, 116, 144, 0.38), rgba(109, 40, 217, 0.34));
+    border: 1px solid rgba(56, 189, 248, 0.36);
+    color: #fde047;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
+    user-select: none;
+}
+
+.dev-card-panel {
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.36);
 }
 
 /* Zarezerwowany pasek przycisku Aktualizuj dokładnie NAD lewym panelem Dev (symetrycznie do #devModeBtn nad prawym — nigdy nie zasłania nagłówka!) */
@@ -145,13 +185,18 @@ body.dev-mode-open #devRightStack {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
+    padding: 0 2px 10px 0;
 }
 
 body.dev-mode-open #devHiddenModes {
     flex: 0 0 auto;
-    border-radius: 12px;
-    border-color: rgba(250, 204, 21, 0.42);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    border-radius: 10px;
+    border-color: rgba(250, 204, 21, 0.38);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.36);
 }
 
 .dev-hm-header {
@@ -182,10 +227,21 @@ body.dev-mode-open #devHiddenModes {
 }
 
 body.dev-mode-open #devRight {
-    flex: 1 1 0;
+    flex: 0 0 auto;
     min-height: 0;
-    border-radius: 14px;
-    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.48);
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    overflow: visible !important;
+}
+
+body.dev-mode-open #devLeftBody,
+body.dev-mode-open #devRightBody {
+    flex: 0 0 auto;
+    overflow: visible;
+    padding: 0;
 }
 
 /* Przełącznik Dev w trybie otwartym staje się paskiem-wierszem dokładnie NAD prawym panelem (niczego nie zasłania!) */
@@ -223,26 +279,21 @@ body.dev-mode-open #devModeBtn {
     }
 }
 
-body.dev-mode-open.dev-left-collapsed #devLeft {
-    width: 36px;
-}
-
+/* Ukrywanie paneli bocznych ze środkowego dolnego panelu Dev — ZERO layout shift (visibility zamiast zmiany szerokości!) */
+body.dev-mode-open.dev-left-collapsed #devLeft,
 body.dev-mode-open.dev-left-collapsed #updateAvailableBtn {
-    width: auto;
-    min-width: 36px;
+    visibility: hidden !important;
+    pointer-events: none !important;
 }
 
 body.dev-mode-open.dev-right-collapsed #devRightStack {
-    width: 36px;
-}
-
-body.dev-mode-open.dev-right-collapsed #devHiddenModes {
-    display: none;
+    visibility: hidden !important;
+    pointer-events: none !important;
 }
 
 body.dev-mode-open.dev-right-collapsed #devModeBtn {
-    width: auto;
-    min-width: 36px;
+    visibility: visible !important;
+    pointer-events: auto !important;
 }
 
 body.dev-mode-open #devBottom {
@@ -264,33 +315,6 @@ body.dev-mode-open #devBottom .dev-dock-body {
     flex: 1 1 0;
     min-height: 0;
     overflow-y: auto;
-}
-
-/* Zwinięte skrzydła boczne (cienki pionowy pasek 36px) */
-body.dev-left-collapsed #devLeft .dev-dock-body,
-body.dev-left-collapsed #devLeft .dev-dock-subbar,
-body.dev-right-collapsed #devRight .dev-dock-body,
-body.dev-right-collapsed #devRight .dev-dock-subbar {
-    display: none !important;
-}
-
-body.dev-left-collapsed #devLeft .dev-dock-header,
-body.dev-right-collapsed #devRight .dev-dock-header {
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    padding: 10px 4px;
-    gap: 12px;
-    height: 100%;
-    border-bottom: none;
-}
-
-body.dev-left-collapsed #devLeft .dev-dock-title,
-body.dev-right-collapsed #devRight .dev-dock-title {
-    writing-mode: vertical-rl;
-    text-orientation: mixed;
-    transform: rotate(180deg);
-    white-space: nowrap;
 }
 
 body.dev-bottom-collapsed #devBottom .dev-dock-body {

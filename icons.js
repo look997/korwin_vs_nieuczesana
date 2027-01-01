@@ -16,7 +16,7 @@
         '🦯': '<line x1="5" y1="20" x2="16.5" y2="7.5" stroke="#b45309" stroke-width="2.5" stroke-linecap="round"/><circle cx="18" cy="6" r="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.2"/>',
         '🦴': '<path d="M7.5 16.5l9-9" stroke="#f8fafc" stroke-width="3.6" stroke-linecap="round"/><circle cx="6" cy="15.5" r="2.1" fill="#e2e8f0"/><circle cx="8.5" cy="18" r="2.1" fill="#e2e8f0"/><circle cx="15.5" cy="6" r="2.1" fill="#e2e8f0"/><circle cx="18" cy="8.5" r="2.1" fill="#e2e8f0"/>',
         '🩹': '<rect x="3.5" y="8.5" width="17" height="7" rx="3.5" transform="rotate(-35 12 12)" fill="#fde68a" stroke="#d97706" stroke-width="1.4"/><circle cx="10.5" cy="11.5" r="0.9" fill="#92400e"/><circle cx="13.5" cy="12.5" r="0.9" fill="#92400e"/>',
-        '📸': '<rect x="3" y="7" width="18" height="13" rx="3" fill="#1e293b" stroke="#f472b6" stroke-width="1.7"/><path d="M8 7l1.5-2.5h5L16 7" fill="#334155" stroke="#f472b6" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.4" fill="#0f172a" stroke="#fde047" stroke-width="1.6"/><circle cx="17.5" cy="10" r="1" fill="#fde047"/>',
+        '📸': { vb: '0 0 28 24', w: '1.45em', svg: '<path d="M8.5 6.8L10.5 3.6h7L19.5 6.8z" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.3" stroke-linejoin="round"/><rect x="2.2" y="6.4" width="23.6" height="15" rx="3.2" fill="#f1f5f9" stroke="#0f172a" stroke-width="1.4"/><rect x="4" y="8.2" width="20" height="11.4" rx="2" fill="#cbd5e1"/><circle cx="14" cy="13.9" r="5.1" fill="#0f172a" stroke="#f472b6" stroke-width="1.8"/><circle cx="14" cy="13.9" r="2.7" fill="#38bdf8"/><circle cx="12.9" cy="12.7" r="1.05" fill="#ffffff"/><circle cx="21.4" cy="9.9" r="1.4" fill="#facc15" stroke="#0f172a" stroke-width="0.7"/><path d="M23.5 1.8l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="#fde047"/>' },
         '💨': '<path d="M4 9h10.5a2.5 2.5 0 1 0-2.2-3.6M3 13.5h14.5a2.5 2.5 0 1 1-2.2 3.6M6 17.5h6" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round"/>',
         '🍳': '<circle cx="10" cy="11" r="6.5" fill="#1e293b" stroke="#94a3b8" stroke-width="1.8"/><circle cx="10" cy="11" r="4" fill="#0f172a"/><line x1="15" y1="16" x2="21" y2="21" stroke="#cbd5e1" stroke-width="2.6" stroke-linecap="round"/>',
         '👑': '<path d="M3 18L4.8 7.5 9.5 12 12 5.5 14.5 12 19.2 7.5 21 18H3z" fill="#facc15" stroke="#a16207" stroke-width="1.4" stroke-linejoin="round"/>',
@@ -34,6 +34,11 @@
         '⏹': '<rect x="5.5" y="5.5" width="13" height="13" rx="2" fill="#fb7185"/>',
         '⏭': '<path d="M5 5.5l8.5 6.5L5 18.5V5.5z" fill="#7dd3fc"/><rect x="15.5" y="5.5" width="3" height="13" rx="1" fill="#fde047"/>',
         '⏮': '<rect x="5.5" y="5.5" width="3" height="13" rx="1" fill="#fde047"/><path d="M19 5.5L10.5 12 19 18.5V5.5z" fill="#7dd3fc"/>',
+        '⚧': { vb: '0 0 56 24', w: '2.65em', svg: '<circle cx="8.5" cy="14.5" r="5" fill="none" stroke="#38bdf8" stroke-width="2.3"/><path d="M12.2 10.8l5.3-5.3M13 5.5h4.5V10" fill="none" stroke="#38bdf8" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M22.5 9.2h11M30.2 6.2l3.3 3-3.3 3M33.5 15.2h-11M25.8 12.2l-3.3 3 3.3 3" fill="none" stroke="#fde047" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="46.5" cy="9.5" r="5" fill="none" stroke="#f472b6" stroke-width="2.3"/><path d="M46.5 14.5v6.5M43 18h7" fill="none" stroke="#f472b6" stroke-width="2.3" stroke-linecap="round"/>' },
+        '🏛': '<path d="M3.5 9.5L12 4l8.5 5.5z" fill="#fde047" stroke="#ca8a04" stroke-width="1.2"/><rect x="4" y="18.5" width="16" height="2.5" rx="0.8" fill="#cbd5e1"/><path d="M6.5 10v8.5M10.2 10v8.5M13.8 10v8.5M17.5 10v8.5" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round"/>',
+        '❌': '<path d="M6 6l12 12M18 6L6 18" stroke="#fb7185" stroke-width="3" stroke-linecap="round"/>',
+        '📉': '<rect x="3.5" y="4" width="17" height="16" rx="2.5" fill="#1e293b" stroke="#64748b" stroke-width="1.3"/><path d="M6 8.5l4.2 4 3-2.5L18 15.5" fill="none" stroke="#fb7185" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.8 15.5H18v-3.2" fill="none" stroke="#fb7185" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+        '💢': '<path d="M7 5c1 2.2 2.2 3.2 4.2 3.5-2 .3-3.2 1.3-4.2 3.5M17 5c-1 2.2-2.2 3.2-4.2 3.5 2 .3 3.2 1.3 4.2 3.5M5 14c2.2 1 3.2 2.2 3.5 4.2.3-2 1.3-3.2 3.5-4.2M19 14c-2.2 1-3.2 2.2-3.5 4.2-.3-2-1.3-3.2-3.5-4.2" fill="none" stroke="#f43f5e" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>',
         '📋': '<rect x="5.5" y="4.5" width="13" height="16" rx="2.2" fill="#1e293b" stroke="#7dd3fc" stroke-width="1.6"/><rect x="9" y="2.5" width="6" height="3.5" rx="1" fill="#facc15"/><path d="M8.5 10.5h7M8.5 14h7M8.5 17.5h4.5" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round"/>',
         '↩': '<path d="M9 7L4 12l5 5" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 12h9.5a4.5 4.5 0 0 1 0 9H12" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>',
         '🔄': '<path d="M19.5 11a7.5 7.5 0 0 0-13.2-4.8M4.5 13a7.5 7.5 0 0 0 13.2 4.8" fill="none" stroke="#7dd3fc" stroke-width="2.1" stroke-linecap="round"/><path d="M6 3.5v3.5h3.5M18 20.5V17h-3.5" fill="none" stroke="#fde047" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -111,7 +116,13 @@
         '🟣': '<circle cx="12" cy="12" r="7" fill="#a855f7" stroke="#e9d5ff" stroke-width="1.6"/>',
         '🟡': '<circle cx="12" cy="12" r="7" fill="#facc15" stroke="#fef08a" stroke-width="1.6"/>',
         '🟠': '<circle cx="12" cy="12" r="7" fill="#fb923c" stroke="#fed7aa" stroke-width="1.6"/>',
-        '💜': '<path d="M12 20.2s-7.5-4.8-8.8-9.5C2.3 7.5 4.6 4.8 7.5 4.8c1.9 0 3.5 1.1 4.5 2.7 1-1.6 2.6-2.7 4.5-2.7 2.9 0 5.2 2.7 4.3 5.9-1.3 4.7-8.8 9.5-8.8 9.5z" fill="#a855f7" stroke="#e9d5ff" stroke-width="1.2"/>'
+        '💜': '<path d="M12 20.2s-7.5-4.8-8.8-9.5C2.3 7.5 4.6 4.8 7.5 4.8c1.9 0 3.5 1.1 4.5 2.7 1-1.6 2.6-2.7 4.5-2.7 2.9 0 5.2 2.7 4.3 5.9-1.3 4.7-8.8 9.5-8.8 9.5z" fill="#a855f7" stroke="#e9d5ff" stroke-width="1.2"/>',
+        '🖥️': '<rect x="3" y="4.2" width="18" height="12.2" rx="1.8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.7"/><line x1="9" y1="20" x2="15" y2="20" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round"/><line x1="12" y1="16.4" x2="12" y2="20" stroke="#94a3b8" stroke-width="1.8"/><rect x="5.6" y="6.8" width="12.8" height="7" rx="0.8" fill="#0f172a" stroke="#7dd3fc" stroke-width="0.9"/>',
+        '👀': '<ellipse cx="8.2" cy="12" rx="4.1" ry="5.6" fill="#f8fafc" stroke="#334155" stroke-width="1.4"/><ellipse cx="15.8" cy="12" rx="4.1" ry="5.6" fill="#f8fafc" stroke="#334155" stroke-width="1.4"/><circle cx="9.2" cy="12.3" r="2" fill="#0f172a"/><circle cx="16.8" cy="12.3" r="2" fill="#0f172a"/><circle cx="9.8" cy="11.4" r="0.7" fill="#fff"/><circle cx="17.4" cy="11.4" r="0.7" fill="#fff"/>',
+        '🏟️': '<ellipse cx="12" cy="10.5" rx="9" ry="4.5" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6"/><path d="M3 10.5v5.5c0 2.5 4 4.5 9 4.5s9-2 9-4.5v-5.5" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/><ellipse cx="12" cy="10.5" rx="5.5" ry="2.2" fill="#166534" stroke="#4ade80" stroke-width="1.1"/><path d="M6 6.2V4M12 5.4V3.2M18 6.2V4" stroke="#fde047" stroke-width="1.6" stroke-linecap="round"/>',
+        '🪑': '<path d="M7 4.5h10v6.5H7z" fill="#78350f" stroke="#f59e0b" stroke-width="1.5" stroke-linejoin="round"/><path d="M5.5 11.5h13v2.5h-13z" fill="#92400e" stroke="#fbbf24" stroke-width="1.5" stroke-linejoin="round"/><path d="M7.5 14v6.5M16.5 14v6.5M7.5 17.2h9" stroke="#f59e0b" stroke-width="1.7" stroke-linecap="round"/>',
+        '📶': '<rect x="3.5" y="15.5" width="3" height="5" rx="0.8" fill="#4ade80"/><rect x="8.2" y="12" width="3" height="8.5" rx="0.8" fill="#4ade80"/><rect x="12.9" y="8.2" width="3" height="12.3" rx="0.8" fill="#38bdf8"/><rect x="17.6" y="4.2" width="3" height="16.3" rx="0.8" fill="#38bdf8"/>',
+        '🧨': '<rect x="6.5" y="8" width="9.5" height="12.5" rx="2.2" transform="rotate(-14 11 14)" fill="#dc2626" stroke="#fca5a5" stroke-width="1.4"/><path d="M12.5 8.2c.8-2.2 2.4-3.4 4.4-3.6" fill="none" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round"/><path d="M18.2 2.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="#fde047"/>'
     };
 
     // Obsługa wariantów bez i z selektorem \uFE0F
@@ -154,12 +165,16 @@
     const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'SELECT', 'CODE', 'PRE', 'SVG', 'TITLE']);
 
     function makeIconNode(match) {
-        const body = LOOKUP[match];
-        if (!body) return null;
+        const entry = LOOKUP[match];
+        if (!entry) return null;
+        const isWide = typeof entry === 'object' && entry !== null;
+        const vb = isWide ? (entry.vb || '0 0 24 24') : '0 0 24 24';
+        const body = isWide ? entry.svg : entry;
         const span = document.createElement('span');
         span.className = 'gi-ico';
+        if (isWide && entry.w) span.style.width = entry.w;
         span.setAttribute('aria-hidden', 'true');
-        span.innerHTML = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+        span.innerHTML = `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
         return span;
     }
 

@@ -1,4 +1,4 @@
-# ⚔️ Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha • 09:14 01-01-2027) ⚔️
+# ⚔️ Korwin i Nieuczesana: Zaklęcia i Spele | Pojedynki Czarodziejów (Early Access v0.1 Alpha • 13:11 01-01-2027) ⚔️
 
 Z okazji powrotu Berkowicza do Korwina, wywajbowałem w **Gemini Neon Rozszerzony** i **Gemini Neon Medium** gierkę: pojedynek z rzucania zaklęć przez Korwina i taką streamerkę Nieuczesaną, co też słynie z rzucania speli.
 
@@ -74,6 +74,19 @@ Obecny system nie polega na wbijaniu sztywnych kombinacji klawiszy, tylko na **�
 ### 🚧 Czego jeszcze NIE MA (TODO — kolejne wersje):
 * **Klasyczne Kombosy (input combos)** — konkretna sekwencja przycisków wciśniętych w odpowiedniej kolejności, która odpala osobny, dedykowany atak specjalny.
 * **Kolejne Finiszery** — m.in. dedykowany finiszer Nieuczesanej.
+
+---
+
+## 🌐 Jak działa tryb Online P2P i widownia (technicznie)?
+
+Gra działa w architekturze **P2P w topologii gwiazdy** (bez dedykowanego serwera gry) opartej o **WebRTC `RTCDataChannel`** (z sygnalizacją zestawienia połączenia przez PeerJS + STUN):
+
+* **Host (twórca pokoju)** uruchamia całą autorytatywną symulację walki u siebie w przeglądarce.
+* **Każdy uczestnik — zarówno Gracz 2 (P2), jak i każdy Widz** — nawiązuje bezpośrednie połączenie P2P z Hostem na **dwóch osobnych kanałach DataChannel**:
+  1. **Kanał szybki (`fast`, tryb UDP-like: `ordered: false, maxRetransmits: 0`)** — Host rozsyła nim lekkie migawki stanu areny (pozycje postaci, pociski, drabiny, efekty, HP, timery) w czasie rzeczywistym bezpośrednio do P2 oraz do wszystkich podłączonych widzów (widzowie dostają płynny podgląd bez kolejkowania i bez opóźnień znanych z TCP), a P2 odsyła w ten sam sposób swoje wciśnięcia klawiszy do Hosta.
+  2. **Kanał niezawodny (`ctrl`, `ordered: true`)** — przesyła listę obecnych/widzów, wiadomości czatu, propozycje pauzy/restartu, potwierdzenie gotowości oraz przejmowanie slotów (np. wejście Widza na wolny slot P2).
+* **Serwer sygnalizacyjny (PeerJS + STUN)** służy **wyłącznie** do jednorazowego znalezienia się po ID pokoju (`?room=...`) i wymiany adresów ICE/NAT. Po zestawieniu połączenia cały ruch rozgrywki, widowni i czatu leci bezpośrednio między przeglądarkami.
+* W testach lokalnych na jednym urządzeniu dostępny jest też bezsieciowy fallback przez **`BroadcastChannel`**.
 
 ---
 
